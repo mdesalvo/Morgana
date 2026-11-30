@@ -1,5 +1,5 @@
 {
-  "LastUpdate": "2026-11-22T08:52:58Z",
+  "LastUpdate": "2026-11-30T18:42:44Z",
   "Models": [
     { "Options": { "ModelId": "claude-fable-5-2", "MaxOutputTokens": 128000 }, "Pricing": { "InputUsdPerMillion": 8.00, "OutputUsdPerMillion": 40.00, "CacheReadUsdPerMillion": 0.20, "CacheWriteUsdPerMillion": 16.00 } },
     { "Options": { "ModelId": "claude-fable-5-1", "MaxOutputTokens": 128000 }, "Pricing": { "InputUsdPerMillion": 10.00, "OutputUsdPerMillion": 50.00, "CacheReadUsdPerMillion": 0.25, "CacheWriteUsdPerMillion": 20.00 } },
