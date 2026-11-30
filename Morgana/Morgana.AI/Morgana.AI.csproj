@@ -45,8 +45,8 @@
   <!-- Package References -->
   <ItemGroup>
     <!-- Actors -->
-    <PackageReference Include="Akka" Version="1.5.75" />
-    <PackageReference Include="Akka.DependencyInjection" Version="1.5.75" />
+    <PackageReference Include="Akka" Version="1.5.76" />
+    <PackageReference Include="Akka.DependencyInjection" Version="1.5.76" />
     <!-- Agents -->
     <PackageReference Include="A2A" Version="$(A2AVersion)" />
     <PackageReference Include="Microsoft.Agents.AI" Version="$(MicrosoftAgentsAIVersion)" />
