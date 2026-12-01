@@ -121,6 +121,8 @@
 
 /* Modal Title */
 .modal-header h3 {
+    font-family: 'Cinzel', Georgia, serif;
+    letter-spacing: 0.04em;
     font-size: 24px;
     font-weight: 700;
     margin: 0;

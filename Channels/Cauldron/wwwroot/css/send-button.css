@@ -9,7 +9,7 @@
     border-radius: 50%;
     background: radial-gradient(circle at center,
     rgba(30, 27, 75, 1) 0%,
-    rgba(15, 23, 42, 1) 100%);
+    var(--bg-color) 100%);
     cursor: pointer;
     transition: all 0.3s ease;
     position: relative;
@@ -29,7 +29,7 @@
     transform: scale(1.1);
     background: radial-gradient(circle at center,
     rgba(40, 35, 95, 1) 0%,
-    rgba(15, 23, 42, 1) 100%);
+    var(--bg-color) 100%);
 }
 .send-button.morgana:hover:not(:disabled) {
     border-color: var(--primary-color);
@@ -43,6 +43,11 @@
 .send-button:disabled {
     opacity: 0.4;
     cursor: not-allowed;
+}
+
+/* A message in flight disables the button, yet it is busy rather than unavailable: it stays at full strength so the brewing shows. */
+.send-button.sending:disabled {
+    opacity: 1;
 }
 
 .cauldron-wrapper {
@@ -175,4 +180,60 @@
 
 .send-button.sending .cauldron-svg .bubble:nth-of-type(5) {
     animation-delay: 0.5s;
+}
+
+/* The sparks rise out of the cauldron while a message is in flight, in the colour of whoever will answer. */
+.send-button .sparkle {
+    position: absolute;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 3;
+}
+
+.send-button.morgana .sparkle {
+    background: radial-gradient(circle, #ffffff 0%, var(--primary-color) 60%, transparent 100%);
+    box-shadow: 0 0 6px 1px var(--primary-color);
+}
+
+.send-button.agent .sparkle {
+    background: radial-gradient(circle, #ffffff 0%, var(--secondary-color) 60%, transparent 100%);
+    box-shadow: 0 0 6px 1px var(--secondary-color);
+}
+
+.send-button .sparkle.s1 { top: 22%; left: 30%; }
+.send-button .sparkle.s2 { top: 18%; left: 48%; }
+.send-button .sparkle.s3 { top: 24%; left: 64%; }
+.send-button .sparkle.s4 { top: 30%; left: 40%; }
+.send-button .sparkle.s5 { top: 28%; left: 56%; }
+.send-button .sparkle.s6 { top: 20%; left: 72%; }
+
+.send-button.sending .sparkle { animation: cauldronSparkRise 1.6s ease-out infinite; }
+.send-button.sending .sparkle.s1 { animation-delay: 0s; }
+.send-button.sending .sparkle.s2 { animation-delay: 0.25s; }
+.send-button.sending .sparkle.s3 { animation-delay: 0.5s; }
+.send-button.sending .sparkle.s4 { animation-delay: 0.75s; }
+.send-button.sending .sparkle.s5 { animation-delay: 1.0s; }
+.send-button.sending .sparkle.s6 { animation-delay: 1.25s; }
+
+@keyframes cauldronSparkRise {
+    0% {
+        opacity: 0;
+        transform: translateY(0) scale(0.4);
+    }
+    20% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0;
+        transform: translateY(-40px) scale(1);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .send-button.sending .sparkle {
+        animation: none;
+    }
 }

@@ -67,9 +67,29 @@
     transform: translateY(-1px);
 }
 
+/* A pressed reply is the visitor's own words, so it takes the visitor's candlelight: gold says "you said it" whether typed or pressed. Dark text keeps the label readable on gold. */
 .quick-reply-btn.selected {
-    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
+    background: linear-gradient(135deg, var(--user-color) 0%, color-mix(in srgb, var(--user-color) 70%, black) 100%);
+    box-shadow: 0 4px 14px color-mix(in srgb, var(--user-color) 40%, transparent);
+    color: #1a1230;
+}
+
+/* One sweep of light across the chosen reply, where the eye already is at the moment of pressing. Like the checkmark's pop it plays again when a reloaded history redraws the choice. */
+.quick-reply-btn.selected::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -60%;
+    width: 50%;
+    height: 100%;
+    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+    pointer-events: none;
+    animation: spellSweep 0.9s ease-out 1 forwards;
+}
+
+@keyframes spellSweep {
+    from { left: -60%; }
+    to { left: 120%; }
 }
 
 .quick-reply-btn.selected .checkmark {
@@ -118,5 +138,12 @@
     .quick-reply-btn {
         font-size: 13px;
         padding: 11px 16px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .quick-reply-btn.selected::after {
+        animation: none;
+        display: none;
     }
 }

@@ -1,22 +1,22 @@
 /* Morgana's grimoire. Layout: one reading column beside a fixed index from 1000px, a drawer below it.
-   Dark first, on Cauldron's own night and its two lights (violet for Morgana, pink for her witches).
+   Dark first, on Cauldron's own night violet and its two lights (violet for Morgana, pink for her witches).
    One bold choice: headings set in an old printer's face, as a real grimoire would be; everything else stays quiet. */
 
 :root {
-  --night: #0f172a;       /* Cauldron's background */
-  --surface: #172036;
-  --raised: #1e293b;      /* Cauldron's surface */
-  --line: #2b3852;
+  --night: #110a1f;       /* Cauldron's background */
+  --surface: #160e28;
+  --raised: #1a1230;      /* Cauldron's surface */
+  --line: #33285a;
   --ink: #f1f5f9;
-  --soft: #b6c2d6;
-  --faint: #8f9bb3;
+  --soft: #c0b6d8;
+  --faint: #978cb5;
   --violet: #a78bfa;
   --violet-strong: #8b5cf6;
   --pink: #f472b6;
   --glow: rgba(139, 92, 246, .16);
-  --code-bg: #0b1222;
+  --code-bg: #0c0717;
   --code-ink: #e2e8f0;
-  --inline-bg: #26324a;
+  --inline-bg: #2a2145;
   --tip: #6ee7b7;  --tip-bg: rgba(16, 185, 129, .10);
   --warn: #fbbf24; --warn-bg: rgba(245, 158, 11, .10);
   --shadow: 0 10px 30px rgba(0, 0, 0, .35);
@@ -62,10 +62,27 @@ body {
   font: 16.5px/1.7 var(--text);
   overflow-x: hidden;
 }
+/* Cauldron's sky behind the page: two tiles of faint stars at sizes that do not divide each other, so no grid shows. Fixed, so they stay put while the text scrolls. */
+:root:not([data-theme="light"]) body {
+  background-image:
+    radial-gradient(1px 1px at 20px 30px, rgba(255, 255, 255, .35), transparent 60%),
+    radial-gradient(1px 1px at 120px 150px, rgba(233, 213, 255, .28), transparent 60%),
+    radial-gradient(1.5px 1.5px at 170px 60px, rgba(255, 255, 255, .22), transparent 60%),
+    radial-gradient(1px 1px at 60px 240px, rgba(255, 255, 255, .25), transparent 60%),
+    radial-gradient(1.5px 1.5px at 250px 110px, rgba(233, 213, 255, .2), transparent 60%),
+    radial-gradient(1px 1px at 200px 270px, rgba(255, 255, 255, .22), transparent 60%);
+  background-size: 211px 211px, 211px 211px, 211px 211px, 307px 307px, 307px 307px, 307px 307px;
+  background-attachment: fixed;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) body { background-image: none; }
+}
 img { max-width: 100%; height: auto; }
 a { color: var(--violet); text-decoration-thickness: 1px; text-underline-offset: 3px; }
 a:hover { color: var(--pink); }
 :focus-visible { outline: 2px solid var(--pink); outline-offset: 3px; border-radius: 4px; }
+html { scrollbar-color: color-mix(in srgb, var(--violet-strong) 45%, transparent) transparent; }
+::selection { background: color-mix(in srgb, var(--violet-strong) 40%, transparent); }
 
 /* ── Top bar ───────────────────────────────────────────── */
 
@@ -105,7 +122,7 @@ a:hover { color: var(--pink); }
   transition: transform .25s ease;
 }
 .side.open { transform: none; box-shadow: var(--shadow); }
-.shade { position: fixed; inset: var(--top) 0 0 0; z-index: 35; background: rgba(5, 8, 20, .6); }
+.shade { position: fixed; inset: var(--top) 0 0 0; z-index: 35; background: color-mix(in srgb, var(--night) 60%, transparent); }
 .side .group {
   margin: 24px 10px 6px;
   font-size: 11.5px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--faint);
@@ -194,7 +211,7 @@ main {
 .copy:hover, .copy:focus-visible { opacity: 1; }
 
 /* Rouge tokens: a few soft hues taken from the two lights. */
-.highlight .c, .highlight .c1, .highlight .cm, .highlight .cs { color: #7c8aa5; font-style: italic; }
+.highlight .c, .highlight .c1, .highlight .cm, .highlight .cs { color: #8d84ad; font-style: italic; }
 .highlight .s, .highlight .s1, .highlight .s2, .highlight .sb { color: #f9a8d4; }
 .highlight .k, .highlight .kd, .highlight .kt, .highlight .kn { color: #c4b5fd; }
 .highlight .nc, .highlight .nn, .highlight .na, .highlight .nt { color: #93c5fd; }
@@ -294,7 +311,7 @@ div.card { background: none; }
 .foot { margin-top: 40px; font-size: 13.5px; color: var(--faint); text-align: center; }
 
 /* Full-size screenshots. */
-.lightbox { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgba(3, 6, 16, .9); cursor: zoom-out; }
+.lightbox { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: color-mix(in srgb, var(--night) 90%, transparent); cursor: zoom-out; }
 .lightbox[hidden] { display: none; }
 .lightbox img { max-height: 92vh; border-radius: 8px; }
 

@@ -4,7 +4,7 @@
 
 /* Main card container */
 .rich-card {
-    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+    background: linear-gradient(135deg, var(--surface-color) 0%, var(--bg-color) 100%);
     border: 2px solid rgba(138, 43, 226, 0.3);
     border-radius: 12px;
     padding: 0;

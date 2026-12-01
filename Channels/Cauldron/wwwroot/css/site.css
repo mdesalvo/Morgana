@@ -1,12 +1,22 @@
 /* Morgana Chat Styles */
 
+/* Served from Cauldron itself (SIL OFL, licence beside the file) so the page calls no third-party host. */
+@font-face {
+    font-family: 'Cinzel';
+    src: url('../fonts/cinzel-latin-700-normal.woff2') format('woff2');
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+
 :root {
     --primary-color: #8b5cf6;
     --primary-dark: #6d28d9;
     --secondary-color: #ec4899;
-    --bg-color: #0f172a;
-    --surface-color: #1e293b;
-    --surface-light: #334155;
+    --user-color: #e0b15a; /* candlelight gold: the visitor, apart from both speakers */
+    --bg-color: #110a1f;
+    --surface-color: #1a1230;
+    --surface-light: #2a2145;
     --text-primary: #f1f5f9;
     --text-secondary: #94a3b8;
     --border-radius: 16px;
@@ -25,6 +35,11 @@ body {
     color: var(--text-primary);
     height: 100vh;
     overflow: hidden;
+}
+
+::selection {
+    background: color-mix(in srgb, var(--primary-color) 45%, transparent);
+    color: var(--text-primary);
 }
 
 .chat-container {
@@ -287,10 +302,17 @@ body {
 }
 
 .header-info h1 {
+    font-family: 'Cinzel', Georgia, serif;
+    letter-spacing: 0.04em;
     font-size: 24px;
     font-weight: 700;
     margin: 0;
     text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+/* FocusOnNavigate parks the focus here for screen readers: the heading is no control, so it shows no ring. */
+.header-info h1:focus {
+    outline: none;
 }
 
 .status {
@@ -328,7 +350,22 @@ body {
        the scroll to what is, in this direction, the start of the box. No JS involved. The single
        .messages-inner child below flips reading order back to normal. */
     flex-direction: column-reverse;
-    background: var(--bg-color);
+    /* The stars tile at two sizes that do not divide each other so no grid shows. The two nebulae
+       are the two speakers' colours. */
+    background-color: var(--bg-color);
+    background-image:
+        radial-gradient(1px 1px at 20px 30px, rgba(255, 255, 255, 0.55), transparent 60%),
+        radial-gradient(1px 1px at 120px 150px, rgba(233, 213, 255, 0.45), transparent 60%),
+        radial-gradient(1.5px 1.5px at 170px 60px, rgba(255, 255, 255, 0.35), transparent 60%),
+        radial-gradient(1px 1px at 60px 240px, rgba(255, 255, 255, 0.40), transparent 60%),
+        radial-gradient(1.5px 1.5px at 250px 110px, rgba(233, 213, 255, 0.30), transparent 60%),
+        radial-gradient(1px 1px at 200px 270px, rgba(255, 255, 255, 0.35), transparent 60%),
+        radial-gradient(ellipse 60% 45% at 85% 10%, color-mix(in srgb, var(--primary-color) 14%, transparent), transparent 70%),
+        radial-gradient(ellipse 50% 40% at 10% 95%, color-mix(in srgb, var(--secondary-color) 8%, transparent), transparent 70%);
+    background-size: 211px 211px, 211px 211px, 211px 211px, 307px 307px, 307px 307px, 307px 307px, 100% 100%, 100% 100%;
+    background-repeat: repeat, repeat, repeat, repeat, repeat, repeat, no-repeat, no-repeat;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--primary-color) 45%, transparent) transparent;
 }
 
 /* Holds the actual conversation in natural top-to-bottom order and carries the padding and gap
@@ -380,13 +417,30 @@ body {
     border-radius: var(--border-radius);
 }
 
+/* The visitor writes in candlelight: a colour neither speaker uses, so the three voices never share one. */
 .message.user .message-bubble {
-    background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
-    color: white;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--user-color) 22%, var(--surface-light)), var(--surface-color) 80%);
+    border: 1px solid color-mix(in srgb, var(--user-color) 55%, transparent);
+    box-shadow: 0 0 16px color-mix(in srgb, var(--user-color) 18%, transparent);
+    color: #fdf6e3;
 }
 
 .message.assistant .message-bubble {
     background: var(--surface-light);
+}
+
+/* The colour is read from the avatar's class on the same row, so the bubble follows exactly the
+   speaker the code already decided and no markup carries a second copy of that decision. */
+.message.assistant:has(> .message-avatar.morgana) > .message-bubble {
+    background: linear-gradient(160deg, color-mix(in srgb, var(--primary-color) 12%, var(--surface-light)), var(--surface-light) 70%);
+    border: 1px solid color-mix(in srgb, var(--primary-color) 35%, transparent);
+    box-shadow: 0 0 14px color-mix(in srgb, var(--primary-color) 12%, transparent);
+}
+
+.message.assistant:has(> .message-avatar.agent) > .message-bubble {
+    background: linear-gradient(160deg, color-mix(in srgb, var(--secondary-color) 12%, var(--surface-light)), var(--surface-light) 70%);
+    border: 1px solid color-mix(in srgb, var(--secondary-color) 35%, transparent);
+    box-shadow: 0 0 14px color-mix(in srgb, var(--secondary-color) 12%, transparent);
 }
 
 .typing-indicator {
@@ -437,6 +491,9 @@ body {
     border-color: var(--secondary-color);
     outline: none;
 }
+
+.message-input.morgana { caret-color: var(--primary-color); }
+.message-input.agent   { caret-color: var(--secondary-color); }
 
 .message-time {
     font-size: calc(1em - 4px);
