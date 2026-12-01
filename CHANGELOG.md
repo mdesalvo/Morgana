@@ -17,6 +17,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ### 📦 Dependencies
 
 ### 🚀 Future Enablement
+- It's finally time to **deploy Morgana to your customers**: every door she opens is guarded and every agent she runs is yours to write
 
 
 ## [1.0.0-beta3] - 2026-11-20
