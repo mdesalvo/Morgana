@@ -74,6 +74,11 @@
         theme.Colors.Neutral.Stroke2 = "var(--alembic-border)";
         theme.Colors.Neutral.StrokeSubtle = "var(--alembic-border)";
 
+        // A control waiting on the user stays in the room's colours, dimmed: Fluent's own grey reads as a hole in the night.
+        theme.Colors.Neutral.BackgroundDisabled = "var(--alembic-panel-lit)";
+        theme.Colors.Neutral.StrokeDisabled = "var(--alembic-border)";
+        theme.Colors.Neutral.ForegroundDisabled = "var(--alembic-muted)";
+
         // News wears the palette's kinds: gold warns, red refuses, green is verified. A tint for the ground keeps a
         // warning from reading as a failure the way Fluent's dark defaults drew it.
         theme.Colors.Status.WarningBackground1 = "color-mix(in srgb, var(--alembic-gold) 12%, transparent)";

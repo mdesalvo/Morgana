@@ -12,15 +12,15 @@
 
 :root {
     /* The four grounds, one step apart each, in the order they stack: what is recessed into the
-       page, the page itself, what sits on it, what is lit on top. The room is a lit one — the
-       violet is in the ground rather than only in the glow above it, so a panel reads as standing
-       in the light rather than as the one thing visible in the dark. */
-    --alembic-bg: #1e173e;
-    --alembic-bg-deep: #150f34;
-    --alembic-panel: #271e53;
-    --alembic-panel-lit: #302565;
-    --alembic-border: #3e307d;
-    --alembic-border-lit: #6752bc;
+       page, the page itself, what sits on it, what is lit on top. The room is a night one, the same
+       night Cauldron opens on: the grounds sink into the dark so that what is lit (the card in hand,
+       the step being written, the vessel's glow) stands out against it and the stars can show. */
+    --alembic-bg: #130c24;
+    --alembic-bg-deep: #0d0819;
+    --alembic-panel: #1c1436;
+    --alembic-panel-lit: #261c4a;
+    --alembic-border: #33296a;
+    --alembic-border-lit: #5d4ab0;
     --alembic-text: #ece8f8;
     --alembic-muted: #a396cd;
     --alembic-accent: #c084fc;

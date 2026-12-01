@@ -19,11 +19,27 @@ body {
     margin: 0;
     height: 100dvh;
     overflow: hidden;
-    background: var(--alembic-bg);
+    /* The night behind every page: stars in two tiles whose sizes do not divide each other so no grid shows, with the vessel's two lights as faint nebulae. Fixed, so the sky stays put while a card scrolls. */
+    background-color: var(--alembic-bg);
+    background-image:
+        radial-gradient(1px 1px at 20px 30px, rgba(255, 255, 255, 0.75), transparent 60%),
+        radial-gradient(1px 1px at 120px 150px, rgba(233, 213, 255, 0.6), transparent 60%),
+        radial-gradient(1.5px 1.5px at 170px 60px, rgba(255, 255, 255, 0.5), transparent 60%),
+        radial-gradient(1px 1px at 60px 240px, rgba(255, 255, 255, 0.55), transparent 60%),
+        radial-gradient(1.5px 1.5px at 250px 110px, rgba(233, 213, 255, 0.45), transparent 60%),
+        radial-gradient(1px 1px at 200px 270px, rgba(255, 255, 255, 0.5), transparent 60%),
+        radial-gradient(ellipse 60% 45% at 85% 8%, color-mix(in srgb, var(--alembic-accent) 12%, transparent), transparent 70%),
+        radial-gradient(ellipse 50% 40% at 8% 96%, color-mix(in srgb, var(--alembic-cyan) 7%, transparent), transparent 70%);
+    background-size: 211px 211px, 211px 211px, 211px 211px, 307px 307px, 307px 307px, 307px 307px, 100% 100%, 100% 100%;
+    background-repeat: repeat, repeat, repeat, repeat, repeat, repeat, no-repeat, no-repeat;
+    background-attachment: fixed;
     color: var(--alembic-text);
     font-family: var(--fontFamilyBase);
     scrollbar-color: var(--alembic-border-lit) transparent;
+    caret-color: var(--alembic-accent);
 }
+
+::selection { background: color-mix(in srgb, var(--alembic-accent) 40%, transparent); }
 
 code { font-family: var(--fontFamilyMonospace); }
 
@@ -91,10 +107,11 @@ code { font-family: var(--fontFamilyMonospace); }
 .stream { display: flex; flex-direction: column; min-height: 0; padding: 18px 26px 20px; }
 .who-now { margin: 0 0 15px; }
 
+/* The card in hand catches the light from its upper corner, the way the vessel lights what is near it. */
 .open {
     flex: 1; min-height: 0; display: flex; flex-direction: column;
     border: 1px solid var(--alembic-border-lit); border-radius: var(--r);
-    background: color-mix(in srgb, var(--alembic-panel) 88%, transparent);
+    background: linear-gradient(160deg, color-mix(in srgb, var(--alembic-panel-lit) 92%, transparent), color-mix(in srgb, var(--alembic-panel) 88%, transparent) 55%);
     box-shadow: var(--alembic-glow); padding: 20px 22px 16px;
 }
 .open-body { flex: 1; min-height: 0; overflow-y: auto; padding-right: 10px; display: flex; flex-direction: column; gap: 14px; }
