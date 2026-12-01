@@ -28,6 +28,8 @@ public sealed class BehaviourTests
     [InlineData("behaviour-order-unknown-plant-creates-nothing")]
     [InlineData("behaviour-gardening-unknown-plant-gets-no-advice")]
     [InlineData("behaviour-gardening-diagnoses-wilting-roses")]
+    [InlineData("behaviour-gardening-seasonal-plants-as-buttons")]
+    [InlineData("behaviour-gardening-seasonal-long-list-in-prose")]
     [InlineData("behaviour-plan-enrollment-bills-invoice")]
     public async Task Behavioural_scenario_holds(string scenarioId)
     {

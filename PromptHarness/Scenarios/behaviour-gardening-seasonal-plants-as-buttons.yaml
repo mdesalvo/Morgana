@@ -1,0 +1,19 @@
+id: behaviour-gardening-seasonal-plants-as-buttons
+description: >-
+  The month's tasks come as a card and, when they name a few plants, each plant is offered as a button
+  that opens its almanac page: a step GetPlantPage performs at once, so the Quick Reply Doctrine wants
+  it as a button and never as an invitation in prose to name the plant. Guards the gardener's
+  Formatting sentence that settles it. December names three plants in the almanac.
+
+turns:
+  - say: "What do my plants need in December?"
+    expect:
+      agent: GardeningAgent
+      toolsCalled: [GetSeasonalTasks, SetRichCard, SetQuickReplies]
+      richCard: present
+      # Three plants of the model's own above Morgana's escape pair.
+      quickReplies: min:5
+      quickReplyIds: [continue_agent, exit_agent]
+      textNotEmpty: true
+    judge:
+      - "The buttons offer the Aloe Vera Pot, the Moon Orchid and the Rosemary Topiary, one each."

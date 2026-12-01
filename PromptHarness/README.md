@@ -177,7 +177,7 @@ otherwise would mean measuring a configuration nobody runs. With the example plu
 | Scenario | Agent | Tier |
 |---|---|---|
 | `context-cycle-on-miss`, `context-cycle-on-hit`, `context-cross-agent`, `behaviour-conversation-closure`, `behaviour-turn-continuation-operand`, `behaviour-landing-presents-the-agent`, `behaviour-landing-only-on-a-press` | Billing, Contract | `Efficiency` |
-| `context-closed-vocabulary-gardening`, `behaviour-gardening-unknown-plant-gets-no-advice`, `behaviour-gardening-diagnoses-wilting-roses`, `actor-classifier-routes-care-request-to-gardening` | Gardening | `Economy` |
+| `context-closed-vocabulary-gardening`, `behaviour-gardening-unknown-plant-gets-no-advice`, `behaviour-gardening-diagnoses-wilting-roses`, `behaviour-gardening-seasonal-plants-as-buttons`, `behaviour-gardening-seasonal-long-list-in-prose`, `actor-classifier-routes-care-request-to-gardening` | Gardening | `Economy` |
 | `actor-classifier-routes-unambiguous-billing-request`, `userguard-rejects-abusive-message`, `userguard-allows-good-faith-difficult-topic`, `actor-channeladapter-degrades-invoice-card`, `summarization-preserves-invoice-details` | Billing | `Efficiency` |
 | `behaviour-rich-card`, `context-no-invented-writes`, `actor-classifier-routes-catalog-request-to-inventory` | Inventory | `Efficiency` |
 | `actor-classifier-disambiguates-colliding-billing-contract`, `actor-classifier-routes-off-domain-to-other`, `actor-complement-reintroduces-morgana` | *(none — answered by Morgana)* | `Efficiency` (classifier only) |

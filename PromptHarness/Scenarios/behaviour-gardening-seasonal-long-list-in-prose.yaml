@@ -1,0 +1,17 @@
+id: behaviour-gardening-seasonal-long-list-in-prose
+description: >-
+  The counterpart of behaviour-gardening-seasonal-plants-as-buttons: a month whose tasks name many
+  plants is a long list, which the Quick Reply Doctrine never turns into one button per entry. Guards
+  the bound the gardener's Formatting sets on its plant buttons. March names fourteen plants in the
+  almanac. The card still holds the gardener in service, so Morgana's escape pair stands under it.
+
+turns:
+  - say: "What do my plants need in March?"
+    expect:
+      agent: GardeningAgent
+      toolsCalled: [GetSeasonalTasks, SetRichCard]
+      richCard: present
+      quickReplyIds: [continue_agent, exit_agent]
+      textNotEmpty: true
+    judgeNot:
+      - "The buttons offer one button for each plant on the card."
