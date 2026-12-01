@@ -6,7 +6,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 
 ## [1.0.0] - UNDER DEVELOPMENT
-**Morgana turns one. Twelve moons after her first spell she is ready to help you take care of your customers through her benevolent magic!**
+## **Morgana turns one. Twelve moons after her first spell she is ready to help you take care of your customers through her benevolent magic!  🧙‍ 🪄 🔮**
 
 ### 🔄 Changed
 - Cauldron, Alembic and the manual share a new night-violet theme under a starry sky
