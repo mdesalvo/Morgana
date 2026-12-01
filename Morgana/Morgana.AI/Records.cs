@@ -739,6 +739,15 @@ public static class Records
     /// </summary>
     internal record AgentStillWorking;
 
+    /// <summary>What an agent's turn put in front of the user, which decides whether Morgana's escape pair goes beneath it.</summary>
+    /// <param name="IsExitPress">Whether the user's message was the exit button, which makes the turn the farewell.</param>
+    /// <param name="HasQuickReplies">Whether the model offered buttons of its own.</param>
+    /// <param name="HasRichCard">Whether the model drew a card, which holds the agent in service.</param>
+    internal record TurnOffer(
+        bool IsExitPress,
+        bool HasQuickReplies,
+        bool HasRichCard);
+
     // ==========================================================================
     // PEER CONSULTATION MODELS
     // ==========================================================================

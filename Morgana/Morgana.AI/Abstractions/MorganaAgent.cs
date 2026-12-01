@@ -382,17 +382,28 @@ public class MorganaAgent : MorganaActor
             // the conversation back whatever the model emitted, so the exit can never loop.
             bool isCompleted = isExitPress || (wantsEnding && !hasQuickReplies && !hasRichCard);
 
-            // The buttons the user receives, decided by whether the turn is the farewell and whether the model offered any.
-            List<QuickReply>? deliveredQuickReplies = (isExitPress, hasQuickReplies) switch
+            // The buttons the user receives. The pair is withheld only from the farewell and from an answer awaiting
+            // free text: every other turn keeps the agent in service and must show the user the way out of it.
+            List<QuickReply>? deliveredQuickReplies = new Records.TurnOffer(isExitPress, hasQuickReplies, hasRichCard) switch
             {
                 // The farewell carries none: the conversation is already on its way back to Morgana.
-                (true, _) => null,
+                { IsExitPress: true } => null,
 
-                // The pair goes under the model's own buttons, so the user is never trapped among them.
-                (false, true) => [.. quickReplies!, .. escapeQuickReplies],
+                // The pair goes under the model's own buttons, so the user is never trapped among them. A model button
+                // carrying one of the pair's ids is a forgery of Morgana's own: left in, the user would see the pair twice
+                // and an exit whose value differs from hers would not close the agent.
+                { HasQuickReplies: true } =>
+                [
+                    .. quickReplies!.Where(quickReply => !string.Equals(quickReply.Id, Constants.EscapeQuickReplyIds.ContinueAgent, StringComparison.Ordinal)
+                                                          && !string.Equals(quickReply.Id, Constants.EscapeQuickReplyIds.ExitAgent, StringComparison.Ordinal)),
+                    .. escapeQuickReplies
+                ],
 
-                // An answer the model left without buttons is free text and gets no pair, as there is nothing to escape from.
-                (false, false) => quickReplies
+                // A card holds the agent in service while the model offered no step of its own, so the pair comes alone.
+                { HasRichCard: true } => [.. escapeQuickReplies],
+
+                // An answer with neither buttons nor card is free text or a goodbye written through SetTurnEnding: no pair.
+                _ => null
             };
 
             // The card the user receives: none on the exit press, since the conversation is closing.

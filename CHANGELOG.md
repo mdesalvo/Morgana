@@ -9,8 +9,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ### ✨ Added
 
 ### 🔄 Changed
+- Cauldron, Alembic and the manual share a new night-violet theme under a starry sky
 
 ### 🐛 Fixed
+- An agent answering with a rich card and no buttons of its own left the user without Morgana's buttons to ask something else or to take leave
 
 ### 📦 Dependencies
 
