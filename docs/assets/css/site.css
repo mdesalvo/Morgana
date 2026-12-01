@@ -286,7 +286,8 @@ div.card { background: none; }
 .hero { margin-bottom: 8px; }
 .frontispiece { position: relative; margin: 0 0 64px; }
 /* On a wide column the banner would grow taller than the screen, so it is capped and cropped around Morgana and her book. */
-.frontispiece > img { display: block; width: 100%; max-height: min(460px, 52vh); object-fit: cover; object-position: 50% 45%; border-radius: 10px; box-shadow: var(--shadow); }
+.frontispiece > .banner { display: block; }
+.frontispiece > .banner img { display: block; width: 100%; max-height: min(460px, 52vh); object-fit: cover; object-position: 50% 45%; border-radius: 10px; box-shadow: var(--shadow); }
 .frontispiece .aura { position: absolute; left: 22px; bottom: -54px; }
 .hero h1 em { font-style: italic; color: var(--violet); }
 .hero p { font-size: 19px; color: var(--soft); max-width: 80ch; margin: 0 0 22px; }
