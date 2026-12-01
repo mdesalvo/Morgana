@@ -190,10 +190,9 @@ public class ConversationManagerActor : MorganaActor
     private async Task HandleConversationResponseAsync(Records.ConversationResponse response)
     {
         actorLogger.Info(
-            $"Received response from supervisor (agent: {response.AgentName ?? Constants.Morgana}," +
-            $"completed: {response.AgentCompleted}): " +
-            $"{response.Response[..Math.Min(50, response.Response.Length)]}...," +
-            $"#quickReplies: {response.QuickReplies?.Count ?? 0}" +
+            $"Received response from supervisor (agent: {response.AgentName ?? Constants.Morgana}, completed: {response.AgentCompleted})," +
+            $"#text: {response.Response[..Math.Min(50, response.Response.Length)]}...," +
+            $"#quickReplies: {response.QuickReplies?.Count ?? 0}," +
             $"#richCard: {response.RichCard != null}");
 
         // The dust gauge before the send, from 1.0 when full to 0.0 when empty; null when dust limiting is off.
