@@ -22,7 +22,7 @@
     <MicrosoftAgentsAIVersion>1.28.0</MicrosoftAgentsAIVersion>
     <MicrosoftAgentsAIPreviewVersion>$(MicrosoftAgentsAIVersion)-preview.261106.1</MicrosoftAgentsAIPreviewVersion>
     <MicrosoftExtensionsAIVersion>10.11.0</MicrosoftExtensionsAIVersion>
-    <ModelContextProtocolVersion>2.4.0</ModelContextProtocolVersion>
+    <ModelContextProtocolVersion>2.4.1</ModelContextProtocolVersion>
     <OpenTelemetryVersion>1.21.0</OpenTelemetryVersion>
 
     <!-- Package Metadata -->

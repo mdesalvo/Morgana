@@ -15,6 +15,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - An agent answering with a rich card and no buttons of its own left the user without Morgana's buttons to ask something else or to take leave
 
 ### 📦 Dependencies
+- Updated `ModelContextProtocol.Core` to 2.4.1
 
 ### 🚀 Future Enablement
 - It's finally time to **give Morgana her broomstick and let her fly to your customers**: every door she opens is guarded and every agent she runs is yours to write!
