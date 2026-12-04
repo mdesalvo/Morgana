@@ -14,8 +14,9 @@
   <a href="https://hub.docker.com/r/mdesalvo/alembic"><img src="https://img.shields.io/docker/pulls/mdesalvo/alembic?logo=docker&logoColor=white&label=Alembic&color=9f7aea" alt="Alembic (Docker Pulls)"></a>
 </p>
 
-Morgana is a modern and flexible **conversational AI framework** designed to handle complex scenarios through a sophisticated **multi-agent, semantic-routing architecture**. Built on **.NET 10** and leveraging the actor model via **Akka.NET**, Morgana orchestrates specialized **AI agents** that collaborate to understand, classify and resolve customer inquiries with precision and context awareness.
-
-The system is powered by **Microsoft.Agents.AI**, enabling seamless integration with Large Language Models (LLMs) while maintaining strict governance through guard rails and policy enforcement.
-
-<h3 align="center"><a href="https://mdesalvo.github.io/Morgana/">🔮 Meet Morgana ✨</a></h3>
+<h3 align="center">
+  Welcome dear wonderer. I am Morgana, a magical witch assistant equipped with an enchanted grimoire powered by AI, yet shaped by you: your agents, prompts and tools...woven into my spells.
+  <br/>
+  <br/>
+  <a href="https://mdesalvo.github.io/Morgana/">🔮 Meet Me ✨</a>
+</h3>
