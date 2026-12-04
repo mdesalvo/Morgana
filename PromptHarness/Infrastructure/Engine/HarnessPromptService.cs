@@ -69,7 +69,7 @@ public sealed class HarnessPromptService
         return text;
     }
 
-    /// <summary>Composes the judge's instructions: the framework primer then the judge's own target and instructions.</summary>
+    /// <summary>Composes the judge's instructions: the framework primer then the judge's own target, instructions and formatting.</summary>
     public async Task<string> ComposeJudgeInstructionsAsync()
     {
         // The policies are read live from morgana.json, so the primer names exactly those that bind.
@@ -90,6 +90,8 @@ public sealed class HarnessPromptService
         sb.AppendLine(Records.Prompt.Labeled(Constants.SectionLabels.Target, judge.Target));
         sb.AppendLine();
         sb.AppendLine(Records.Prompt.Labeled(Constants.SectionLabels.Instructions, judge.Instructions));
+        sb.AppendLine();
+        sb.AppendLine(Records.Prompt.Labeled(Constants.SectionLabels.Formatting, judge.Formatting));
 
         // The whole system prompt of the judge.
         return sb.ToString().TrimEnd();
