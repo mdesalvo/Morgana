@@ -1,5 +1,5 @@
 {
-  "LastUpdate": "2026-12-01T20:06:02Z",
+  "LastUpdate": "2026-12-04T19:54:26Z",
   "Models": [
     { "Options": { "ModelId": "gemini-4-carbon", "MaxOutputTokens": 32768 }, "Pricing": { "InputUsdPerMillion": 4.00, "OutputUsdPerMillion": 20.00, "CacheReadUsdPerMillion": 0.20, "CacheWriteUsdPerMillion": 4.00 } },
     { "Options": { "ModelId": "gemini-4-argon", "MaxOutputTokens": 32768 }, "Pricing": { "InputUsdPerMillion": 4.00, "OutputUsdPerMillion": 20.00, "CacheReadUsdPerMillion": 0.20, "CacheWriteUsdPerMillion": 4.00 } },
