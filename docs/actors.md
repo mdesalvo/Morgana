@@ -25,7 +25,7 @@ A customer of my shop writes *"show me my invoices"*. This is what my familiars 
   <div class="arrow"></div>
   <div class="step"><b>The guard</b><span>checks it is honest</span></div>
   <div class="arrow"></div>
-  <div class="step"><b>The diviner</b><span>sees it is about billing</span></div>
+  <div class="step"><b>The diviner</b><span>sees what it is about</span></div>
   <div class="arrow"></div>
   <div class="step"><b>The guide</b><span>wakes the right witch</span></div>
   <div class="arrow"></div>
