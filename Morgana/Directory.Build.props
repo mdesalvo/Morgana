@@ -9,7 +9,7 @@
     <LangVersion>latest</LangVersion>
 
     <!-- Version Information -->
-    <VersionPrefix>1.0.0</VersionPrefix>
+    <VersionPrefix>1.1.0</VersionPrefix>
     <AssemblyVersion>$(VersionPrefix)</AssemblyVersion>
     <FileVersion>$(VersionPrefix)</FileVersion>
 
@@ -21,7 +21,7 @@
     <A2AVersion>1.0.0-preview4</A2AVersion>
     <MicrosoftAgentsAIVersion>1.28.0</MicrosoftAgentsAIVersion>
     <MicrosoftAgentsAIPreviewVersion>$(MicrosoftAgentsAIVersion)-preview.261106.1</MicrosoftAgentsAIPreviewVersion>
-    <MicrosoftExtensionsAIVersion>10.11.0</MicrosoftExtensionsAIVersion>
+    <MicrosoftExtensionsAIVersion>10.11.1</MicrosoftExtensionsAIVersion>
     <ModelContextProtocolVersion>2.4.1</ModelContextProtocolVersion>
     <OpenTelemetryVersion>1.21.0</OpenTelemetryVersion>
 

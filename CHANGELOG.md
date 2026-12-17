@@ -5,6 +5,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [1.1.0] - UNDER DEVELOPMENT
+### ✨ Added
+
+### 🔄 Changed
+
+### 🐛 Fixed
+
+### 📦 Dependencies
+- Updated `Microsoft.Extensions.AI` to 10.11.1
+- Updated `Anthropic` to 13.22.0
+- Updated `Google.GenAI` to 2.6.0
+- Updated `OllamaSharp` to 5.5.3
+
+### 🚀 Future Enablement
+
+
 ## [1.0.0] - 2026-12-04
 ## **Morgana turns one. Twelve moons after her first spell she is ready to help you take care of your customers through her benevolent magic!  🧙‍ 🪄 🔮**
 

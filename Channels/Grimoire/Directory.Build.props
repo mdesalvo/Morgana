@@ -9,7 +9,7 @@
     <LangVersion>latest</LangVersion>
 
     <!-- Version Information -->
-    <VersionPrefix>1.0.0</VersionPrefix>
+    <VersionPrefix>1.1.0</VersionPrefix>
     <AssemblyVersion>$(VersionPrefix)</AssemblyVersion>
     <FileVersion>$(VersionPrefix)</FileVersion>
 
@@ -37,7 +37,7 @@
   <!-- Package References -->
   <ItemGroup>
     <!-- ASP.NET -->
-    <PackageReference Include="Microsoft.AspNetCore.App.Internal.Assets" Version="10.0.15" />
+    <PackageReference Include="Microsoft.AspNetCore.App.Internal.Assets" Version="10.0.16" />
     <!-- Services -->
     <PackageReference Include="Markdig" Version="1.6.0" />
   </ItemGroup>

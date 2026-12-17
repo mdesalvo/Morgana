@@ -10,7 +10,7 @@
     <Title>UnlabelledIntentPlugin</Title>
     <OutputType>Library</OutputType>
     <EnableDynamicLoading>true</EnableDynamicLoading>
-    <VersionPrefix>1.0.0</VersionPrefix>
+    <VersionPrefix>1.1.0</VersionPrefix>
     <IsPackable>false</IsPackable>
 
     <Description>
