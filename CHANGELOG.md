@@ -14,7 +14,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### 📦 Dependencies
 - Updated `Microsoft.Extensions.AI` to 10.11.1
-- Updated `Anthropic` to 13.22.0
+- Updated `Anthropic` to 13.23.0
 - Updated `Google.GenAI` to 2.7.0
 - Updated `OllamaSharp` to 5.5.3
 
