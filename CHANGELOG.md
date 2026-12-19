@@ -17,6 +17,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Updated `Anthropic` to 13.23.0
 - Updated `Google.GenAI` to 2.7.0
 - Updated `OllamaSharp` to 5.5.3
+- Updated `OpenTelemetry` to 1.22.0
 
 ### 🚀 Future Enablement
 

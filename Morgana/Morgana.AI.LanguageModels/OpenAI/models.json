@@ -1,5 +1,5 @@
 {
-  "LastUpdate": "2026-12-17T17:42:29Z",
+  "LastUpdate": "2026-12-19T18:42:40Z",
   "Models": [
     { "Options": { "ModelId": "gpt-6.3-astra", "MaxOutputTokens": 128000 }, "Pricing": { "InputUsdPerMillion": 8.00, "OutputUsdPerMillion": 40.00, "CacheReadUsdPerMillion": 0.40, "CacheWriteUsdPerMillion": 10.00 } },
     { "Options": { "ModelId": "gpt-6.2-astra", "MaxOutputTokens": 128000 }, "Pricing": { "InputUsdPerMillion": 8.00, "OutputUsdPerMillion": 40.00, "CacheReadUsdPerMillion": 0.40, "CacheWriteUsdPerMillion": 10.00 } },
