@@ -296,10 +296,14 @@
         if (event.key === "ArrowRight") find(".margin.forth:not([hidden])")?.click();
     });
 
-    /* ----- What lives in the room: sparks on Morgana's two plumes, bubbles in the cauldron, flames. Coordinates are the painting's ----- */
+    /* ----- What lives in the room: sparks on Morgana's two plumes, bubbles in the cauldron, flames, a star. Coordinates are the painting's ----- */
 
     const PLUMES = [[[797, 585], [690, 400], [520, 420], [345, 130]], [[797, 585], [900, 400], [1080, 420], [1250, 130]]];
     const FLAMES = [[403, 432, 1], [415, 463, .7], [435, 455, .7], [1181, 383, .6], [1210, 380, .6], [1233, 375, .6], [1305, 508, 1.2], [1261, 615, 1]];
+    // Two of the stars painted in the window. The first twinkles over the book. The booklet has its state line right there, so it
+    // takes the second, on the other side of the hat.
+    const STARS = { book: [906, 152.5], booklet: [712.5, 172.5] };
+    const TWINKLE_SECONDS = 3;
     const sparks = Array.from({ length: 90 }, (_, i) => ({ plume: i % 2, at: Math.random(), pace: .03 + Math.random() * .05, drift: (Math.random() - .5) * 2, size: .8 + Math.random() * 2, beat: Math.random() * 7 }));
     const bubbles = Array.from({ length: 26 }, () => ({ at: Math.random(), pace: .12 + Math.random() * .2, x: (Math.random() - .5) * 2, size: 2 + Math.random() * 6 }));
     const canvas = find("#magic"), brush = canvas.getContext("2d");
@@ -324,6 +328,13 @@
 
         halo(797, 560, 170, glow, (.13 + .06 * Math.sin(t * 1.4)) * (haste > 1 ? 2 : 1));
         for (const [i, [x, y, r]] of FLAMES.entries()) halo(x + Math.sin(t * 7 + i) * .6, y, 46 * r, "255,170,80", .17 + .07 * Math.sin(t * 9 + i * 2) * Math.sin(t * 3.1 + i));
+
+        // Cubed, the light is a brief flash between long darks, as a star twinkles. Two thin rays cross on the point itself.
+        const starlight = Math.max(0, Math.sin(2 * Math.PI * t / TWINKLE_SECONDS)) ** 3, [starX, starY] = narrow.matches ? STARS.booklet : STARS.book;
+        halo(starX, starY, 7, "215,230,255", starlight * .9);
+        brush.fillStyle = `rgba(230,240,255,${starlight * .6})`;
+        brush.fillRect(starX - 6, starY - .3, 12, .6);
+        brush.fillRect(starX - .3, starY - 6, .6, 12);
 
         for (const spark of sparks) {
             spark.at += spark.pace * haste / 30;
