@@ -410,7 +410,8 @@ banners, the typing indicator. Morgana has a row without being an agent — see
 `IConversationPersistenceService`, which alone knows how a row encodes its messages.
 
 History retrieval decrypts each row, applies a user-facing filter, merges chronologically and reads
-each answer's quick replies and rich card as `MorganaAgent` recorded them on delivery, beside its text.
+each answer's quick replies and rich card as they were recorded on delivery, beside its text: Morgana's
+own answers are stamped exactly as an agent's are (`StampDeliveredAnswer`).
 
 ## Authentication
 

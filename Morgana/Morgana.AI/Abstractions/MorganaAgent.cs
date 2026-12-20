@@ -9,6 +9,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Morgana.AI.Adapters;
 using Morgana.AI.Attributes;
+using Morgana.AI.Extensions;
 using Morgana.AI.Interfaces;
 using Morgana.AI.Providers;
 using Morgana.Contracts;
@@ -432,24 +433,9 @@ public class MorganaAgent : MorganaActor
                 .LastOrDefault(m => m.Role == ChatRole.Assistant
                                      && m.Contents.OfType<TextContent>().Any(t => !string.IsNullOrWhiteSpace(t.Text)));
 
-            // A turn that wrote no text has no answer to mark.
-            if (finalAssistantMessage is not null)
-            {
-                finalAssistantMessage.AdditionalProperties ??= new AdditionalPropertiesDictionary();
-                finalAssistantMessage.AdditionalProperties[Constants.MessageProperties.UserFacing] = true;
-                finalAssistantMessage.AdditionalProperties[Constants.MessageProperties.TurnText] = llmResponseText;
-
-                // The buttons travel with the text as the channel is given them, escape pair included, so a transcript
-                // redraws what the user had on screen rather than what the model asked for.
-                if (deliveredQuickReplies is { Count: > 0 })
-                    finalAssistantMessage.AdditionalProperties[Constants.MessageProperties.TurnQuickReplies] =
-                        JsonSerializer.Serialize(deliveredQuickReplies, Records.DefaultJsonSerializerOptions);
-
-                // The card likewise: a farewell on the exit button delivered none, whatever the model set.
-                if (deliveredRichCard is not null)
-                    finalAssistantMessage.AdditionalProperties[Constants.MessageProperties.TurnRichCard] =
-                        JsonSerializer.Serialize(deliveredRichCard, Records.DefaultJsonSerializerOptions);
-            }
+            // The answer is recorded as the channel is given it, escape pair included, so a transcript redraws what the user had
+            // on screen rather than what the model asked for. A turn that wrote no text has no answer to mark.
+            finalAssistantMessage?.StampDeliveredAnswer(llmResponseText, deliveredQuickReplies, deliveredRichCard);
 
             // Written last, so what lands in the database is the history already stripped of the
             // consultations and already carrying the user-facing marks the history endpoint reads

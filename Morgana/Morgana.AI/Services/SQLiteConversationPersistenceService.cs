@@ -1138,12 +1138,14 @@ CREATE INDEX IF NOT EXISTS idx_dust_usage_log_ts ON dust_usage_log(timestamp);
         List<MorganaChatMessage> historyMessages = [];
 
         // The participants whose history marks the answer of each turn: their intermediate messages, the tool loop's
-        // scratchpad, stay out of the transcript. Morgana's own row carries no marker, so every message of hers is shown.
+        // scratchpad, stay out of the transcript. Morgana runs no tool loop, so every message of hers is shown, marked or not:
+        // a conversation begun before her answers were marked holds both kinds.
         // A message the reducer stamped with its summary is a real turn and is shown like any other.
         HashSet<string> markedAgents =
         [
             .. allMessages
                 .Where(entry => entry.message.Role == ChatRole.Assistant
+                                && !string.Equals(entry.agentName, Constants.Morgana, StringComparison.OrdinalIgnoreCase)
                                 && entry.message.AdditionalProperties?.ContainsKey(Constants.MessageProperties.UserFacing) == true)
                 .Select(entry => entry.agentName)
         ];
