@@ -253,7 +253,7 @@ body.painted:has(.study.ready) .magical-loader {
 }
 
 @media (max-width: 800px) {
-    .room { top: -4.5vh; }
+    .room { top: -8vh; }
 }
 
 @media (prefers-reduced-motion: reduce) {

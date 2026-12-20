@@ -21,6 +21,9 @@
     // The screenful in view of each paged view. "strayed" tells whether the visitor moved off the line being written.
     const places = new WeakMap();
 
+    // Whether the pages are being turned by going up past the first words.
+    let turningUp = false;
+
     const placeOf = view => places.get(view) ?? places.set(view, { screen: 0, strayed: false }).get(view);
 
     function screensOf(view) {
@@ -46,7 +49,8 @@
         up.hidden = down.hidden = true;
         const size = parseFloat(getComputedStyle(text).fontSize);
         let screens = screensOf(view);
-        for (let scale = .98; screens > 1 && scale >= SMALLEST_LETTERS; scale -= .02) {
+        // In the booklet a card often follows the words, so more than one screenful is the rule and the letters stay as they are.
+        for (let scale = .98; !narrow.matches && screens > 1 && scale >= SMALLEST_LETTERS; scale -= .02) {
             text.style.fontSize = size * scale + "px";
             screens = screensOf(view);
         }
@@ -60,14 +64,30 @@
         // While a reply is being written the view follows the pen, unless the visitor went back to read.
         const isWriting = !!text.querySelector(".streaming");
         showScreen(view, isWriting && !place.strayed ? screens - 1 : Math.min(place.screen, screens - 1));
-        up.disabled = place.screen === 0;
-        down.disabled = place.screen === screens - 1;
+        const turnBack = pageTurner(paged, -1), turnOn = pageTurner(paged, 1);
+        if (turnBack || turnOn) up.hidden = down.hidden = false;
+        up.disabled = place.screen === 0 && !turnBack;
+        down.disabled = place.screen === screens - 1 && !turnOn;
+        down.classList.toggle("unread", place.screen < screens - 1);
+    }
+
+    // The booklet of a narrow window does not turn sideways, so the same two arrows that move through Morgana's words go on to the
+    // exchange before and after them, pressing the margins that are not shown there.
+    function pageTurner(paged, way) {
+        return narrow.matches && paged.matches(".book > .left > .paged") ? find(`.margin.${way < 0 ? "back" : "forth"}:not([hidden])`) : null;
     }
 
     function step(paged, way) {
         const view = paged.querySelector(".paged-view"), place = placeOf(view), last = screensOf(view) - 1;
         const screen = Math.min(last, Math.max(0, place.screen + way));
-        if (screen === place.screen) return;
+        if (screen === place.screen) {
+            const turner = pageTurner(paged, way);
+            if (!turner) return;
+            // Going up one arrives at the end of the exchange before, as reading backwards does.
+            turningUp = way < 0;
+            turner.click();
+            return;
+        }
         showScreen(view, screen);
         place.strayed = screen < last;
         layOut(paged);
@@ -103,7 +123,6 @@
 
     function holdUp(sheet) {
         sheet.hidden = false;
-        placeSheet(sheet);
         layOut(sheet.querySelector(".paged"));
         if (!calm.matches) sheet.animate(
             [{ transform: "translate(62%, 48%) scale(.05)", opacity: 0, filter: "blur(14px) brightness(3)" },
@@ -111,19 +130,13 @@
             { duration: 900, easing: "cubic-bezier(.2, .8, .3, 1)" });
     }
 
-    // In a narrow window the card stops where the visitor's own page begins, so it never covers what one answers with.
-    function placeSheet(sheet) {
-        sheet.style.bottom = narrow.matches ? innerHeight - find(".book > .right").getBoundingClientRect().top + 2 + "px" : "";
-    }
-
     function tendTheSheet() {
         const sheet = find(".sheet");
         if (sheet && !knownSheets.has(sheet)) {
             knownSheets.add(sheet);
-            // A narrow window has no room beside Morgana: there the card waits to be called by its name.
+            // In the booklet the card is part of the page and nothing hangs beside Morgana.
             if (!narrow.matches) holdUp(sheet);
         }
-        if (sheet && !sheet.hidden) placeSheet(sheet);
         document.querySelectorAll(".recall").forEach(recall => recall.setAttribute("aria-expanded", String(!!sheet && !sheet.hidden)));
     }
 
@@ -198,8 +211,13 @@
         const index = +book.dataset.spread, hasTurned = shownIndex >= 0 && index !== shownIndex;
         shownIndex = index;
 
-        // New pages are read from their top.
-        if (hasTurned) places.delete(find(".book > .left .paged-view"));
+        // New pages are read from their top, from their end when one came up to them.
+        if (hasTurned) {
+            const view = find(".book > .left .paged-view");
+            places.set(view, { screen: turningUp ? Infinity : 0, strayed: false });
+            turningUp = false;
+            if (narrow.matches && !calm.matches) view.animate([{ transform: `translateY(${index > before?.index ? 26 : -26}px)`, opacity: 0 }, {}], { duration: 260, easing: "ease-out" });
+        }
 
         tendTheSheet();
         document.querySelectorAll(".book > .page .paged, .sheet:not([hidden]) .paged").forEach(layOut);
@@ -228,7 +246,7 @@
     }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["data-spread", "class"] });
 
     // The glow stays until the paintings are there, so the room and the book appear whole. A painting that fails holds nobody back.
-    const paintings = ["images/room.webp", narrow.matches ? "images/pad.webp" : "images/book.webp"].map(source => Object.assign(new Image(), { src: source }).decode());
+    const paintings = ["images/room.webp", narrow.matches ? "images/booklet.webp" : "images/book.webp"].map(source => Object.assign(new Image(), { src: source }).decode());
     Promise.allSettled(paintings).then(() => { document.body.classList.add("painted"); follow(); });
 
     addEventListener("resize", follow);

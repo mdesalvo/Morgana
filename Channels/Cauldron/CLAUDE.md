@@ -174,8 +174,10 @@ hand. A card hangs beside her and leaves its name on her page, which calls it ba
   one at a time, so text splits into screenfuls while it is still streaming, its length unknown
 - **Colour says who speaks**: violet for Morgana and pink for a specialist, in signature, silk and light.
   The last letters of a streaming reply wear it through the CSS Highlight API, which adds no node
-- **One narrow layout** serves small windows and the widget: below 800px the pages stack and a card
-  waits to be called instead of opening by itself
+- **The widget and narrow windows have a booklet of their own**, below 800px: one page held upright with
+  no fold. Morgana's words take all the room and the visitor's strip at its foot what it needs. The card
+  is part of the page, under the words that announce it: both cards are rendered and the stylesheet shows
+  one. A single pair of arrows goes through words, card and exchanges
 - **Quick reply gating**: while quick replies are unanswered, a turn is in flight or the dust is spent
   the right page offers no writing hand. Offline, both the ribbons and the hand are shut
 - **The right page always says whose turn it is**: either ribbons to press or the quill glowing on its line

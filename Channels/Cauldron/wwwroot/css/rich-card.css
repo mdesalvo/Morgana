@@ -232,49 +232,11 @@
 
 .rich-card-unknown { color: #ffcf6b; }
 
-/* In a narrow window the card lies over Morgana's page, under her face; book.js stops it where the visitor's page begins */
+/* In the booklet a card flows with the page, from one screenful to the next. Its header may close one alone: seen right under
+   the words, it says that the card is there */
 @media (max-width: 800px) {
-    .sheet {
-        --room: 26vh;
-        left: 10px;
-        right: 10px;
-        top: 39vh;
-        width: auto;
-        background: rgba(13, 7, 28, .93);
-    }
-
-    .sheet .paged { height: 100%; }
-    .sheet .paged-view { margin: 10px 46px 8px 16px; }
-    .sheet .paged-text { height: 100%; max-height: none; font-size: 14px; line-height: 1.35; }
-    .rich-card-header { margin-bottom: 5px; padding-bottom: 4px; }
-    .rich-card-title { font-size: 1.15em; padding-right: 0; }
-
-    /* A section is often taller than this card, so it flows from one screenful to the next. Its title takes along the first
-       lines it names, by claiming their room: Firefox ignores "break-after" */
-    .rich-card-section { margin-bottom: 5px; padding: 4px 10px; break-inside: auto; }
-    .rich-card-section-header { break-inside: avoid; }
-
-    .rich-card-section-header::after {
-        content: "";
-        display: block;
-        height: 3.4em;
-        margin-bottom: -3.4em;
-    }
-
+    .rich-card-header { margin-bottom: 7px; padding-bottom: 5px; break-after: auto; }
+    .rich-card-title { padding-right: 0; font-size: 1.2em; }
+    .rich-card-section { margin-bottom: 6px; padding: 4px 10px; }
     .rich-card-key-value { padding: 2px 0; }
-
-    /* The arrows sit at the side: above and below they would take rows from the data */
-    .sheet .arrow {
-        position: absolute;
-        z-index: 1;
-        right: 4px;
-        width: 44px;
-        height: 26px;
-        margin: 0;
-        padding: 5px 8px;
-    }
-
-    .sheet .arrow.up { top: 44px; }
-    .sheet .arrow.down { bottom: 8px; }
-    .sheet-close { top: 2px; right: 6px; }
 }

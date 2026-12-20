@@ -343,67 +343,127 @@
     pointer-events: none;
 }
 
-/* ----- Narrow windows and the widget: Morgana's page above, the visitor's below ----- */
+/* The card as part of the page: only the booklet shows it */
+.page-card { display: none; }
+
+/* ----- The booklet: narrow windows and the widget have a book of their own -----
+   One page held upright, with no fold, no perspective and nothing laid over it. Morgana's words take all the room there is and
+   the visitor's strip at its foot as much as it needs. One pair of arrows goes through words, card and exchanges. */
 @media (max-width: 800px) {
     .table {
-        width: 100vw;
-        height: 62vh;
+        width: min(100vw, 680px);
+        height: 64.5vh;
         bottom: 0;
+        perspective: none;
     }
 
     .book {
         flex-direction: column;
-        transform: rotateX(22deg);
+        padding: 12px 22px 30px;
+        transform: none;
     }
 
-    .book::before { background-image: url('../images/pad.webp'); }
+    .book::before { background-image: url('../images/booklet.webp'); }
+    .book::after { inset: 12px 14px 45%; }
 
-    /* The fold lies across the book, so the bookmark does too */
-    .ribbon {
-        left: 2.5%;
-        right: -1%;
-        animation-name: unroll-bookmark-across;
-        transform-origin: left;
-        top: 55.7%;
-        bottom: auto;
-        width: auto;
-        height: 9px;
-        background: linear-gradient(#0006, #fff4 45%, #0005) var(--speaker);
-        clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 50%, 100% 100%, 0 100%);
-    }
-
-    @keyframes unroll-bookmark-across {
-        from { transform: scaleX(0); }
-    }
+    /* Nothing here turns sideways and no leaf turns at all */
+    .ribbon,
+    .margin,
+    .stage,
+    .sheet,
+    .recall { display: none; }
 
     .left > *,
     .right > * { transform: none; }
 
-    .page { min-height: 0; }
-    .left { flex: 0 0 56.5%; padding: max(24px, 4vh) 46px 17px; }
-    .right { flex: 0 0 43.5%; padding: 13px 38px 26px; }
+    .left {
+        flex: 1 1 0;
+        min-height: 0;
+        padding: 22px 14px 20px;
+    }
 
-    /* Both turn the book from the sides of Morgana's page, between the two arrows */
-    .margin { top: 17%; bottom: 57%; width: 30px; font-size: 1.3em; }
-    .margin.back { left: 1.5%; }
-    .margin.forth { right: 1.5%; }
+    /* The bookmark's silk parts her words from the visitor's. The strip keeps room for two rows of ribbons, so her words
+       do not move when the buttons come */
+    .right {
+        flex: 0 0 auto;
+        min-height: 120px;
+        max-height: 46%;
+        padding: 12px 14px 4px;
+    }
+
+    .right::before {
+        content: "";
+        position: absolute;
+        left: -8px;
+        right: -8px;
+        top: 0;
+        height: 4px;
+        background: linear-gradient(#0005, #fff4 45%, #0004) var(--speaker);
+        transition: background-color .8s;
+    }
+
+    .right .paged-text {
+        height: auto;
+        max-height: 26vh;
+    }
 
     .said {
         -webkit-line-clamp: 1;
-        margin-bottom: 5px;
+        margin-bottom: 6px;
         padding: 0;
         border: 0;
         font-size: 1.05em;
     }
 
-    /* The arrows sit at the side, where no word of a full page reaches */
-    .page .paged:has(> .arrow:not([hidden])) .paged-view { margin: 0; }
-    .page .arrow { left: auto; right: 2px; width: 40px; padding: 2px 8px; }
-    .page .arrow.up { top: 22px; }
-    .page .arrow.down { bottom: 18px; }
-    .page.right .arrow.up { top: 12px; }
-    .page.right .arrow.down { bottom: 26px; }
+    .written { font-size: 1.2em; }
 
-    /* The pages change at once: a leaf this small would only flicker */
-    .stage { display: none; }
+    .writing {
+        flex: 0 1 auto;
+        max-height: 26vh;
+        font-size: 1.25em;
+    }
+
+    /* As tall as the words, where the browser can tell; two lines elsewhere */
+    .message-input {
+        min-height: 3.2em;
+        field-sizing: content;
+    }
+
+    /* Up at the head of the page and down on the silk, where her words go on */
+    .page .paged:has(> .arrow:not([hidden])) .paged-view { margin: 0; }
+
+    .left .arrow {
+        width: 72px;
+        height: 22px;
+        margin-left: -36px;
+        padding: 4px 22px;
+    }
+
+    .left .arrow.up { top: 0; }
+    .left .arrow.down { bottom: 1px; }
+
+    /* There is more of this very answer to read, the card included */
+    .left .arrow.down.unread { animation: unread 1.6s ease-in-out infinite; }
+
+    @keyframes unread {
+        50% { transform: translateY(3px); filter: drop-shadow(0 0 6px rgba(var(--glow), 1)) drop-shadow(0 0 2px rgba(var(--glow), 1)); }
+    }
+
+    .right .arrow { left: auto; right: -6px; margin: 0; width: 36px; padding: 3px 6px; }
+    .right .arrow.up { top: 10px; }
+    .right .arrow.down { bottom: 2px; }
+
+    .page-card {
+        display: block;
+        --room: 30vh;
+        margin: 10px 0 2px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        color: #efe8ff;
+        background: radial-gradient(120% 90% at 100% 100%, rgba(var(--glow), .3), transparent 60%), #150b29;
+        box-shadow: 0 0 0 1px rgba(var(--glow), .6), 0 1px 8px rgba(40, 16, 60, .5);
+        font: 14px/1.4 system-ui, 'Segoe UI', Roboto, sans-serif;
+        -webkit-box-decoration-break: clone;
+        box-decoration-break: clone;
+    }
 }

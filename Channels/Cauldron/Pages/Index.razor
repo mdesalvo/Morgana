@@ -81,6 +81,15 @@
                         @foreach (ChatMessage reply in openSpread.Replies)
                         {
                             <ChatMessageView @key="reply" Message="@reply" />
+
+                            @* In the booklet of a narrow window the card is part of the page, under the words that announce it.
+                               The stylesheet shows this one there and the hanging sheet everywhere else. *@
+                            @if (reply.RichCard is { } replyCard)
+                            {
+                                <div class="page-card" @key="replyCard">
+                                    <RichCard Card="@replyCard" />
+                                </div>
+                            }
                         }
                     }
                 </PagedView>
