@@ -177,7 +177,11 @@ hand. A card hangs beside her and leaves its name on her page, which calls it ba
 - **The widget and narrow windows have a booklet of their own**, below 800px: one page held upright with
   no fold. Morgana's words take all the room and the visitor's strip at its foot what it needs. The card
   is part of the page, under the words that announce it: both cards are rendered and the stylesheet shows
-  one. A single pair of arrows goes through words, card and exchanges
+  one. Her pair of arrows goes through words, card and exchanges, while the wheel
+  stops at the ends of the open one. The strip has a pair of its own, shown only when the ribbons do not
+  all fit: one is either whole or on the next screenful
+- **The wheel stays in the widget**: when another page frames the book, only the book scrolls and the
+  host page stays where it is
 - **Quick reply gating**: while quick replies are unanswered, a turn is in flight or the dust is spent
   the right page offers no writing hand. Offline, both the ribbons and the hand are shut
 - **The right page always says whose turn it is**: either ribbons to press or the quill glowing on its line

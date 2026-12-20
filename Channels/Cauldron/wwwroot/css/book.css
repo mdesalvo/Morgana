@@ -274,10 +274,11 @@
     line-height: inherit;
     caret-color: var(--gold-ink);
     scrollbar-width: none;
+    /* At the end of long words the wheel stops there: going on, it would scroll the page that hosts the widget */
+    overscroll-behavior: contain;
 }
 
 .message-input:focus-visible { outline: 0; }
-.message-input::placeholder { color: var(--gold-ink); opacity: 1; }
 .message-input:disabled { opacity: .45; cursor: default; }
 
 /* ----- The turning leaf stays in the plane of the book: standing up it would pass in front of Morgana's face.
@@ -348,11 +349,12 @@
 
 /* ----- The booklet: narrow windows and the widget have a book of their own -----
    One page held upright, with no fold, no perspective and nothing laid over it. Morgana's words take all the room there is and
-   the visitor's strip at its foot as much as it needs. One pair of arrows goes through words, card and exchanges. */
+   the visitor's strip at its foot as much as it needs. Her arrows go through words, card and exchanges, the strip's through
+   the ribbons that did not fit. */
 @media (max-width: 800px) {
     .table {
         width: min(100vw, 680px);
-        height: 64.5vh;
+        height: 60.7vh;
         bottom: 0;
         perspective: none;
     }
@@ -387,7 +389,7 @@
     .right {
         flex: 0 0 auto;
         min-height: 120px;
-        max-height: 46%;
+        max-height: 49%;
         padding: 12px 14px 4px;
     }
 
@@ -402,9 +404,17 @@
         transition: background-color .8s;
     }
 
+    /* As tall as the ribbons while they fit. Past that the columns are exactly as tall as the strip can be, so a ribbon that
+       does not fit goes whole to the next screenful instead of being cut */
+    .right .paged-view {
+        display: flex;
+        flex-direction: column;
+    }
+
     .right .paged-text {
+        flex: 0 1 auto;
+        min-height: 0;
         height: auto;
-        max-height: 26vh;
     }
 
     .said {
@@ -432,7 +442,7 @@
     /* Up at the head of the page and down on the silk, where her words go on */
     .page .paged:has(> .arrow:not([hidden])) .paged-view { margin: 0; }
 
-    .left .arrow {
+    .page .arrow {
         width: 72px;
         height: 22px;
         margin-left: -36px;
@@ -442,20 +452,21 @@
     .left .arrow.up { top: 0; }
     .left .arrow.down { bottom: 1px; }
 
-    /* There is more of this very answer to read, the card included */
-    .left .arrow.down.unread { animation: unread 1.6s ease-in-out infinite; }
+    /* The visitor's strip moves through its own ribbons the way her page moves through her words: an arrow over, one under */
+    .right:has(> .paged > .arrow:not([hidden])) { padding-top: 22px; }
+    .right .arrow.up { top: 4px; }
+    .right .arrow.down { bottom: -15px; }
+
+    /* There is more to see right here: the rest of this answer, its card or other ribbons */
+    .arrow.down.unread { animation: unread 1.6s ease-in-out infinite; }
 
     @keyframes unread {
         50% { transform: translateY(3px); filter: drop-shadow(0 0 6px rgba(var(--glow), 1)) drop-shadow(0 0 2px rgba(var(--glow), 1)); }
     }
 
-    .right .arrow { left: auto; right: -6px; margin: 0; width: 36px; padding: 3px 6px; }
-    .right .arrow.up { top: 10px; }
-    .right .arrow.down { bottom: 2px; }
-
     .page-card {
         display: block;
-        --room: 30vh;
+        --room: 26vh;
         margin: 10px 0 2px;
         padding: 10px 12px;
         border-radius: 10px;

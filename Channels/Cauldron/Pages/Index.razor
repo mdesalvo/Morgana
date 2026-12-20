@@ -118,13 +118,14 @@
                 }
                 else if (isLatestOpen && IsComposerOpen)
                 {
-                    @* The quill on its line says that the next words are the visitor's: without buttons the page would look finished. *@
+                    @* The quill on its line says that the next words are the visitor's: without buttons the page would look finished.
+                       The blank placeholder is what book.css reads to show the quill only while nothing is written. *@
                     <div class="writing" @key="openIndex">
                         <textarea @bind="ChatStateService.ComposerText"
                                   @bind:event="oninput"
                                   @onkeyup="HandleKeyPressAsync"
                                   aria-label="Message input"
-                                  placeholder="Consult @(ChatStateService.CurrentAgentName)..."
+                                  placeholder=" "
                                   enterkeyhint="send"
                                   disabled="@(!ChatStateService.IsConnected)"
                                   class="message-input hand"></textarea>

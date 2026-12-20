@@ -77,11 +77,12 @@
         return narrow.matches && paged.matches(".book > .left > .paged") ? find(`.margin.${way < 0 ? "back" : "forth"}:not([hidden])`) : null;
     }
 
-    function step(paged, way) {
+    // Past the first or the last screenful only an arrow goes on to another exchange: the wheel would change both pages by accident.
+    function step(paged, way, isByArrow) {
         const view = paged.querySelector(".paged-view"), place = placeOf(view), last = screensOf(view) - 1;
         const screen = Math.min(last, Math.max(0, place.screen + way));
         if (screen === place.screen) {
-            const turner = pageTurner(paged, way);
+            const turner = isByArrow && pageTurner(paged, way);
             if (!turner) return;
             // Going up one arrives at the end of the exchange before, as reading backwards does.
             turningUp = way < 0;
@@ -259,19 +260,25 @@
 
     document.addEventListener("click", event => {
         const arrow = event.target.closest(".arrow"), sheet = find(".sheet");
-        if (arrow) step(arrow.closest(".paged"), arrow.classList.contains("up") ? -1 : 1);
+        if (arrow) step(arrow.closest(".paged"), arrow.classList.contains("up") ? -1 : 1, true);
         else if (event.target.closest(".recall") && sheet) { if (sheet.hidden) holdUp(sheet); else sheet.hidden = true; tendTheSheet(); }
         else if (event.target.closest(".sheet-close")) { sheet.hidden = true; tendTheSheet(); }
     });
 
     let lastStep = 0;
     document.addEventListener("wheel", event => {
-        const paged = event.target.closest?.(".paged");
+        // Seen through the widget, a wheel the book let go would scroll the page that hosts it. Only words too long for their
+        // line still need the browser to scroll them. With Ctrl the wheel is a zoom and stays the visitor's.
+        const words = event.target.closest?.("textarea");
+        if (window !== top && !event.ctrlKey && !(words?.scrollHeight > words?.clientHeight)) event.preventDefault();
+
+        // Each page answers for the whole of its own paper, margins and question included. The other one stays still.
+        const paged = event.target.closest?.(".paged") ?? event.target.closest?.(".page")?.querySelector(".paged");
         // One notch, one screenful: a touchpad sends dozens of events for a single gesture.
         if (!paged || Math.abs(event.deltaY) < 8 || event.timeStamp - lastStep < 350) return;
         lastStep = event.timeStamp;
-        step(paged, Math.sign(event.deltaY));
-    }, { passive: true });
+        step(paged, Math.sign(event.deltaY), false);
+    }, { passive: false });
 
     document.addEventListener("input", event => { if (event.target === hand) typed = hand.value; });
 
