@@ -1,0 +1,336 @@
+"use strict";
+
+/*
+ * What only the browser can do with the book: moving through screenfuls, turning the leaf, holding up the card, the sparks.
+ *
+ * The pages belong to Blazor, which repaints them at every typewriter tick and would break if their nodes were moved or split.
+ * So this script watches and never edits: it reads the book from a MutationObserver and writes only what Blazor never renders,
+ * which is inline styles, scroll positions, the "hidden" of arrows and card, the content of .stage and the sparks on <body>.
+ * No call crosses the circuit, so a slow or a lost connection stops nothing here.
+ */
+(() => {
+    const calm = matchMedia("(prefers-reduced-motion: reduce)");
+    const narrow = matchMedia("(max-width: 800px)");
+    const find = selector => document.querySelector(selector);
+
+    /* ----- Screenfuls ----- */
+
+    // Letters may shrink this far before the text takes a second screenful: a line too many is not worth one.
+    const SMALLEST_LETTERS = .88;
+
+    // The screenful in view of each paged view. "strayed" tells whether the visitor moved off the line being written.
+    const places = new WeakMap();
+
+    const placeOf = view => places.get(view) ?? places.set(view, { screen: 0, strayed: false }).get(view);
+
+    function screensOf(view) {
+        const gap = parseFloat(getComputedStyle(view.firstElementChild).columnGap);
+        return Math.max(1, Math.round((view.scrollWidth + gap) / (view.clientWidth + gap)));
+    }
+
+    function showScreen(view, screen) {
+        const gap = parseFloat(getComputedStyle(view.firstElementChild).columnGap);
+        const place = placeOf(view), way = Math.sign(screen - place.screen);
+        place.screen = screen;
+        view.scrollLeft = screen * (view.clientWidth + gap);
+        return way;
+    }
+
+    function layOut(paged) {
+        const view = paged.querySelector(".paged-view"), text = view.firstElementChild, place = placeOf(view);
+        const [up, down] = paged.querySelectorAll(".arrow");
+        if (!view.clientWidth) return;
+
+        // The letters shrink by small steps as the text grows, so a reply being written never jumps.
+        text.style.fontSize = "";
+        up.hidden = down.hidden = true;
+        const size = parseFloat(getComputedStyle(text).fontSize);
+        let screens = screensOf(view);
+        for (let scale = .98; screens > 1 && scale >= SMALLEST_LETTERS; scale -= .02) {
+            text.style.fontSize = size * scale + "px";
+            screens = screensOf(view);
+        }
+
+        // The arrows take some room of their own, so the screenfuls are counted again with them in place.
+        if (screens > 1) {
+            up.hidden = down.hidden = false;
+            screens = screensOf(view);
+        }
+
+        // While a reply is being written the view follows the pen, unless the visitor went back to read.
+        const isWriting = !!text.querySelector(".streaming");
+        showScreen(view, isWriting && !place.strayed ? screens - 1 : Math.min(place.screen, screens - 1));
+        up.disabled = place.screen === 0;
+        down.disabled = place.screen === screens - 1;
+    }
+
+    function step(paged, way) {
+        const view = paged.querySelector(".paged-view"), place = placeOf(view), last = screensOf(view) - 1;
+        const screen = Math.min(last, Math.max(0, place.screen + way));
+        if (screen === place.screen) return;
+        showScreen(view, screen);
+        place.strayed = screen < last;
+        layOut(paged);
+        if (!calm.matches) view.animate([{ transform: `translateY(${way * 26}px)`, opacity: 0 }, {}], { duration: 260, easing: "ease-out" });
+    }
+
+    /* ----- Wet ink: the last letters written, painted as a highlight that leaves the text alone ----- */
+
+    const WET_LETTERS = 6;
+
+    function wetTheInk() {
+        if (!window.Highlight) return;
+        const text = find(".book > .left .streaming .message-text");
+        CSS.highlights.delete("wet-ink");
+        if (!text) return;
+
+        const walker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT), runs = [];
+        while (walker.nextNode()) if (walker.currentNode.data.trim()) runs.push(walker.currentNode);
+        const ranges = [];
+        for (let left = WET_LETTERS; left > 0 && runs.length;) {
+            const run = runs.pop(), end = run.data.trimEnd().length, range = document.createRange();
+            range.setStart(run, Math.max(0, end - left));
+            range.setEnd(run, end);
+            ranges.push(range);
+            left -= end;
+        }
+        CSS.highlights.set("wet-ink", new Highlight(...ranges));
+    }
+
+    /* ----- The card ----- */
+
+    const knownSheets = new WeakSet();
+
+    function holdUp(sheet) {
+        sheet.hidden = false;
+        placeSheet(sheet);
+        layOut(sheet.querySelector(".paged"));
+        if (!calm.matches) sheet.animate(
+            [{ transform: "translate(62%, 48%) scale(.05)", opacity: 0, filter: "blur(14px) brightness(3)" },
+             { opacity: 1, filter: "blur(3px) brightness(1.6)", offset: .6 }, {}],
+            { duration: 900, easing: "cubic-bezier(.2, .8, .3, 1)" });
+    }
+
+    // In a narrow window the card stops where the visitor's own page begins, so it never covers what one answers with.
+    function placeSheet(sheet) {
+        sheet.style.bottom = narrow.matches ? innerHeight - find(".book > .right").getBoundingClientRect().top + 2 + "px" : "";
+    }
+
+    function tendTheSheet() {
+        const sheet = find(".sheet");
+        if (sheet && !knownSheets.has(sheet)) {
+            knownSheets.add(sheet);
+            // A narrow window has no room beside Morgana: there the card waits to be called by its name.
+            if (!narrow.matches) holdUp(sheet);
+        }
+        if (sheet && !sheet.hidden) placeSheet(sheet);
+        document.querySelectorAll(".recall").forEach(recall => recall.setAttribute("aria-expanded", String(!!sheet && !sheet.hidden)));
+    }
+
+    /* ----- The turning leaf ----- */
+
+    // The pages as they were before Blazor changed them: once the change is seen they are gone.
+    let before = null, typed = "", turning = 0;
+
+    function copyPages() {
+        const copy = side => {
+            const page = find(`.book > .${side}`), twin = page.cloneNode(true);
+            const shownAt = [...page.querySelectorAll(".paged-view")].map(view => view.scrollLeft);
+            const hand = twin.querySelector("textarea");
+            if (hand) hand.value = typed;
+            // A copy keeps its place in the text only once it is in the document.
+            return { twin, settle: () => twin.querySelectorAll(".paged-view").forEach((view, i) => { view.scrollLeft = shownAt[i]; }) };
+        };
+        return { index: +find(".book").dataset.spread, left: copy("left"), right: copy("right") };
+    }
+
+    async function turnLeaf(index) {
+        const stage = find(".stage"), mine = ++turning, forward = index > before.index;
+        const left = find(".book > .left"), right = find(".book > .right");
+        stage.replaceChildren();
+        left.style.visibility = right.style.visibility = "";
+        if (calm.matches || narrow.matches) return;
+
+        // Going on, the leaf carries the old right page away and lays the new left one over the old; going back, the opposite.
+        const after = copyPages(), leaf = document.createElement("div");
+        leaf.className = "leaf";
+        leaf.append(...(forward ? [before.right.twin, after.left.twin] : [after.right.twin, before.left.twin]));
+        const under = forward ? before.left : before.right, waiting = forward ? left : right;
+        waiting.style.visibility = "hidden";
+        stage.append(under.twin, leaf);
+        for (const page of [before.left, before.right, after.left, after.right]) page.settle();
+
+        const path = [{ transform: "rotateY(0)" }, { transform: "rotateY(-180deg)" }];
+        await leaf.animate(forward ? path : path.reverse(), { duration: 850, easing: "cubic-bezier(.45, .05, .35, 1)", fill: "forwards" }).finished;
+
+        // A later turn has already taken the stage.
+        if (mine !== turning) return;
+        stage.replaceChildren();
+        waiting.style.visibility = "";
+    }
+
+    // What the visitor said leaves as sparks that climb to the book in Morgana's hands.
+    function release() {
+        if (calm.matches) return;
+        const from = find(".book > .right").getBoundingClientRect();
+        for (let i = 0; i < 26; i++) {
+            const mote = document.createElement("i"), x = from.left + from.width * (.1 + Math.random() * .7), y = from.top + 30 + Math.random() * 110;
+            mote.className = "mote";
+            mote.style.left = x + "px";
+            mote.style.top = y + "px";
+            document.body.append(mote);
+            mote.animate(
+                [{ transform: "none", opacity: 0 }, { opacity: 1, offset: .2 },
+                 { transform: `translate(${innerWidth / 2 - x}px, ${innerHeight * .6 - y}px) scale(.2)`, opacity: 0 }],
+                { duration: 900 + Math.random() * 700, delay: Math.random() * 250, easing: "ease-in", fill: "both" }).finished.then(() => mote.remove());
+        }
+    }
+
+    /* ----- Every repaint of Blazor's passes here, before the browser paints it ----- */
+
+    // Below zero until the conversation is on screen: what comes after the glow turns no leaf.
+    let shownIndex = -1, hand = null;
+
+    function follow() {
+        const book = find(".book");
+        if (!book) return;
+
+        const index = +book.dataset.spread, hasTurned = shownIndex >= 0 && index !== shownIndex;
+        shownIndex = index;
+
+        // New pages are read from their top.
+        if (hasTurned) places.delete(find(".book > .left .paged-view"));
+
+        tendTheSheet();
+        document.querySelectorAll(".book > .page .paged, .sheet:not([hidden]) .paged").forEach(layOut);
+
+        if (hasTurned && before) {
+            const isSending = index > before.index && find(".study").classList.contains("waiting");
+            turnLeaf(index);
+            if (isSending) release();
+        }
+        wetTheInk();
+
+        // The visitor's turn to write: the pen is in their hand. On a touch screen it would only raise the keyboard over the book.
+        const textarea = find(".book > .right textarea");
+        if (textarea && textarea !== hand && !matchMedia("(pointer: coarse)").matches && document.activeElement === document.body)
+            textarea.focus({ preventScroll: true });
+        if (textarea !== hand) typed = textarea?.value ?? "";
+        hand = textarea;
+
+        // Pages being written change many times a second and nobody turns them by hand in that instant.
+        if (!find(".streaming")) before = copyPages();
+    }
+
+    new MutationObserver(records => {
+        // The copies of a turning leaf and the sparks are this script's own doing.
+        if (records.some(({ target }) => target !== document.body && !target.closest?.(".stage"))) follow();
+    }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["data-spread", "class"] });
+
+    // The glow stays until the paintings are there, so the room and the book appear whole. A painting that fails holds nobody back.
+    const paintings = ["images/room.webp", narrow.matches ? "images/pad.webp" : "images/book.webp"].map(source => Object.assign(new Image(), { src: source }).decode());
+    Promise.allSettled(paintings).then(() => { document.body.classList.add("painted"); follow(); });
+
+    addEventListener("resize", follow);
+    // A picture arrives after its card was laid out and pushes the rest down: the screenfuls are counted again.
+    for (const outcome of ["load", "error"]) document.addEventListener(outcome, event => { if (event.target.matches?.(".sheet img, .book img")) follow(); }, true);
+    // Late fonts change how much fits a page.
+    document.fonts.ready.then(follow);
+
+    /* ----- The visitor's gestures ----- */
+
+    document.addEventListener("click", event => {
+        const arrow = event.target.closest(".arrow"), sheet = find(".sheet");
+        if (arrow) step(arrow.closest(".paged"), arrow.classList.contains("up") ? -1 : 1);
+        else if (event.target.closest(".recall") && sheet) { if (sheet.hidden) holdUp(sheet); else sheet.hidden = true; tendTheSheet(); }
+        else if (event.target.closest(".sheet-close")) { sheet.hidden = true; tendTheSheet(); }
+    });
+
+    let lastStep = 0;
+    document.addEventListener("wheel", event => {
+        const paged = event.target.closest?.(".paged");
+        // One notch, one screenful: a touchpad sends dozens of events for a single gesture.
+        if (!paged || Math.abs(event.deltaY) < 8 || event.timeStamp - lastStep < 350) return;
+        lastStep = event.timeStamp;
+        step(paged, Math.sign(event.deltaY));
+    }, { passive: true });
+
+    document.addEventListener("input", event => { if (event.target === hand) typed = hand.value; });
+
+    document.addEventListener("keydown", event => {
+        const sheet = find(".sheet");
+        // Enter sends: the line break it would leave in the text is never wanted.
+        if (event.key === "Enter" && !event.shiftKey && !event.isComposing && event.target.matches?.("textarea")) event.preventDefault();
+        if (event.key === "Escape" && sheet) { sheet.hidden = true; tendTheSheet(); }
+        // Words typed with the focus nowhere are meant for the line the quill lies on.
+        if (event.target === document.body && event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey)
+            find(".book > .right textarea:enabled")?.focus({ preventScroll: true });
+        // The arrow keys turn the pages, unless they are moving through words being written.
+        if (event.target.value) return;
+        if (event.key === "ArrowLeft") find(".margin.back:not([hidden])")?.click();
+        if (event.key === "ArrowRight") find(".margin.forth:not([hidden])")?.click();
+    });
+
+    /* ----- What lives in the room: sparks on Morgana's two plumes, bubbles in the cauldron, flames. Coordinates are the painting's ----- */
+
+    const PLUMES = [[[797, 585], [690, 400], [520, 420], [345, 130]], [[797, 585], [900, 400], [1080, 420], [1250, 130]]];
+    const FLAMES = [[403, 432, 1], [415, 463, .7], [435, 455, .7], [1181, 383, .6], [1210, 380, .6], [1233, 375, .6], [1305, 508, 1.2], [1261, 615, 1]];
+    const sparks = Array.from({ length: 90 }, (_, i) => ({ plume: i % 2, at: Math.random(), pace: .03 + Math.random() * .05, drift: (Math.random() - .5) * 2, size: .8 + Math.random() * 2, beat: Math.random() * 7 }));
+    const bubbles = Array.from({ length: 26 }, () => ({ at: Math.random(), pace: .12 + Math.random() * .2, x: (Math.random() - .5) * 2, size: 2 + Math.random() * 6 }));
+    const canvas = find("#magic"), brush = canvas.getContext("2d");
+
+    function halo(x, y, radius, rgb, alpha) {
+        const light = brush.createRadialGradient(x, y, 0, x, y, radius);
+        light.addColorStop(0, `rgba(${rgb},${Math.max(0, alpha)})`);
+        light.addColorStop(1, `rgba(${rgb},0)`);
+        brush.fillStyle = light;
+        brush.fillRect(x - radius, y - radius, 2 * radius, 2 * radius);
+    }
+
+    function drawMagic(now) {
+        const scale = Math.min(devicePixelRatio, 1.5), w = Math.round(canvas.clientWidth * scale), h = Math.round(canvas.clientHeight * scale);
+        if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+        const study = find(".study")?.classList, t = now / 1000;
+        // The magic hurries while an answer is awaited and takes the colour of whoever speaks.
+        const haste = study?.contains("waiting") ? 3 : 1, glow = study?.contains("agent") ? "255,150,205" : "205,170,255";
+        brush.setTransform(w / 1576, 0, 0, h / 768, 0, 0);
+        brush.clearRect(0, 0, 1576, 768);
+        brush.globalCompositeOperation = "lighter";
+
+        halo(797, 560, 170, glow, (.13 + .06 * Math.sin(t * 1.4)) * (haste > 1 ? 2 : 1));
+        for (const [i, [x, y, r]] of FLAMES.entries()) halo(x + Math.sin(t * 7 + i) * .6, y, 46 * r, "255,170,80", .17 + .07 * Math.sin(t * 9 + i * 2) * Math.sin(t * 3.1 + i));
+
+        for (const spark of sparks) {
+            spark.at += spark.pace * haste / 30;
+            if (spark.at > 1) { spark.at = 0; spark.drift = (Math.random() - .5) * 2; }
+            const u = spark.at, v = 1 - u, [a, b, c, d] = PLUMES[spark.plume], spread = 14 + 46 * u;
+            const on = axis => v ** 3 * a[axis] + 3 * v * v * u * b[axis] + 3 * v * u * u * c[axis] + u ** 3 * d[axis];
+            const x = on(0) + spark.drift * spread, y = on(1) + Math.sin(t + spark.beat) * 8 + spark.drift * spread * .4;
+            const light = Math.max(0, Math.sin(Math.PI * u) * (.55 + .45 * Math.sin(t * 4 + spark.beat)));
+            halo(x, y, spark.size * 4, glow, light * .55);
+            brush.fillStyle = `rgba(255,250,255,${light})`;
+            brush.beginPath();
+            brush.arc(x, y, spark.size * .6, 0, 7);
+            brush.fill();
+        }
+
+        for (const bubble of bubbles) {
+            bubble.at += bubble.pace / 30;
+            if (bubble.at > 1) { bubble.at = 0; bubble.x = (Math.random() - .5) * 2; }
+            const x = 298 + bubble.x * (46 + 18 * bubble.at) + Math.sin(t * 2 + bubble.size) * 4, y = 568 - bubble.at * 150;
+            brush.strokeStyle = `rgba(120,215,255,${.6 * Math.max(0, Math.sin(Math.PI * bubble.at))})`;
+            brush.lineWidth = 1;
+            brush.beginPath();
+            brush.arc(x, y, bubble.size * (.5 + bubble.at * .5), 0, 7);
+            brush.stroke();
+        }
+    }
+
+    let lastDraw = 0;
+    function animateMagic(now) {
+        // Thirty frames a second are plenty for candlelight and leave the processor to the pages.
+        if (now - lastDraw > 32) { lastDraw = now; drawMagic(now); }
+        if (!calm.matches) requestAnimationFrame(animateMagic);
+    }
+    requestAnimationFrame(animateMagic);
+})();

@@ -1,0 +1,409 @@
+/* ==============================================================================
+   BOOK - Morgana's page on the left, the visitor's on the right
+   ==============================================================================
+   The book lies on the table and recedes towards Morgana, words included. It is low and narrow on purpose:
+   her face, the book in her hands, her cauldron and her candles stay in sight at every moment. */
+
+.table {
+    position: fixed;
+    left: 50%;
+    bottom: .6vh;
+    width: min(1320px, max(66vw, 780px));
+    height: 45vh;
+    transform: translateX(-50%);
+    perspective: 150vh;
+    perspective-origin: 50% 0;
+    pointer-events: none;
+}
+
+.book {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    transform: rotateX(37deg);
+    transform-origin: bottom;
+    pointer-events: auto;
+}
+
+.book::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: url('../images/book.webp') center/100% 100%;
+    filter: brightness(.93);
+}
+
+/* The light of whoever speaks falls on the far edge of the paper */
+.book::after {
+    content: "";
+    position: absolute;
+    inset: 5% 8% 30%;
+    background: radial-gradient(ellipse 50% 100% at 50% 0, rgba(var(--glow), .3), transparent);
+    pointer-events: none;
+}
+
+/* The bookmark, in the silk of whoever speaks. It unrolls once the book is there: alone it would be a blade of light */
+.ribbon {
+    animation: unroll-bookmark .7s .25s both cubic-bezier(.2, .8, .3, 1);
+    transform-origin: top;
+    position: absolute;
+    z-index: 2;
+    left: 50.6%;
+    top: 8%;
+    bottom: .6%;
+    width: 11px;
+    pointer-events: none;
+    transition: background-color .8s;
+    background: linear-gradient(90deg, #0006, #fff4 45%, #0005) var(--speaker);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 8px), 0 100%);
+}
+
+@keyframes unroll-bookmark {
+    from { transform: scaleY(0); }
+}
+
+/* ----- Pages: their lines follow the fall of the paper towards its outer edge ----- */
+.page {
+    position: relative;
+    z-index: 1;
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 4.8vh 2.7vw 5vh;
+    color: var(--ink);
+}
+
+.left {
+    padding-left: 4.1vw;
+    padding-right: 1.9vw;
+}
+
+.left > * {
+    transform: skewY(-.55deg);
+}
+
+.right {
+    padding-right: 4.9vw;
+}
+
+.right > * {
+    transform: skewY(.55deg);
+}
+
+/* The outer margin of each page is what one takes to turn it */
+.margin {
+    position: absolute;
+    z-index: 3;
+    top: 9%;
+    bottom: 9%;
+    width: 4.4vw;
+    display: grid;
+    place-items: center;
+    color: var(--faded);
+    font-size: 1.7em;
+    opacity: .55;
+    transition: opacity .2s;
+}
+
+.margin:hover,
+.margin:focus-visible {
+    opacity: 1;
+    color: var(--speaker);
+    text-shadow: 0 0 12px rgba(var(--glow), .9);
+}
+
+.margin.back { left: 2.2%; }
+.margin.forth { right: 2.2%; }
+.margin[hidden] { display: none; }
+
+/* ----- Paged view: the browser pours the content into columns as tall as the view and one column shows at a time,
+   so the text splits into screenfuls by itself, also while it is still being written ----- */
+.paged {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.paged-view {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.paged-text {
+    height: 100%;
+    column-count: 1;
+    column-fill: auto;
+    column-gap: 40px;
+}
+
+.arrow {
+    flex: none;
+    align-self: center;
+    width: 64px;
+    height: 22px;
+    padding: 4px 16px;
+    color: var(--speaker);
+}
+
+.arrow svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform .2s;
+}
+
+.arrow[hidden] { display: none; }
+.arrow:disabled { opacity: .18; cursor: default; }
+.arrow.up:hover:not(:disabled) svg { transform: translateY(-3px); }
+.arrow.down:hover:not(:disabled) svg { transform: translateY(3px); }
+
+/* On the book the arrows stand on the paper, over and under words that make room for them */
+.page .paged:has(> .arrow:not([hidden])) .paged-view {
+    margin: 1.2vh 0 1.6vh;
+}
+
+.page .arrow {
+    position: absolute;
+    z-index: 2;
+    left: 50%;
+    margin-left: -32px;
+}
+
+.page .arrow.up { top: -1.6vh; height: 18px; }
+.page .arrow.down { bottom: -.8vh; height: 18px; }
+
+/* ----- Morgana's page ----- */
+.message + .message {
+    margin-top: .7em;
+}
+
+.message-signature {
+    font: 700 .95em/1.4 'Cinzel', Georgia, serif;
+    letter-spacing: .05em;
+    color: var(--speaker);
+    margin-bottom: 3px;
+    break-after: avoid;
+}
+
+.message.error .message-text {
+    color: #8c1c1c;
+}
+
+/* The letters just laid down are still wet, in the colour of whoever writes: book.js marks them without touching the text */
+::highlight(wet-ink) {
+    color: var(--speaker);
+    text-shadow: 0 0 10px rgba(var(--glow), .9);
+}
+
+/* ----- The visitor's page: whatever they say, always in the same hand ----- */
+.hand {
+    font-family: 'TeX Gyre Chorus', 'Apple Chancery', 'Segoe Script', cursive;
+    color: var(--gold-ink);
+}
+
+/* A long question is cut to two lines here: it stands whole on the page it was written on */
+.said {
+    flex: none;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    margin-bottom: 8px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid var(--rule);
+    font-size: 1.2em;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.written {
+    font-size: 1.4em;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* The visitor's turn to write: a line drawn on the paper and the quill laid at its start, glowing until the first letter.
+   The words go on that line, which stays under them. */
+.writing {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    font-size: 1.4em;
+    line-height: 1.6;
+}
+
+.writing:has(.message-input:enabled:placeholder-shown)::before {
+    content: "";
+    position: absolute;
+    left: 2px;
+    top: -.12em;
+    width: 1.3em;
+    height: 1.65em;
+    background: url('../images/quill.svg') left bottom/contain no-repeat;
+    pointer-events: none;
+    animation: quill-glow 1.8s ease-in-out infinite;
+}
+
+.message-input:enabled:placeholder-shown { text-indent: 1.55em; }
+
+@keyframes quill-glow {
+    0%, 100% { filter: drop-shadow(0 0 2px rgba(var(--glow), .3)); transform: none; }
+    50% { filter: drop-shadow(0 0 7px rgba(var(--glow), 1)); transform: rotate(-4deg) translateY(-2px); }
+}
+
+.message-input {
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    padding: 0;
+    resize: none;
+    border: 0;
+    outline: 0;
+    background: linear-gradient(var(--gold-ink), var(--gold-ink)) 0 1.6em/100% 1.5px no-repeat local;
+    font-size: inherit;
+    line-height: inherit;
+    caret-color: var(--gold-ink);
+    scrollbar-width: none;
+}
+
+.message-input:focus-visible { outline: 0; }
+.message-input::placeholder { color: var(--gold-ink); opacity: 1; }
+.message-input:disabled { opacity: .45; cursor: default; }
+
+/* ----- The turning leaf stays in the plane of the book: standing up it would pass in front of Morgana's face.
+   Its front is the page being left, its back the page about to be read ----- */
+.stage {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+}
+
+.stage * {
+    animation: none !important;
+}
+
+.stage > .page {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 50%;
+}
+
+.stage > .page.right { left: 50%; }
+
+.leaf {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 50%;
+    transform-style: preserve-3d;
+    transform-origin: left;
+}
+
+.leaf .page {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    isolation: isolate;
+}
+
+.leaf .page::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: url('../images/leaf.webp') center/100% 100%;
+    filter: brightness(.93);
+}
+
+.leaf .page.left { transform: rotateY(180deg); }
+.leaf .page.left::before { transform: scaleX(-1); }
+
+/* The sparks the visitor's words leave in, climbing to the book in Morgana's hands */
+.mote {
+    position: fixed;
+    z-index: 9;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #ffe2a1;
+    box-shadow: 0 0 12px 3px #ffb347;
+    pointer-events: none;
+}
+
+/* ----- Narrow windows and the widget: Morgana's page above, the visitor's below ----- */
+@media (max-width: 800px) {
+    .table {
+        width: 100vw;
+        height: 62vh;
+        bottom: 0;
+    }
+
+    .book {
+        flex-direction: column;
+        transform: rotateX(22deg);
+    }
+
+    .book::before { background-image: url('../images/pad.webp'); }
+
+    /* The fold lies across the book, so the bookmark does too */
+    .ribbon {
+        left: 2.5%;
+        right: -1%;
+        animation-name: unroll-bookmark-across;
+        transform-origin: left;
+        top: 55.7%;
+        bottom: auto;
+        width: auto;
+        height: 9px;
+        background: linear-gradient(#0006, #fff4 45%, #0005) var(--speaker);
+        clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 50%, 100% 100%, 0 100%);
+    }
+
+    @keyframes unroll-bookmark-across {
+        from { transform: scaleX(0); }
+    }
+
+    .left > *,
+    .right > * { transform: none; }
+
+    .page { min-height: 0; }
+    .left { flex: 0 0 56.5%; padding: max(24px, 4vh) 46px 17px; }
+    .right { flex: 0 0 43.5%; padding: 13px 38px 26px; }
+
+    /* Both turn the book from the sides of Morgana's page, between the two arrows */
+    .margin { top: 17%; bottom: 57%; width: 30px; font-size: 1.3em; }
+    .margin.back { left: 1.5%; }
+    .margin.forth { right: 1.5%; }
+
+    .said {
+        -webkit-line-clamp: 1;
+        margin-bottom: 5px;
+        padding: 0;
+        border: 0;
+        font-size: 1.05em;
+    }
+
+    /* The arrows sit at the side, where no word of a full page reaches */
+    .page .paged:has(> .arrow:not([hidden])) .paged-view { margin: 0; }
+    .page .arrow { left: auto; right: 2px; width: 40px; padding: 2px 8px; }
+    .page .arrow.up { top: 22px; }
+    .page .arrow.down { bottom: 18px; }
+    .page.right .arrow.up { top: 12px; }
+    .page.right .arrow.down { bottom: 26px; }
+
+    /* The pages change at once: a leaf this small would only flicker */
+    .stage { display: none; }
+}

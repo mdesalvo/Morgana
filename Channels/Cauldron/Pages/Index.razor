@@ -3,136 +3,136 @@
 @inject IConversationLifecycleService ConversationLifecycleService
 @inject IStreamingService StreamingService
 @inject SignalRService SignalRService
-@inject ILandingMessageService LandingMessageService
 @inject ITrustedImageDomainService TrustedImageDomains
 @inject NavigationManager NavigationManager
 @implements IAsyncDisposable
 
 <PageTitle>Morgana - Magical AI Assistant</PageTitle>
 
-<div class="chat-container">
-    <!-- Header -->
-    <div class="chat-header">
-        <div class="header-content">
+@{
+    // The book as it stands at this repaint: one pair of pages per exchange, the last one live.
+    List<Spread> spreads = ChatStateService.GetSpreads();
+    int openIndex = Math.Min(turnedBackTo ?? int.MaxValue, spreads.Count - 1);
+    Spread? openSpread = openIndex >= 0 ? spreads[openIndex] : null;
+    bool isLatestOpen = openIndex == spreads.Count - 1;
+    ChatMessage? latestReply = openSpread?.Replies.LastOrDefault();
+}
 
-            <div class="header-avatar-wrapper @(ChatStateService.IsSending ? "sending" : "") @ChatStateService.GetAgentClass(ChatStateService.CurrentAgentName)">
-                <div class="magic-glow"></div>
-                <div class="magic-ring"></div>
-                <span class="sparkle s1"></span>
-                <span class="sparkle s2"></span>
-                <span class="sparkle s3"></span>
-                <span class="sparkle s4"></span>
-                <span class="sparkle s5"></span>
-                <span class="sparkle s6"></span>
-                <img src="images/morgana-animated.webp"
-                     alt="Morgana"
-                     class="header-avatar" />
-            </div>
+@* The class names colour the whole scene after whoever speaks on the open pages and stir it while an answer is awaited.
+   book.js reads them too, for the sparks that live in the painting. Until "ready" the page shows its glow and no book. *@
+<div class="study @ChatStateService.GetAgentClass(latestReply?.AgentName) @(latestReply is { IsTyping: true } ? "waiting" : "") @(IsAwaitingFirstBackendMessage ? "" : "ready")">
+    <div class="aura"></div>
 
-            <div class="header-info">
-                <h1 class="@ChatStateService.GetAgentClass(ChatStateService.CurrentAgentName)">@ChatStateService.CurrentAgentName</h1>
-                <span class="status @(ChatStateService.IsConnected ? "online" : "offline")"
-                      role="status">
-                    @(ChatStateService.IsConnected ? "Online" : "Offline")
-                </span>
-                <DustMeter DustLevel="ChatStateService.DustLevel" />
-            </div>
-
-            <button class="new-conversation-btn @(IsNewConversationButtonVisible ? "visible" : "hidden")"
-                    @onclick="ShowConfirmModal"
-                    aria-label="Start a new conversation"
-                    title="Start a new conversation with Morgana">
-                <span class="btn-icon" aria-hidden="true">✨</span>
-                <span class="btn-text">New Conversation</span>
-            </button>
-
-        </div>
-    </div>
-
-    <!-- Messages Area -->
-    <div class="messages-container" aria-live="polite" aria-relevant="additions">
-
-        @* Single child of the scrolling container, which is column-reverse so the view stays
-           pinned to the newest message. Everything inside here renders in normal order. *@
-        <div class="messages-inner">
-
-        @if (ChatStateService.TemporaryMessages.Any())
+    <header class="state">
+        @if (!ChatStateService.IsConnected)
         {
-            <div class="temporary-messages-container" aria-live="assertive" aria-relevant="additions">
-                @foreach (ChannelMessage temporaryMessage in ChatStateService.TemporaryMessages)
-                {
-                    <FadingMessage @key="temporaryMessage"
-                                   Message="@temporaryMessage"
-                                   DurationSeconds="@temporaryMessage.FadingMessageDurationSeconds"
-                                   OnDismissed="@HandleMessageDismissed"/>
-                }
-            </div>
+            <span class="offline" role="status">Offline</span>
         }
-
-        @* Empty list is the loading state: it holds until the first backend message lands,
-           whether that is the presentation on a new conversation or the rehydrated history
-           on a resume. Also what gates the input, via IsAwaitingFirstBackendMessage. *@
-        @if (ChatStateService.ChatMessages.Count == 0)
+        <DustMeter DustLevel="ChatStateService.DustLevel" />
+        @if (IsNewConversationButtonVisible)
         {
-            <div class="magical-loader">
-                <div class="magic-sparkle-core">
-                    <div class="glow-core"></div>
-                    <div class="glow-ring ring-1"></div>
-                    <div class="glow-ring ring-2"></div>
-                    <div class="glow-ring ring-3"></div>
-                </div>
-                <div class="sparkles-container">
-                    <div class="sparkle sp1"></div>
-                    <div class="sparkle sp2"></div>
-                    <div class="sparkle sp3"></div>
-                    <div class="sparkle sp4"></div>
-                    <div class="sparkle sp5"></div>
-                    <div class="sparkle sp6"></div>
-                    <div class="sparkle sp7"></div>
-                    <div class="sparkle sp8"></div>
-                    <div class="sparkle sp9"></div>
-                    <div class="sparkle sp10"></div>
-                    <div class="sparkle sp11"></div>
-                    <div class="sparkle sp12"></div>
-                </div>
-                <p class="loading-text">@(landingMessage)</p>
-            </div>
+            <button type="button" class="new-conversation-btn" @onclick="ShowConfirmModal">New Conversation</button>
         }
-        else
-        {
-            <!-- Message list -->
-            @* Keyed by instance, so a row keeps its cached HTML when the typing placeholder is swapped out *@
-            @foreach (ChatMessage chatMessage in ChatStateService.ChatMessages)
+    </header>
+
+    @if (ChatStateService.TemporaryMessages.Any())
+    {
+        <div class="temporary-messages-container" aria-live="assertive" aria-relevant="additions">
+            @foreach (ChannelMessage temporaryMessage in ChatStateService.TemporaryMessages)
             {
-                <ChatMessageView @key="chatMessage"
-                                 Message="@chatMessage"
-                                 OnQuickReplySelected="@((reply) => SelectQuickReplyAsync(reply, chatMessage))" />
+                <FadingMessage @key="temporaryMessage"
+                               Message="@temporaryMessage"
+                               DurationSeconds="@temporaryMessage.FadingMessageDurationSeconds"
+                               OnDismissed="@HandleMessageDismissed"/>
             }
-        }
-
         </div>
-    </div>
+    }
 
-    <!-- Input Area -->
-    <div class="input-container">
-        <textarea
-            @bind="ChatStateService.ComposerText"
-            @bind:event="oninput"
-            @onkeyup="HandleKeyPressAsync"
-            aria-label="Message input"
-            placeholder="Consult @(ChatStateService.CurrentAgentName)..."
-            rows="1"
-            disabled="@IsTextareaDisabled"
-            class="message-input @(ChatStateService.IsSpecializedAgent(ChatStateService.CurrentAgentName) ? "agent" : "morgana")"></textarea>
-        <SendButton
-            AgentClass="@ChatStateService.GetAgentClass(ChatStateService.CurrentAgentName)"
-            IsSending="@ChatStateService.IsSending"
-            IsDisabled="@IsSendButtonDisabled"
-            OnClick="SendMessageAsync" />
+    @* The card hangs beside Morgana. Whether it is held up or sent away is the browser's business, which alone knows how much
+       room there is: book.js lifts and restores "hidden", so nothing here may make it dynamic. *@
+    @if (openSpread?.Card is { } card)
+    {
+        <aside class="sheet" @key="card" hidden>
+            <PagedView>
+                <RichCard Card="@card" />
+            </PagedView>
+            <button type="button" class="sheet-close" aria-label="Close the card">×</button>
+        </aside>
+    }
+
+    <div class="table">
+        @* data-spread tells book.js which pages are open, so it turns a leaf when the number changes.
+           It is -1 until the conversation is on screen: the glow is no page to turn. *@
+        <main class="book" data-spread="@openIndex">
+            <div class="ribbon"></div>
+
+            <section class="page left" aria-label="Morgana's page" aria-live="polite">
+                @* A card leaves its name on the page, which calls it back or sends it away: book.js answers the press.
+                   It stands outside the text, so it is in sight whichever screenful of a long answer is. *@
+                @if (openSpread?.Card is { } namedCard)
+                {
+                    <button type="button" class="recall" @key="namedCard" aria-expanded="false">@namedCard.Title</button>
+                }
+
+                <PagedView>
+                    @if (openSpread != null)
+                    {
+                        @* Keyed by instance, so a reply keeps its cached HTML when the typing placeholder is swapped out *@
+                        @foreach (ChatMessage reply in openSpread.Replies)
+                        {
+                            <ChatMessageView @key="reply" Message="@reply" />
+                        }
+                    }
+                </PagedView>
+            </section>
+
+            <section class="page right" aria-label="Your page">
+                @if (openSpread?.Asked is { } asked)
+                {
+                    <p class="said hand">@asked.Text</p>
+                }
+
+                @if (openSpread != null && GetOffering(openSpread) is { } offering)
+                {
+                    <PagedView @key="offering">
+                        <QuickReplyButton Replies="@offering.QuickReplies"
+                                          OnSelect="@((reply) => SelectQuickReplyAsync(reply, offering))"
+                                          IsDisabled="@(!isLatestOpen || !ChatStateService.IsConnected || offering.SelectedQuickReplyId != null || offering.IsLastHistoryMessage == false)"
+                                          SelectedReplyId="@GetChosenReplyId(offering, openSpread.Answer)" />
+                    </PagedView>
+                }
+                else if (openSpread?.Answer is { } answer)
+                {
+                    <PagedView @key="answer">
+                        <p class="written hand">@answer.Text</p>
+                    </PagedView>
+                }
+                else if (isLatestOpen && IsComposerOpen)
+                {
+                    @* The quill on its line says that the next words are the visitor's: without buttons the page would look finished. *@
+                    <div class="writing" @key="openIndex">
+                        <textarea @bind="ChatStateService.ComposerText"
+                                  @bind:event="oninput"
+                                  @onkeyup="HandleKeyPressAsync"
+                                  aria-label="Message input"
+                                  placeholder="Consult @(ChatStateService.CurrentAgentName)..."
+                                  enterkeyhint="send"
+                                  disabled="@(!ChatStateService.IsConnected)"
+                                  class="message-input hand"></textarea>
+                    </div>
+                }
+            </section>
+
+            <button type="button" class="margin back" aria-label="Turn back a page" hidden="@(openIndex <= 0)" @onclick="() => TurnTo(openIndex - 1)">‹</button>
+            <button type="button" class="margin forth" aria-label="Turn on a page" hidden="@isLatestOpen" @onclick="() => TurnTo(openIndex + 1)">›</button>
+
+            @* The leaf in mid-turn: book.js fills it with copies of the pages and empties it when the leaf has landed. *@
+            <div class="stage" aria-hidden="true"></div>
+        </main>
     </div>
 </div>
 
-<!-- Confirmation Modal for New Conversation -->
+@* Confirmation Modal for New Conversation *@
 <ConfirmModal IsVisible="@showConfirmModal"
               Title="Start New Conversation?"
               Message="This will start a new conversation with Morgana. Your chat history will be lost. Are you sure you want to continue?"
@@ -146,8 +146,11 @@
     // LOCAL UI STATE (not shared across components)
     // =========================================================================
 
-    /// <summary>The line shown under the loader until Morgana's first message arrives.</summary>
-    private string landingMessage = string.Empty;
+    /// <summary>How long the room takes to come out of the glow, as the stylesheet fades it in.</summary>
+    private static readonly TimeSpan roomFadeIn = TimeSpan.FromMilliseconds(900);
+
+    /// <summary>The pages that the visitor leafed back to; null while the book lies open on the latest ones.</summary>
+    private int? turnedBackTo;
 
     /// <summary>Whether the dialog that confirms a new conversation is on screen.</summary>
     private bool showConfirmModal;
@@ -157,6 +160,9 @@
     /// An unsubscription matches the very instance that was subscribed: a lambda written again would remove nothing.
     /// </summary>
     private Action? onStreamingStateChanged;
+
+    /// <summary>Whether a repaint asked by the typewriter is still waiting to run.</summary>
+    private bool isRepaintPending;
 
     /// <summary>The handler subscribed to the hub's connection state, kept so the page can unsubscribe it when it goes.</summary>
     private Action<bool>? onConnectionStateChanged;
@@ -173,11 +179,22 @@
     {
         try
         {
-            // The loader's line, shown until Morgana's first message.
-            landingMessage = LandingMessageService.GetLandingMessage();
+            // Every typewriter tick asks for a repaint and one at a time may wait its turn: a repaint shows the text as it
+            // stands when it runs, so a slow screen skips letters. Queued one behind the other, the repaints would hold up
+            // every message that arrives behind them.
+            onStreamingStateChanged = () =>
+            {
+                // The repaint already waiting will show this tick too.
+                if (Interlocked.Exchange(ref isRepaintPending, true))
+                    return;
 
-            // Every typewriter tick repaints the page.
-            onStreamingStateChanged = () => InvokeAsync(StateHasChanged);
+                // Cleared before the repaint: a tick landing during it asks for another one.
+                InvokeAsync(() =>
+                {
+                    Volatile.Write(ref isRepaintPending, false);
+                    StateHasChanged();
+                });
+            };
             StreamingService.OnStateChanged += onStreamingStateChanged;
 
             // Completes only once Morgana's hub answers, retrying while it is down.
@@ -197,7 +214,7 @@
                 if (connected)
                     _ = InvokeAsync(DeliverMissedRepliesAsync);
 
-                // The header shows Online or Offline.
+                // The page says Offline while the connection is down.
                 InvokeAsync(StateHasChanged);
             };
             SignalRService.OnConnectionStateChanged += onConnectionStateChanged;
@@ -238,7 +255,7 @@
                 }
                 finally
                 {
-                    // The loader gives way to the conversation or to the banner.
+                    // The glow gives way to the conversation or the banner shows over it.
                     await InvokeAsync(StateHasChanged);
                 }
             }
@@ -277,6 +294,9 @@
         // rather than after the round-trip completes.
         string messageText = ChatStateService.ComposerText.Trim();
         ChatStateService.ComposerText = string.Empty;
+
+        // The turn opens new pages, which the book shows even when the visitor had leafed back.
+        turnedBackTo = null;
 
         // The screen takes the turn at once: the send flag, the visitor's own message echoed
         // and the typing indicator shown while the answer comes over SignalR.
@@ -342,16 +362,31 @@
                 // typewriter tick: the images it carries from undeclared domains are counted here and nowhere else.
                 TrustedImageDomains.ReportImagesFromUntrustedDomains(message);
 
+                // The welcome comes whole, with no chunks before it, yet it is written under the visitor's eyes like any other answer.
+                if (string.Equals(message.MessageType, ChannelMessageTypes.Presentation, StringComparison.OrdinalIgnoreCase))
+                {
+                    // Her page opens blank, which is what lets the room and the book take the place of the glow.
+                    await StreamingService.HandleChunkAsync(string.Empty);
+
+                    // The pen waits for them to be in full light: sooner, the first words would be written unseen.
+                    await Task.Delay(roomFadeIn);
+                    await StreamingService.HandleChunkAsync(message.Text);
+                }
+
                 // PATH 1: this message closes a response already typing itself out on screen.
                 if (StreamingService.IsStreaming)
                 {
-                    // The streamed text gives way to the final one with its widgets; the composer reopens.
+                    // The typewriter goes on to the end of the final text, then its widgets come and the page opens to the visitor.
                     StreamingService.FinalizeStreaming(message);
                     ChatStateService.UpdateAgentFromMessage(message);
                     ChatStateService.IsSending = false;
                     StateHasChanged();
                     return;
                 }
+
+                // A reply that follows another, as Morgana's closing line follows an agent's farewell, waits for that one
+                // to be written to its end.
+                await StreamingService.RevealCompletion;
 
                 // PATH 2: the response arrived whole, with no chunks preceding it: it takes the typing indicator's place.
                 ChatStateService.RemoveTypingIndicator();
@@ -378,7 +413,6 @@
                 // A message that cannot be drawn costs itself, never the circuit.
                 Console.WriteLine($"Error in HandleMessageReceived: {ex.Message}");
             }
-            await Task.CompletedTask;
         });
     }
 
@@ -489,6 +523,13 @@
         await SendTurnAsync(message);
     }
 
+    /// <summary>Opens the book on the pages <paramref name="spreadIndex"/>.</summary>
+    private void TurnTo(int spreadIndex)
+    {
+        // Back on the latest pages the book follows the conversation again.
+        turnedBackTo = spreadIndex < ChatStateService.GetSpreads().Count - 1 ? Math.Max(spreadIndex, 0) : null;
+    }
+
     /// <summary>Asks the visitor to confirm before the conversation is replaced by a new one.</summary>
     private void ShowConfirmModal()
     {
@@ -538,17 +579,6 @@
     // UI STATE QUERIES
     // =========================================================================
 
-    /// <summary>Whether the send button is shut: no connection, a turn in flight, nothing typed, buttons waiting or a spent budget.</summary>
-    private bool IsSendButtonDisabled =>
-        !ChatStateService.IsConnected ||
-        ChatStateService.IsSending ||
-        string.IsNullOrWhiteSpace(ChatStateService.ComposerText) ||
-        !ChatStateService.IsInitialized ||
-        ChatStateService.HasActiveQuickReplies() ||
-        ChatStateService.HasTypingIndicator() ||
-        IsAwaitingFirstBackendMessage ||
-        ChatStateService.IsConversationDeadFromDust();
-
     /// <summary>
     /// Whether the New Conversation button shows: once a conversation is on screen, always for one whose budget is spent.
     /// The lockout banner never fades, so a hidden button would strand the visitor.
@@ -562,24 +592,45 @@
                 && ChatStateService.ChatMessages.Count > 0));
 
     /// <summary>
-    /// Whether the composer is shut, for the reasons the send button is and for a spent budget.
-    /// A conversation out of dust leaves the visitor the lockout banner and the New Conversation button, nothing to type into.
+    /// Whether the visitor may write on their page, which a spent budget closes for good.
+    /// A lost connection leaves it on screen but shut, so that a half-written message is not lost from sight.
     /// </summary>
-    private bool IsTextareaDisabled =>
-        !ChatStateService.IsConnected ||
-        ChatStateService.IsSending ||
-        !ChatStateService.IsInitialized ||
-        ChatStateService.HasActiveQuickReplies() ||
-        ChatStateService.HasTypingIndicator() ||
-        IsAwaitingFirstBackendMessage ||
-        ChatStateService.IsConversationDeadFromDust();
+    private bool IsComposerOpen =>
+        ChatStateService.IsInitialized
+        && !IsAwaitingFirstBackendMessage
+        && !ChatStateService.IsSending
+        && !StreamingService.IsStreaming
+        && !StreamingService.IsRevealing
+        && !ChatStateService.HasActiveQuickReplies()
+        && !ChatStateService.HasTypingIndicator()
+        && !ChatStateService.IsConversationDeadFromDust();
 
     /// <summary>
-    /// Whether the loader still spins: Morgana's first message, the welcome or the resumed history, has not landed yet.
-    /// A turn sent in this window would race the welcome, so the composer stays shut until Morgana has spoken once.
+    /// Whether Morgana's first message, the welcome or the resumed history, has not landed yet.
+    /// A turn sent in this window would race the welcome, so the page stays shut until Morgana has spoken once.
     /// </summary>
     private bool IsAwaitingFirstBackendMessage =>
         ChatStateService.ChatMessages.Count == 0;
+
+    /// <summary>Finds the reply of <paramref name="spread"/> whose quick replies fill the visitor's page, null when the page shows something else.</summary>
+    private static ChatMessage? GetOffering(Spread spread)
+    {
+        // Withheld while streaming: buttons that appear mid-sentence invite a press on a reply not read to its end.
+        ChatMessage? offering = spread.Replies.LastOrDefault(reply => reply is { QuickReplies.Count: > 0, IsStreaming: false });
+
+        // An answer that matches no button was written by hand, so the page shows the visitor's words instead.
+        return offering != null && spread.Answer != null && GetChosenReplyId(offering, spread.Answer) == null
+            ? null
+            : offering;
+    }
+
+    /// <summary>Tells which quick reply of <paramref name="offering"/> the visitor chose, null while none was.</summary>
+    private static string? GetChosenReplyId(ChatMessage offering, ChatMessage? answer)
+    {
+        // Morgana's record keeps the words that a press sent and not the press, so a resumed page finds its button by them.
+        return offering.SelectedQuickReplyId
+               ?? offering.QuickReplies?.FirstOrDefault(reply => string.Equals(reply.Value, answer?.Text, StringComparison.Ordinal))?.Id;
+    }
 
     // =========================================================================
     // CLEANUP

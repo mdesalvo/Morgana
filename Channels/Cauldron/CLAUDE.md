@@ -2,8 +2,9 @@
 
 ## What is Cauldron
 
-A **Blazor Server** application, the reference channel for Morgana: rich chat UI with streaming,
-quick replies, rich cards, typing indicators and conversation persistence across browser sessions.
+A **Blazor Server** application, the reference channel for Morgana: a conversation written in an open
+book on her table, with streaming, quick replies, rich cards, typing indicators and conversation
+persistence across browser sessions.
 REST for the conversation lifecycle, SignalR for delivery.
 
 It occupies the **rich-Web** quadrant of the channel matrix; Grimoire holds rich-TTY, Rune holds
@@ -14,7 +15,7 @@ poor-TTY. It lives at `Channels/Cauldron/`, its own solution.
 `Services/` holds one implementation per `Interfaces/` contract — lifecycle, chat state, streaming,
 storage, history, landing message, markdown. `Components/` holds the Razor components, of which the
 `RichCard*` family is one per card `type` discriminator, dispatched by `RichCardComponent.razor`.
-`Messages/` holds the two shapes that are **not** wire contracts. `Widget/` is a static-asset RCL,
+`Messages/` holds the shapes that are **not** wire contracts. `wwwroot/js/book.js` is the only script. `Widget/` is a static-asset RCL,
 described below.
 
 ## Wire contracts: nothing is duplicated
@@ -63,9 +64,22 @@ regenerated per request. Used by the named `HttpClient` through the handler pipe
 ## Streaming
 
 First chunk removes the typing indicator, creates a streaming `ChatMessage` and starts the typewriter
-timer; each tick consumes N chars from the buffer. **Finalization overwrites the text with the
-server-authoritative version**, which may differ from what was streamed if the channel adapter
-rewrote the message — the server is the source of truth, streamed chunks are progressive preview.
+timer; each tick consumes N chars from the buffer. **The complete message never cuts the typewriter
+short**: it usually arrives long before the text is typed, so `FinalizeStreaming` only hands over the
+server-authoritative text, which may differ from what was streamed if the channel adapter rewrote the
+message. The rest is typed out, within three seconds at most, then the buttons and the card appear and
+the visitor's page opens. A reply that follows another waits on `RevealCompletion`.
+
+**One repaint at a time waits its turn** (`Index.razor`): a repaint queued for every tick would hold up
+each message behind it, with a timing that changes with the weight of the page.
+
+## The wait for Morgana
+
+Two waits, never mixed. **The glow** (`sparkle-loader.css`) is drawn by `_Host.cshtml` with its landing
+line before the circuit opens. It covers the window until Morgana's first message has landed and the
+paintings are loaded: then the room and the book appear at once and the welcome is typed out on the
+blank page, though it arrives whole. It alone keeps the typewriter's own pace to the end. **The stars** on her page wait for an
+answer, turn after turn.
 
 ## Startup
 
@@ -140,12 +154,32 @@ collide with the widget's CSS or inherit into its shadow root.
 | `Cauldron:TrustedImageDomains` | Bare host names Cauldron shows images from, over https only, emitted as CSP `img-src` beside `'self'`. An image from anywhere else is not rendered: Markdown shows its alt text and a card keeps only its caption |
 | `Cauldron:OpenTelemetry:*` | `Enabled`, `ServiceName`, `OtlpEndpoint`. Metric `cauldron.security.events` counts each image withheld from a delivered reply, tagged by `security.door` (`markdown_image` or `card_image`) and `security.outcome`, never by domain: the host goes to the Warning log alone, never the whole URL |
 
-## UI patterns
+## The book
 
-- **Agent theming**: borders, CSS classes and header animations follow `CurrentAgentName` — base
-  Morgana against a specialised agent
-- **Quick reply gating**: textarea and send button are disabled while unselected quick replies or a
-  typing indicator are active
+Morgana sits in a painted room behind an open book. **The left page is hers**: prose, signed by whoever
+wrote it. **The right page is the visitor's**: what they asked, then the quick replies or the writing
+hand. A card hangs beside her and leaves its name on her page, which calls it back.
+
+- **Her face is never covered**, not by a card, a notice, a dialog or a lost circuit, at any size. That
+  is why `_Host.cshtml` declares its own `#components-reconnect-modal`: without it Blazor lays an
+  overlay over the whole page
+- **One pair of pages per exchange**: `ChatStateService.GetSpreads()` projects the flat message list
+  onto `Messages/Spread.cs`. Only the open pair is in the DOM and leafing back is state of the page
+- **Blazor owns the DOM, `book.js` only watches it.** The typewriter replaces a reply's whole HTML at
+  every tick, so a script that moved or split those nodes would break the renderer. `book.js` reads the
+  book from a `MutationObserver` and writes only what Blazor never renders: inline styles, scroll
+  positions, the `hidden` of the arrows and of the card, the content of `.stage`. There is no JS
+  interop in either direction. **Never make those attributes dynamic in Razor**
+- **No scrollbars**: `PagedView.razor` pours its content into CSS columns as tall as the page and shows
+  one at a time, so text splits into screenfuls while it is still streaming, its length unknown
+- **Colour says who speaks**: violet for Morgana and pink for a specialist, in signature, silk and light.
+  The last letters of a streaming reply wear it through the CSS Highlight API, which adds no node
+- **One narrow layout** serves small windows and the widget: below 800px the pages stack and a card
+  waits to be called instead of opening by itself
+- **Quick reply gating**: while quick replies are unanswered, a turn is in flight or the dust is spent
+  the right page offers no writing hand. Offline, both the ribbons and the hand are shut
+- **The right page always says whose turn it is**: either ribbons to press or the quill glowing on its line
+  when Morgana waits for the visitor's own words. A blank page reads as a finished one
 - **Nothing is invented**: the line closing a specialist's engagement is a message Morgana sends, so
   it arrives and resumes like any other. A history ending on a user turn means that turn is still
   running: the composer stays shut and the wait resumes

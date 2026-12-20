@@ -1,5 +1,6 @@
 @page "/"
 @namespace Cauldron.Pages
+@inject Cauldron.Interfaces.ILandingMessageService LandingMessageService
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 
 <!DOCTYPE html>
@@ -7,6 +8,8 @@
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <!-- The room is dark already and its paper light: the Dark Reader extension would turn the ink white -->
+        <meta name="darkreader-lock" />
         <base href="~/" />
 
         <!-- Page title displayed in browser tab -->
@@ -19,25 +22,68 @@
         <link rel="icon" type="image/png" sizes="32x32" href="~/images/morgana-avatar.jpg" />
         <link rel="apple-touch-icon" href="~/images/morgana-avatar.jpg" />
 
+        <!-- What the glow gives way to, loaded while it shines: the room, the book at the size of the window and the hand that signs it -->
+        <link rel="preload" as="image" href="images/room.webp" fetchpriority="high" />
+        <link rel="preload" as="image" href="images/book.webp" media="(min-width: 800.02px)" fetchpriority="high" />
+        <link rel="preload" as="image" href="images/pad.webp" media="(max-width: 800px)" fetchpriority="high" />
+        <link rel="preload" as="font" type="font/woff2" href="fonts/cinzel-latin-700-normal.woff2" crossorigin />
+        <link rel="preload" as="font" type="font/woff2" href="fonts/tex-gyre-pagella-400-normal.woff2" crossorigin />
+
         <!-- Stylesheet Imports -->
         <!-- Loaded in order: base styles → component styles → specialized features -->
-        <link href="css/site.css" rel="stylesheet" asp-append-version="true" />                    <!-- Base site styles and variables -->
-        <link href="css/send-button.css" rel="stylesheet" asp-append-version="true" />             <!-- Send button styles -->
-        <link href="css/quick-reply.css" rel="stylesheet" asp-append-version="true" />             <!-- Quick reply button styles -->
-        <link href="css/rich-card.css" rel="stylesheet" asp-append-version="true" />               <!-- Rich card styles -->
-        <link href="css/sparkle-loader.css" rel="stylesheet" asp-append-version="true" />          <!-- Loading animation styles -->
-        <link href="css/new-conversation-button.css" rel="stylesheet" asp-append-version="true" /> <!-- New conversation button style -->
-        <link href="css/confirm-modal.css" rel="stylesheet" asp-append-version="true" />           <!-- Confirmation modal styles -->
-        <link href="css/fading-message.css" rel="stylesheet" asp-append-version="true" />          <!-- Fading message styles -->
-        <link href="css/typing-indicator.css" rel="stylesheet" asp-append-version="true" />        <!-- Typing indicator styles -->
-        <link href="css/markdown.css" rel="stylesheet" asp-append-version="true" />                <!-- Markdown rendering styles -->
-        <link href="css/dust-meter.css" rel="stylesheet" asp-append-version="true" />              <!-- Dust budget gauge styles -->
+        <link href="css/site.css" rel="stylesheet" asp-append-version="true" />             <!-- Fonts, palette, the room and the state line -->
+        <link href="css/sparkle-loader.css" rel="stylesheet" asp-append-version="true" />   <!-- The glow that waits for Morgana -->
+        <link href="css/book.css" rel="stylesheet" asp-append-version="true" />             <!-- The book, its pages, its turning leaf and the writing hand -->
+        <link href="css/markdown.css" rel="stylesheet" asp-append-version="true" />         <!-- Markdown on Morgana's page -->
+        <link href="css/quick-reply.css" rel="stylesheet" asp-append-version="true" />      <!-- Quick replies as silk ribbons -->
+        <link href="css/rich-card.css" rel="stylesheet" asp-append-version="true" />        <!-- The card hanging beside Morgana -->
+        <link href="css/typing-indicator.css" rel="stylesheet" asp-append-version="true" /> <!-- The stars of an answer on its way -->
+        <link href="css/dust-meter.css" rel="stylesheet" asp-append-version="true" />       <!-- Dust budget hourglass -->
+        <link href="css/fading-message.css" rel="stylesheet" asp-append-version="true" />   <!-- Notices -->
+        <link href="css/confirm-modal.css" rel="stylesheet" asp-append-version="true" />    <!-- Confirmation dialog -->
     </head>
     <body>
+        <!-- The glow that waits for Morgana, drawn by the page itself so it shines before the circuit opens.
+             The room and the book take its place together, once her first message has landed and their paintings are loaded -->
+        <div class="magical-loader" role="status">
+            <div class="magic-sparkle-core">
+                <div class="glow-core"></div>
+                <div class="glow-ring ring-1"></div>
+                <div class="glow-ring ring-2"></div>
+                <div class="glow-ring ring-3"></div>
+            </div>
+            <div class="sparkles-container">
+                <div class="sparkle sp1"></div>
+                <div class="sparkle sp2"></div>
+                <div class="sparkle sp3"></div>
+                <div class="sparkle sp4"></div>
+                <div class="sparkle sp5"></div>
+                <div class="sparkle sp6"></div>
+                <div class="sparkle sp7"></div>
+                <div class="sparkle sp8"></div>
+                <div class="sparkle sp9"></div>
+                <div class="sparkle sp10"></div>
+                <div class="sparkle sp11"></div>
+                <div class="sparkle sp12"></div>
+            </div>
+            <p class="loading-text">@LandingMessageService.GetLandingMessage()</p>
+        </div>
+
+        <!-- The painting Morgana sits in -->
+        <div class="room"><img src="images/room.webp" alt="Morgana reading her spellbook in her study" /><canvas id="magic" aria-hidden="true"></canvas></div>
+        <div class="shade"></div>
+
         <!-- Blazor Server Root Component -->
         <!-- The entire application is rendered as a server-side component -->
         <!-- UI updates are sent to the browser via SignalR WebSocket connection -->
         <component type="typeof(App)" render-mode="Server" />
+
+        <!-- Lost circuit -->
+        <!-- Blazor shows it by adding a class: without an element of this id it would lay its own overlay over the whole page -->
+        <div id="components-reconnect-modal" role="status">
+            <span class="reconnecting">Reconnecting...</span>
+            <span class="lost">Connection lost. <a href="">Reload</a></span>
+        </div>
 
         <!-- Blazor Error UI -->
         <!-- Displayed automatically when an unhandled exception occurs in a component -->
@@ -52,6 +98,9 @@
         <!-- Establishes SignalR connection for UI updates and event handling -->
         <!-- Automatically reconnects on connection loss -->
         <script src="_framework/blazor.server.js"></script>
+
+        <!-- What only the browser can do with the book: splitting text into screenfuls, turning the leaf, the sparks -->
+        <script src="js/book.js" asp-append-version="true"></script>
     </body>
 </html>
 

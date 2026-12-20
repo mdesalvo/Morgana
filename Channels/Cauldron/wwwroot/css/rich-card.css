@@ -1,537 +1,280 @@
-/* ======================
-   RICH CARD 
-   ====================== */
+/* ==============================================================================
+   RICH CARD - light, as everything that leaves Morgana's book
+   ============================================================================== */
 
-/* Main card container */
-.rich-card {
-    background: linear-gradient(135deg, var(--surface-color) 0%, var(--bg-color) 100%);
-    border: 2px solid rgba(138, 43, 226, 0.3);
-    border-radius: 12px;
-    padding: 0;
-    margin: 12px 0;
-    box-shadow:
-            0 4px 12px rgba(138, 43, 226, 0.15),
-            0 0 20px rgba(138, 43, 226, 0.1);
+/* In the book a card leaves its name, in the ink that calls it back */
+.recall {
+    flex: none;
+    align-self: flex-start;
+    max-width: 100%;
+    margin-bottom: 3px;
     overflow: hidden;
-    animation: cardAppear 0.3s ease-out;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--speaker);
+    font-weight: 700;
+    border-bottom: 1.5px solid;
 }
 
-@keyframes cardAppear {
-    from {
-        opacity: 0;
-        transform: translateY(10px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
+.recall::before { content: "✦ "; }
+.recall:hover { text-shadow: 0 0 10px rgba(var(--glow), .9); }
+.recall[aria-expanded=true] { opacity: .55; }
+
+/* The sheet hangs between the window's edge and the brim of her hat */
+.sheet {
+    --room: calc(59vh - 92px);
+    position: fixed;
+    z-index: 6;
+    left: 2vw;
+    top: 3vh;
+    width: 38.4vw;
+    color: #efe8ff;
+    border-radius: 14px;
+    background: radial-gradient(120% 90% at 100% 100%, rgba(var(--glow), .3), transparent 60%), rgba(13, 7, 28, .8);
+    backdrop-filter: blur(9px);
+    box-shadow: 0 0 0 1px rgba(var(--glow), .6), 0 0 26px rgba(var(--glow), .5), inset 0 0 34px rgba(var(--glow), .16);
 }
 
-/* Card header */
+.sheet[hidden] { display: none; }
+
+/* As tall as its content up to the room there is, which is where its columns break */
+.sheet .paged-view { margin: 18px 24px 14px; }
+
+.sheet .paged-text {
+    height: auto;
+    max-height: var(--room);
+    font: clamp(13px, 1.62vh, 17px)/1.42 system-ui, 'Segoe UI', Roboto, sans-serif;
+}
+
+.sheet .arrow {
+    margin: 4px 0;
+    color: #fff;
+    filter: drop-shadow(0 0 6px rgba(var(--glow), 1));
+}
+
+.sheet-close {
+    position: absolute;
+    z-index: 1;
+    top: 10px;
+    right: 12px;
+    width: 36px;
+    height: 36px;
+    font-size: 24px;
+    line-height: 1;
+    text-align: center;
+    color: #cdc1e6;
+}
+
+.sheet-close:hover { color: #fff; text-shadow: 0 0 10px rgba(var(--glow), 1); }
+
+/* ----- Header ----- */
 .rich-card-header {
-    background: linear-gradient(135deg, rgba(138, 43, 226, 0.15) 0%, rgba(75, 0, 130, 0.15) 100%);
-    padding: 16px 20px;
-    border-bottom: 1px solid rgba(138, 43, 226, 0.2);
+    margin-bottom: 10px;
+    padding-bottom: 7px;
+    border-bottom: 1px solid rgba(var(--glow), .45);
+    break-after: avoid;
+    break-inside: avoid;
 }
 
 .rich-card-title {
-    margin: 0;
-    font-size: 1.25rem;
-    font-weight: 600;
-    color: #e0e0e0;
-    text-shadow: 0 0 10px rgba(138, 43, 226, 0.3);
+    padding-right: 34px;
+    font: 700 1.35em/1.25 'Cinzel', Georgia, serif;
+    color: #fff;
+    text-shadow: 0 0 14px rgba(var(--glow), 1);
 }
 
-.rich-card-subtitle {
-    margin: 6px 0 0 0;
-    font-size: 0.9rem;
-    color: rgba(224, 224, 224, 0.7);
-}
+.rich-card-subtitle,
+.rich-card-section-subtitle,
+.rich-card-text-muted,
+.rich-card-image-caption,
+.rich-card-grid-key { color: #b9abd6; }
 
-/* Card body */
-.rich-card-body {
-    padding: 20px;
-}
-
-/* Text block component */
-.rich-card-text-block {
-    margin: 10px 0;
-    line-height: 1.6;
-    color: #d0d0d0;
-}
-
-.rich-card-text-normal {
-    font-weight: normal;
-}
-
-.rich-card-text-bold {
-    font-weight: 600;
-    color: #e0e0e0;
-}
-
-.rich-card-text-muted {
-    color: rgba(224, 224, 224, 0.6);
-    font-size: 0.9rem;
-}
-
-.rich-card-text-small {
-    font-size: 0.85rem;
-}
-
-/* Key-value component */
-.rich-card-key-value {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 10px 0;
-    border-bottom: 1px solid rgba(138, 43, 226, 0.1);
-}
-
-.rich-card-key-value:last-child {
-    border-bottom: none;
-}
-
-.rich-card-key {
-    font-weight: 500;
-    color: rgba(224, 224, 224, 0.8);
-    margin-right: 16px;
-}
-
-.rich-card-value {
-    font-weight: 400;
-    color: #e0e0e0;
-    text-align: right;
-}
-
-.rich-card-key-value-emphasized {
-    background: rgba(138, 43, 226, 0.1);
-    padding: 12px 16px;
-    margin: 0 -20px;
-    border-radius: 6px;
-    border: 1px solid rgba(138, 43, 226, 0.2);
-}
-
-.rich-card-key-value-emphasized .rich-card-key {
-    font-weight: 600;
-    font-size: 1.05rem;
-    color: #e0e0e0;
-}
-
-.rich-card-key-value-emphasized .rich-card-value {
-    font-weight: 600;
-    font-size: 1.1rem;
-    color: #b19cd9;
-}
-
-/* Divider component */
-.rich-card-divider {
-    height: 1px;
-    background: linear-gradient(
-            to right,
-            transparent,
-            rgba(138, 43, 226, 0.4) 50%,
-            transparent
-    );
-    margin: 16px 0;
-}
-
-/* List component */
-.rich-card-list {
-    margin: 12px 0;
-    padding-left: 0;
-    color: #d0d0d0;
-}
-
-.rich-card-list-bullet {
-    list-style-type: none;
-    padding-left: 20px;
-}
-
-.rich-card-list-bullet li {
-    position: relative;
-    margin: 8px 0;
-    padding-left: 20px;
-}
-
-.rich-card-list-bullet li::before {
-    content: "✦";
-    position: absolute;
-    left: 0;
-    color: #b19cd9;
-    font-size: 0.8rem;
-}
-
-.rich-card-list-numbered {
-    padding-left: 24px;
-    counter-reset: item;
-}
-
-.rich-card-list-numbered li {
-    margin: 8px 0;
-    counter-increment: item;
-}
-
-.rich-card-list-numbered li::marker {
-    color: #b19cd9;
-    font-weight: 600;
-}
-
-.rich-card-list-plain .rich-card-list-item {
-    margin: 8px 0;
-    padding: 6px 0;
-    border-left: 2px solid rgba(138, 43, 226, 0.3);
-    padding-left: 12px;
-}
-
-/* Section component */
+/* ----- Sections: panels of their own, which move whole to the next screenful and are split only when taller than one ----- */
 .rich-card-section {
-    margin: 16px 0;
-    padding: 16px;
-    background: rgba(0, 0, 0, 0.2);
+    margin-bottom: 8px;
+    padding: 7px 14px;
+    border-left: 3px solid rgba(var(--glow), .75);
     border-radius: 8px;
-    border-left: 3px solid rgba(138, 43, 226, 0.4);
+    background: rgba(0, 0, 0, .28);
+    break-inside: avoid;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
 }
 
-.rich-card-section-depth-1 {
-    border-left-color: rgba(138, 43, 226, 0.6);
-}
-
-.rich-card-section-depth-2 {
-    border-left-color: rgba(138, 43, 226, 0.4);
-    margin-left: 12px;
-}
-
-.rich-card-section-depth-3 {
-    border-left-color: rgba(138, 43, 226, 0.3);
-    margin-left: 20px;
+.rich-card-section .rich-card-section {
+    margin: 8px 0 0;
+    border-left-color: rgba(var(--glow), .4);
 }
 
 .rich-card-section-header {
-    margin-bottom: 12px;
+    margin-bottom: 2px;
+    break-after: avoid;
 }
 
 .rich-card-section-title {
-    margin: 0;
-    font-size: 1.1rem;
+    font-size: 1.06em;
+    font-weight: 650;
+    color: color-mix(in srgb, rgb(var(--glow)) 45%, #fff);
+}
+
+/* ----- Leaves: each stays whole when the card takes more than one screenful ----- */
+.rich-card-text-block { margin: 6px 0; }
+.rich-card-text-bold { font-weight: 700; }
+.rich-card-text-small { font-size: .88em; }
+
+.rich-card-key-value {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 14px;
+    padding: 3px 0;
+    border-bottom: 1px solid rgba(var(--glow), .18);
+    break-inside: avoid;
+}
+
+.rich-card-key-value:last-child { border-bottom: 0; }
+.rich-card-key { flex: none; max-width: 70%; color: #cdc1e6; }
+
+/* As wide as its text: a short value stands at the right edge, a long one fills the row and reads from its left */
+.rich-card-value {
+    min-width: 0;
+    margin-left: auto;
     font-weight: 600;
-    color: #e0e0e0;
-    text-shadow: 0 0 8px rgba(138, 43, 226, 0.2);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
 }
 
-.rich-card-section-subtitle {
-    margin: 4px 0 0 0;
-    font-size: 0.85rem;
-    color: rgba(224, 224, 224, 0.6);
+.rich-card-key-value-emphasized {
+    margin: 6px 0;
+    padding: 8px 12px;
+    border: 1px solid rgba(var(--glow), .45);
+    border-radius: 6px;
+    background: rgba(var(--glow), .16);
 }
 
-.rich-card-section-body {
-    padding-left: 8px;
+.rich-card-key-value-emphasized:last-child { border-bottom: 1px solid rgba(var(--glow), .45); }
+.rich-card-key-value-emphasized .rich-card-key { color: #fff; font-weight: 600; }
+.rich-card-key-value-emphasized .rich-card-value { color: #fff; font-weight: 700; }
+
+.rich-card-divider {
+    height: 1px;
+    margin: 9px 0;
+    background: linear-gradient(90deg, transparent, rgba(var(--glow), .7) 50%, transparent);
 }
 
-/* Grid component */
-.rich-card-grid {
-    display: grid;
-    gap: 12px;
-    margin: 12px 0;
+.rich-card-list { margin: 4px 0; }
+.rich-card-list-bullet { padding-left: 1.2em; list-style: "✦ "; }
+.rich-card-list-numbered { padding-left: 1.5em; }
+.rich-card-list li { padding: 2px 0; }
+.rich-card-list li::marker { color: color-mix(in srgb, rgb(var(--glow)) 60%, #fff); }
+
+.rich-card-list-plain .rich-card-list-item {
+    margin: 4px 0;
+    padding: 2px 0 2px 12px;
+    border-left: 2px solid rgba(var(--glow), .4);
 }
+
+.rich-card-list li,
+.rich-card-list-item { break-inside: avoid; }
+
+/* No item crosses to the next screenful alone */
+.rich-card-list li:last-child:not(:first-child),
+.rich-card-list-item:last-child:not(:first-child),
+.rich-card-key-value:last-child:not(:first-child) { break-before: avoid; }
+
+.rich-card-grid { display: grid; gap: 8px; margin: 6px 0; }
 
 .rich-card-grid-item {
-    background: rgba(0, 0, 0, 0.2);
-    padding: 12px;
+    padding: 8px 12px;
+    border: 1px solid rgba(var(--glow), .3);
     border-radius: 6px;
-    border: 1px solid rgba(138, 43, 226, 0.2);
+    background: rgba(0, 0, 0, .22);
+    break-inside: avoid;
 }
 
-.rich-card-grid-key {
-    font-size: 0.85rem;
-    color: rgba(224, 224, 224, 0.7);
-    margin-bottom: 4px;
-}
+.rich-card-grid-key { font-size: .85em; }
+.rich-card-grid-value { font-size: 1.1em; font-weight: 700; overflow-wrap: anywhere; }
 
-.rich-card-grid-value {
-    font-size: 1.1rem;
-    font-weight: 600;
-    color: #e0e0e0;
-}
-
-/* Badge component */
 .rich-card-badge {
+    --tone: 177, 156, 217;
     display: inline-block;
-    padding: 4px 12px;
+    margin: 4px 6px 4px 0;
+    padding: 2px 12px;
+    border: 1px solid rgba(var(--tone), .5);
     border-radius: 12px;
-    font-size: 0.85rem;
-    font-weight: 600;
+    background: rgba(var(--tone), .2);
+    color: rgb(var(--tone));
+    font-size: .85em;
+    font-weight: 650;
+    letter-spacing: .5px;
     text-transform: uppercase;
-    letter-spacing: 0.5px;
 }
 
-.rich-card-badge-success {
-    background: rgba(76, 175, 80, 0.2);
-    color: #81c784;
-    border: 1px solid rgba(76, 175, 80, 0.4);
-    box-shadow: 0 0 8px rgba(76, 175, 80, 0.2);
-}
+.rich-card-badge-success { --tone: 129, 199, 132; }
+.rich-card-badge-warning { --tone: 255, 183, 77; }
+.rich-card-badge-error { --tone: 239, 130, 130; }
+.rich-card-badge-info { --tone: 100, 181, 246; }
 
-.rich-card-badge-warning {
-    background: rgba(255, 152, 0, 0.2);
-    color: #ffb74d;
-    border: 1px solid rgba(255, 152, 0, 0.4);
-    box-shadow: 0 0 8px rgba(255, 152, 0, 0.2);
-}
-
-.rich-card-badge-error {
-    background: rgba(244, 67, 54, 0.2);
-    color: #e57373;
-    border: 1px solid rgba(244, 67, 54, 0.4);
-    box-shadow: 0 0 8px rgba(244, 67, 54, 0.2);
-}
-
-.rich-card-badge-info {
-    background: rgba(33, 150, 243, 0.2);
-    color: #64b5f6;
-    border: 1px solid rgba(33, 150, 243, 0.4);
-    box-shadow: 0 0 8px rgba(33, 150, 243, 0.2);
-}
-
-.rich-card-badge-neutral {
-    background: rgba(138, 43, 226, 0.2);
-    color: #b19cd9;
-    border: 1px solid rgba(138, 43, 226, 0.4);
-    box-shadow: 0 0 8px rgba(138, 43, 226, 0.2);
-}
-
-
-/* Image component */
-.rich-card-image {
-    margin: 12px 0;
-    border-radius: 8px;
-    overflow: hidden;
-    background: linear-gradient(135deg, rgba(138, 43, 226, 0.08) 0%, rgba(75, 0, 130, 0.08) 100%);
-    border: 1px solid rgba(138, 43, 226, 0.2);
-    transition: all 0.3s ease;
-}
-
-.rich-card-image:hover {
-    border-color: rgba(138, 43, 226, 0.4);
-    box-shadow: 0 4px 12px rgba(138, 43, 226, 0.2);
-    transform: translateY(-2px);
-}
+/* Never taller than one screenful: a picture cannot be split */
+.rich-card-image { margin-bottom: 10px; break-inside: avoid; }
 
 .rich-card-image-content {
-    width: 100%;
-    height: auto;
     display: block;
-    cursor: pointer;
-    transition: opacity 0.2s ease;
-}
-
-.rich-card-image-content:hover {
-    opacity: 0.9;
-}
-
-/* Loading state (native browser lazy loading shimmer effect) */
-.rich-card-image-content[loading="lazy"] {
-    background: linear-gradient(90deg,
-    rgba(138, 43, 226, 0.1) 25%,
-    rgba(138, 43, 226, 0.2) 50%,
-    rgba(138, 43, 226, 0.1) 75%
-    );
-    background-size: 200% 100%;
-    animation: shimmer 1.5s infinite;
-}
-
-@keyframes shimmer {
-    0% { background-position: -200% 0; }
-    100% { background-position: 200% 0; }
-}
-
-.rich-card-image-caption {
-    padding: 10px 12px;
-    margin: 0;
-    font-size: 0.875rem;
-    color: rgba(224, 224, 224, 0.7);
-    font-style: italic;
-    background: rgba(138, 43, 226, 0.05);
-    border-top: 1px solid rgba(138, 43, 226, 0.1);
-}
-
-/* Size variants */
-.rich-card-image-small .rich-card-image-content {
-    max-width: 200px;
-    margin: 0 auto;
-}
-
-.rich-card-image-medium .rich-card-image-content {
-    max-width: 400px;
-    margin: 0 auto;
-}
-
-.rich-card-image-large .rich-card-image-content {
-    max-width: 600px;
-    margin: 0 auto;
-}
-
-.rich-card-image-full .rich-card-image-content {
     max-width: 100%;
+    max-height: calc(var(--room) - 3em);
+    border: 1px solid rgba(var(--glow), .35);
+    border-radius: 8px;
 }
 
-/* Mobile responsive - scale down large images on small screens */
-@media (max-width: 768px) {
-    .rich-card-image-medium .rich-card-image-content,
-    .rich-card-image-large .rich-card-image-content {
-        max-width: 100%;
-    }
-}
+.rich-card-image-small .rich-card-image-content { max-width: 35%; }
+.rich-card-image-medium .rich-card-image-content { max-width: 65%; }
+.rich-card-image-full .rich-card-image-content { width: 100%; object-fit: contain; }
 
-/* Accessibility - focus state for keyboard navigation */
-.rich-card-image-content:focus {
-    outline: 2px solid rgba(138, 43, 226, 0.6);
-    outline-offset: 2px;
-}
+.rich-card-unknown { color: #ffcf6b; }
 
-/* Unknown component fallback */
-.rich-card-unknown {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 12px;
-    background: rgba(255, 152, 0, 0.1);
-    border: 1px dashed rgba(255, 152, 0, 0.4);
-    border-radius: 6px;
-    margin: 8px 0;
-}
-
-.rich-card-unknown-icon {
-    font-size: 1.2rem;
-}
-
-.rich-card-unknown-text {
-    color: #ffb74d;
-    font-size: 0.9rem;
-}
-
-/* Responsive adjustments */
-@media (max-width: 768px) {
-    .rich-card {
-        margin: 8px 0;
+/* In a narrow window the card lies over Morgana's page, under her face; book.js stops it where the visitor's page begins */
+@media (max-width: 800px) {
+    .sheet {
+        --room: 26vh;
+        left: 10px;
+        right: 10px;
+        top: 39vh;
+        width: auto;
+        background: rgba(13, 7, 28, .93);
     }
 
-    .rich-card-header {
-        padding: 12px 16px;
+    .sheet .paged { height: 100%; }
+    .sheet .paged-view { margin: 10px 46px 8px 16px; }
+    .sheet .paged-text { height: 100%; max-height: none; font-size: 14px; line-height: 1.35; }
+    .rich-card-header { margin-bottom: 5px; padding-bottom: 4px; }
+    .rich-card-title { font-size: 1.15em; padding-right: 0; }
+
+    /* A section is often taller than this card, so it flows from one screenful to the next. Its title takes along the first
+       lines it names, by claiming their room: Firefox ignores "break-after" */
+    .rich-card-section { margin-bottom: 5px; padding: 4px 10px; break-inside: auto; }
+    .rich-card-section-header { break-inside: avoid; }
+
+    .rich-card-section-header::after {
+        content: "";
+        display: block;
+        height: 3.4em;
+        margin-bottom: -3.4em;
     }
 
-    .rich-card-body {
-        padding: 16px;
+    .rich-card-key-value { padding: 2px 0; }
+
+    /* The arrows sit at the side: above and below they would take rows from the data */
+    .sheet .arrow {
+        position: absolute;
+        z-index: 1;
+        right: 4px;
+        width: 44px;
+        height: 26px;
+        margin: 0;
+        padding: 5px 8px;
     }
 
-    .rich-card-title {
-        font-size: 1.1rem;
-    }
-
-    .rich-card-grid {
-        grid-template-columns: 1fr !important;
-    }
-
-    .rich-card-key-value {
-        flex-direction: column;
-        align-items: flex-start;
-    }
-
-    .rich-card-value {
-        text-align: left;
-        margin-top: 4px;
-    }
-}
-
-/* Same 600px breakpoint as site.css/quick-reply.css, chosen around the Widget's fixed 512px panel
-   width — narrower than the 768px block above, so this layers further reductions on top of it
-   rather than replacing it. All sizes here are rem, so they already track a card's own scale; the
-   bigger win for a card this narrow is the repeated elements — key-value rows, list items, grid
-   cells, section blocks — where trimming a few px of padding/margin once pays off once per row
-   instead of once per card, which is what keeps a long card (many clauses, many invoice lines)
-   from stretching the conversation as far down as it otherwise would. */
-@media (max-width: 600px) {
-    .rich-card-header {
-        padding: 10px 14px;
-    }
-
-    .rich-card-body {
-        padding: 14px;
-    }
-
-    .rich-card-title {
-        font-size: 1rem;
-    }
-
-    .rich-card-subtitle,
-    .rich-card-text-muted {
-        font-size: 0.75rem;
-    }
-
-    .rich-card-text-small {
-        font-size: 0.7rem;
-    }
-
-    .rich-card-text-block {
-        margin: 6px 0;
-    }
-
-    .rich-card-key-value {
-        padding: 7px 0;
-    }
-
-    .rich-card-key-value-emphasized .rich-card-key {
-        font-size: 0.9rem;
-    }
-
-    .rich-card-key-value-emphasized .rich-card-value {
-        font-size: 0.95rem;
-    }
-
-    .rich-card-divider {
-        margin: 10px 0;
-    }
-
-    .rich-card-list-bullet li,
-    .rich-card-list-numbered li,
-    .rich-card-list-plain .rich-card-list-item {
-        margin: 5px 0;
-    }
-
-    .rich-card-section {
-        margin: 10px 0;
-        padding: 12px;
-    }
-
-    .rich-card-section-title {
-        font-size: 0.95rem;
-    }
-
-    .rich-card-section-subtitle {
-        font-size: 0.7rem;
-    }
-
-    .rich-card-grid {
-        gap: 8px;
-    }
-
-    .rich-card-grid-item {
-        padding: 10px;
-    }
-
-    .rich-card-grid-key {
-        font-size: 0.7rem;
-    }
-
-    .rich-card-grid-value {
-        font-size: 0.95rem;
-    }
-
-    .rich-card-badge {
-        font-size: 0.75rem;
-    }
-
-    .rich-card-image-caption {
-        font-size: 0.75rem;
-    }
+    .sheet .arrow.up { top: 44px; }
+    .sheet .arrow.down { bottom: 8px; }
+    .sheet-close { top: 2px; right: 6px; }
 }

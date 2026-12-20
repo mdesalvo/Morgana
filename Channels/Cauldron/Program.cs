@@ -128,7 +128,7 @@ builder.Services.AddScoped<SignalRService>();
 // The pace of the attempts to reach Morgana's hub, at first connection and after a drop; it holds no state, so every circuit shares it.
 builder.Services.AddSingleton<IRetryPolicy, MorganaHubRetryPolicy>();
 
-// The line shown under the loader, picked from a pool that configuration holds for every visitor.
+// The line under the glow until Morgana's first message, picked from a pool that configuration holds for every visitor.
 builder.Services.AddSingleton<ILandingMessageService, LandingMessageService>();
 
 // Decides which images Cauldron shows, from a list that configuration holds for every visitor.

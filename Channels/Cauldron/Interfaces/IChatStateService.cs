@@ -58,6 +58,9 @@ public interface IChatStateService
     /// </summary>
     void BeginTurn(string text, ChatMessage? pressedOffering = null);
 
+    /// <summary>Lays the conversation out as the pages of the book, one pair per exchange.</summary>
+    List<Spread> GetSpreads();
+
     /// <summary>Undoes the turn that <see cref="BeginTurn"/> opened, leaving the screen as it was before the send; nothing happens when no turn is open.</summary>
     void WithdrawTurn();
 

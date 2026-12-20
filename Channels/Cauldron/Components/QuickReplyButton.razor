@@ -1,7 +1,7 @@
 @namespace Cauldron.Components
 
 @*
-    Quick reply buttons attached to an agent message.
+    Quick reply buttons attached to an agent message, drawn as silk ribbons on the visitor's page.
 
     Presentational only: it owns no state, reports clicks upward and renders whatever selection
     the parent hands back. The parent is what actually sends the reply and disables the row.
@@ -13,8 +13,8 @@
         {
             @* animation-delay is derived from the index, so the buttons cascade in rather
                than appearing all at once. *@
-            <button class="quick-reply-btn @(reply.Termination == true ? "termination" : "") @(IsReplySelected(reply.Id) ? "selected" : "") @(IsDisabled ? "disabled" : "")"
-                    style="animation-delay: @(position * 0.1)s"
+            <button class="quick-reply-btn @(IsOfferedByMorgana(reply) ? "morgana" : "") @(IsReplySelected(reply.Id) ? "selected" : "") @(IsDisabled ? "disabled" : "")"
+                    style="animation-delay: @((position * 60).ToString(CultureInfo.InvariantCulture))ms"
                     disabled="@IsDisabled"
                     @onclick="() => OnReplyClick(reply)">
                 <span class="label">@reply.Label</span>
@@ -45,6 +45,16 @@
     /// <summary>Id of the reply that was picked; null while none was.</summary>
     [Parameter]
     public string? SelectedReplyId { get; set; }
+
+    /// <summary>The id of the button with which Morgana keeps the visitor with the agent, as her configuration writes it.</summary>
+    private const string ContinueAgentId = "continue_agent";
+
+    /// <summary>Tells whether <paramref name="reply"/> is one of the pair that Morgana appends under an agent's own, which wears her colour.</summary>
+    private static bool IsOfferedByMorgana(QuickReply reply)
+    {
+        // The button that leaves the agent is the one that ends its engagement.
+        return reply.Termination == true || string.Equals(reply.Id, ContinueAgentId, StringComparison.Ordinal);
+    }
 
     /// <summary>Tells whether the visitor already picked the reply <paramref name="replyId"/>, so its button shows the checkmark.</summary>
     private bool IsReplySelected(string replyId)

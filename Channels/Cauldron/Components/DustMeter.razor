@@ -1,37 +1,82 @@
 @*
-    The gauge of the conversation's magic-dust budget, in the chat header.
+    The gauge of the conversation's magic-dust budget: an hourglass beside the New Conversation button.
 
-    A battery-style bar showing the budget that remains: it empties as the conversation burns tokens,
-    shifting purple to amber to red. A null DustLevel means Morgana limits no dust and the gauge renders nothing.
+    The sand above is the budget that remains and the heap below what the conversation burned.
+    A null DustLevel means Morgana limits no dust and the gauge renders nothing.
 *@
 
-@if (DustLevel is { } remaining)
+@if (DustLevel is { } reportedLevel)
 {
+    double remaining = Math.Clamp(reportedLevel, 0.0, 1.0);
     @* Truncated toward zero, never rounded: a residual under 1% reads as 0%, the level at which the next turn is refused. *@
-    int percent = (int)(Math.Clamp(remaining, 0.0, 1.0) * 100);
-    // Thresholds drive colour only; the backend owns the real lockout boundary.
-    string state = remaining > 0.30 ? "ok" : remaining > 0.10 ? "low" : "critical";
+    int percent = (int)(remaining * 100);
 
-    <div class="dust-meter @state"
+    <div class="dust-meter"
          role="meter"
          aria-valuemin="0"
          aria-valuemax="100"
          aria-valuenow="@percent"
          aria-label="Magic dust remaining"
          title="Magic dust remaining: @percent%">
-        <span class="dust-meter-spark" aria-hidden="true">✨</span>
-        <div class="dust-meter-cell">
-            <div class="dust-meter-fill" style="width: @percent%;"></div>
-        </div>
+        <svg viewBox="0 0 120 192" aria-hidden="true">
+            <defs>
+                <linearGradient id="dust-brass" x1="0" x2="1"><stop offset="0" stop-color="#4a2c10"/><stop offset=".2" stop-color="#c8933f"/><stop offset=".36" stop-color="#f6dc9a"/><stop offset=".55" stop-color="#b57f33"/><stop offset="1" stop-color="#3d230c"/></linearGradient>
+                <linearGradient id="dust-sand" x1="0" x2="1"><stop offset="0" stop-color="#5b21b6"/><stop offset=".4" stop-color="#b88bff"/><stop offset="1" stop-color="#5b21b6"/></linearGradient>
+                <clipPath id="dust-bulbs"><path d="@BulbsOutline"/></clipPath>
+            </defs>
+            <g fill="url(#dust-brass)"><rect x="15" y="20" width="6" height="152" rx="3"/><rect x="99" y="20" width="6" height="152" rx="3"/></g>
+            <g clip-path="url(#dust-bulbs)">
+                <rect x="28" y="25" width="64" height="142" fill="#12081f" opacity=".62"/>
+                <path d="@GetRemainingSand(remaining)" fill="url(#dust-sand)"/>
+                <path d="@GetSpentSand(remaining)" fill="url(#dust-sand)"/>
+                @if (remaining is > 0 and < 1)
+                {
+                    <rect x="59.2" y="94" width="1.6" height="70" fill="#e6cfff"/>
+                }
+            </g>
+            <path d="@BulbsOutline" fill="none" stroke="#e2d4ff" stroke-opacity=".75" stroke-width="1.6"/>
+            <g fill="url(#dust-brass)"><rect x="8" y="10" width="104" height="10" rx="4"/><rect x="18" y="19" width="84" height="7" rx="3"/><rect x="18" y="165" width="84" height="7" rx="3"/><rect x="8" y="171" width="104" height="12" rx="4"/></g>
+        </svg>
         <span class="dust-meter-label">@percent%</span>
     </div>
 }
 
 @code {
+    /// <summary>The glass of the two bulbs, joined at the neck at mid height.</summary>
+    private const string BulbsOutline = "M31 27C30 66 57 80 58 96C57 112 30 126 31 165L89 165C90 126 63 112 62 96C63 80 90 66 89 27Z";
+
     /// <summary>
     /// The remaining dust as a fraction of the budget, from 1.0 when full to 0.0 when empty, as Morgana reports it.
     /// Null when Morgana limits no dust, in which case the gauge renders nothing.
     /// </summary>
     [Parameter]
     public double? DustLevel { get; set; }
+
+    /// <summary>Draws the sand still in the upper bulb, as an SVG path.</summary>
+    private static string GetRemainingSand(double remaining)
+    {
+        // A spent budget leaves the upper bulb empty.
+        if (remaining <= 0)
+            return string.Empty;
+
+        // The bulb widens away from the neck, so its level falls slowly at first and fast at the end.
+        double surface = 96 - 62 * Math.Pow(remaining, 0.62);
+
+        // The surface sags at its middle, where the sand runs through the neck.
+        return string.Create(CultureInfo.InvariantCulture, $"M20 {surface:0.#}Q60 {surface + 5:0.#} 100 {surface:0.#}V96H20Z");
+    }
+
+    /// <summary>Draws the sand fallen into the lower bulb, as an SVG path.</summary>
+    private static string GetSpentSand(double remaining)
+    {
+        // A whole budget has dropped nothing yet.
+        if (remaining >= 1)
+            return string.Empty;
+
+        // The heap rises fast on the empty bottom and slowly as the bulb widens.
+        double heap = 165 - 50 * Math.Pow(1 - remaining, 0.55);
+
+        // The heap peaks at its middle, under the falling thread.
+        return string.Create(CultureInfo.InvariantCulture, $"M20 166V{heap + 7:0.#}Q60 {heap - 7:0.#} 100 {heap + 7:0.#}V166Z");
+    }
 }
