@@ -116,6 +116,11 @@ h1:focus {
     display: block;
     width: 100%;
     height: 100%;
+}
+
+/* The trails redrawn as they waver are the painting itself, so they fade into the dark with it */
+.room img,
+.room #trail {
     mask-image: linear-gradient(#000 80%, transparent);
 }
 
@@ -190,6 +195,11 @@ body.painted:has(.study.ready) .magical-loader {
 /* Every page load is offline for an instant: the word waits for the connection to be truly missing */
 .offline {
     animation: fade-in .4s 1.5s both;
+}
+
+/* Under the glow the connection is still being made and is often slower, so only one missing for long is told */
+body:not(.painted:has(.study.ready)) .offline {
+    animation-delay: 6s;
 }
 
 @keyframes fade-in {

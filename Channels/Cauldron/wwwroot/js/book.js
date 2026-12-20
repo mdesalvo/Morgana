@@ -306,7 +306,7 @@
         if (event.key === "ArrowRight") find(".margin.forth:not([hidden])")?.click();
     });
 
-    /* ----- What lives in the room: sparks on Morgana's two plumes, bubbles in the cauldron, flames, a star, her face. Coordinates are the painting's ----- */
+    /* ----- What lives in the room: sparks on Morgana's two plumes, bubbles in the cauldron, flames, a star, her face, the trails. Coordinates are the painting's ----- */
 
     const PLUMES = [[[797, 585], [690, 400], [520, 420], [345, 130]], [[797, 585], [900, 400], [1080, 420], [1250, 130]]];
     const FLAMES = [[403, 432, 1], [415, 463, .7], [435, 455, .7], [1181, 383, .6], [1210, 380, .6], [1233, 375, .6], [1305, 508, 1.2], [1261, 615, 1]];
@@ -423,10 +423,76 @@
         }
     }
 
+    /*
+     * The trails waver. Where they lie the painting is drawn again by the graphics card, pulled by slow waves that climb with them
+     * and open outwards from the book: the mask fades to nothing at their rims, where the copy meets the painting unmoved.
+     * Without WebGL 2 the canvas stays empty and the trails stay still.
+     */
+    const wavering = find("#trail").getContext("webgl2");
+    let waver = null;
+    if (wavering) Promise.all(["images/room.webp", "images/trail.webp"].map(source => {
+        const picture = new Image();
+        picture.src = source;
+        return picture.decode().then(() => picture);
+    })).then(([room, trails]) => { waver = makeWaver(room, trails); }).catch(() => {});
+
+    function makeWaver(room, trails) {
+        const gl = wavering, program = gl.createProgram();
+        const shaders = [[gl.VERTEX_SHADER, `#version 300 es
+            void main() { gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4.0 - 1.0, 0.0, 1.0); }`],
+        [gl.FRAGMENT_SHADER, `#version 300 es
+            precision highp float;
+            uniform sampler2D room, trails;
+            uniform float t;
+            uniform vec2 size;
+            out vec4 color;
+            void main() {
+                vec2 uv = vec2(gl_FragCoord.x / size.x, 1.0 - gl_FragCoord.y / size.y), p = uv * vec2(1576.0, 768.0);
+                float m = texture(trails, uv).r, away = abs(p.x - 797.0);
+                if (m < 0.004) { color = vec4(0.0); return; }
+                vec2 pull = m * vec2(4.0 * sin(p.y / 48.0 + t * 1.25) + 1.5 * sin(p.y / 21.0 + away / 37.0 + t * 2.1),
+                                     3.0 * sin(away / 52.0 - t * 1.05) + sin(away / 19.0 - t * 1.7));
+                float a = smoothstep(0.004, 0.12, m);
+                color = vec4(texture(room, (p - pull) / vec2(1576.0, 768.0)).rgb * a, a);
+            }`]];
+        for (const [kind, source] of shaders) {
+            const shader = gl.createShader(kind);
+            gl.shaderSource(shader, source);
+            gl.compileShader(shader);
+            gl.attachShader(program, shader);
+        }
+        gl.linkProgram(program);
+        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
+        gl.useProgram(program);
+        for (const [unit, picture, name] of [[0, room, "room"], [1, trails, "trails"]]) {
+            gl.activeTexture(gl.TEXTURE0 + unit);
+            gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, picture);
+            // The room is drawn at a fraction of its size: without the smaller copies the waving trails would shimmer.
+            gl.generateMipmap(gl.TEXTURE_2D);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+            gl.uniform1i(gl.getUniformLocation(program, name), unit);
+        }
+        return { time: gl.getUniformLocation(program, "t"), size: gl.getUniformLocation(program, "size") };
+    }
+
+    function drawTrails(t) {
+        const gl = wavering;
+        if (!waver || gl.isContextLost()) return;
+        const scale = Math.min(devicePixelRatio, 2), w = Math.round(gl.canvas.clientWidth * scale), h = Math.round(gl.canvas.clientHeight * scale);
+        if (gl.canvas.width !== w || gl.canvas.height !== h) { gl.canvas.width = w; gl.canvas.height = h; }
+        gl.viewport(0, 0, w, h);
+        gl.uniform1f(waver.time, t);
+        gl.uniform2f(waver.size, w, h);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+
     let lastDraw = 0;
     function animateMagic(now) {
         // Thirty frames a second are plenty for candlelight and leave the processor to the pages.
-        if (now - lastDraw > 32) { lastDraw = now; drawMagic(now); }
+        if (now - lastDraw > 32) { lastDraw = now; drawTrails(now / 1000); drawMagic(now); }
         if (!calm.matches) requestAnimationFrame(animateMagic);
     }
     requestAnimationFrame(animateMagic);
