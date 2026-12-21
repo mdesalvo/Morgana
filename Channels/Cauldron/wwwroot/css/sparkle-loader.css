@@ -518,3 +518,25 @@
                 0 2px 8px rgba(0, 0, 0, 0.5);
     }
 }
+
+/* Morgana cannot be reached: the line that promised her gives way to one in red that says so, in the same place */
+body:has(.unreachable) .loading-text {
+    display: none;
+}
+
+.unreachable {
+    position: fixed;
+    z-index: 2;
+    top: calc(50% + 165px);
+    left: 0;
+    right: 0;
+    padding: 0 20px;
+    text-align: center;
+    font: italic 500 20px/1.4 system-ui, 'Segoe UI', Roboto, sans-serif;
+    color: #f87171;
+    text-shadow: 0 0 25px rgba(239, 68, 68, .55), 0 2px 8px rgba(0, 0, 0, .5);
+}
+
+body.painted:has(.study.ready) .unreachable {
+    display: none;
+}

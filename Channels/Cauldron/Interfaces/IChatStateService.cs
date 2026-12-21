@@ -30,6 +30,9 @@ public interface IChatStateService
     /// <summary>True once the browser's storage has been read for a conversation to resume.</summary>
     bool HasCheckedStorage { get; set; }
 
+    /// <summary>True once Morgana has said she runs with no agent: there is nothing to ask her, so the page takes no turn.</summary>
+    bool IsMorganaWithoutAgents { get; set; }
+
     /// <summary>The remaining dust as a fraction of the budget, from 1.0 down to 0.0, as Morgana last reported it; null when Morgana limits none and the gauge is hidden.</summary>
     double? DustLevel { get; set; }
 

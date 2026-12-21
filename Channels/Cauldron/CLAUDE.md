@@ -78,8 +78,9 @@ each message behind it, with a timing that changes with the weight of the page.
 Two waits, never mixed. **The glow** (`sparkle-loader.css`) is drawn by `_Host.cshtml` with its landing
 line before the circuit opens. It covers the window until Morgana's first message has landed and the
 paintings are loaded: then the room and the book appear at once and the welcome is typed out on the
-blank page, though it arrives whole. It alone keeps the typewriter's own pace to the end. **The stars** on her page wait for an
-answer, turn after turn.
+blank page, though it arrives whole. It alone keeps the typewriter's own pace to the end. While Morgana cannot be
+reached the landing line gives way to `Cauldron:UnreachableMessage` in red: it is the one failure told under the
+glow. The page wakes on its own as soon as she answers. **The stars** on her page wait for an answer, turn after turn.
 
 ## Startup
 
@@ -150,6 +151,7 @@ collide with the widget's CSS or inherit into its shadow root.
 | `Cauldron:ReplyTimeoutSeconds` | How long a turn may go silent before the composer is freed with a notice (default 120). Every chunk restarts the count |
 | `Cauldron:StreamingResponse:*` | `TypewriterTickMilliseconds` (15), `TypewriterTickChars` (1) |
 | `Cauldron:LandingMessages` | The "warming up" lines for the sparkle loader, picked at random per session |
+| `Cauldron:UnreachableMessage` | The red line that replaces the landing line while Morgana cannot be reached |
 | `Cauldron:Widget:AllowedEmbedOrigins` | Origins allowed to frame Cauldron, emitted as CSP `frame-ancestors`. Empty (the default) means `'self'` only: **no external site can embed the widget until its origin is listed** |
 | `Cauldron:TrustedImageDomains` | Bare host names Cauldron shows images from, over https only, emitted as CSP `img-src` beside `'self'`. An image from anywhere else is not rendered: Markdown shows its alt text and a card keeps only its caption |
 | `Cauldron:OpenTelemetry:*` | `Enabled`, `ServiceName`, `OtlpEndpoint`. Metric `cauldron.security.events` counts each image withheld from a delivered reply, tagged by `security.door` (`markdown_image` or `card_image`) and `security.outcome`, never by domain: the host goes to the Warning log alone, never the whole URL |
@@ -183,8 +185,8 @@ hand. A card hangs beside her and leaves its name on her page, which calls it ba
 - **The wheel stays in the widget**: when another page frames the book, only the book scrolls and the
   host page stays where it is
 - **Quick reply gating**: while quick replies are unanswered or a turn is in flight the right page offers no
-  writing hand. Offline, both the ribbons and the hand are shut. A spent budget takes both off the page:
-  nothing is left there to press or to write in
+  writing hand. Offline, both the ribbons and the hand are shut. A spent budget takes both off the page, as does a
+  welcome carrying `NoAgentsAvailable`: nothing is left there to press or to write in
 - **Notices are Morgana's notes about the conversation**, hung under the hourglass at every size and dyed after
   how grave they are: amber for an advisory, dark red for a failure, violet for the spent budget, the one that
   never fades

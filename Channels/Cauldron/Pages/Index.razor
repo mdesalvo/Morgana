@@ -3,6 +3,7 @@
 @inject IConversationLifecycleService ConversationLifecycleService
 @inject IStreamingService StreamingService
 @inject SignalRService SignalRService
+@inject ILandingMessageService LandingMessageService
 @inject ITrustedImageDomainService TrustedImageDomains
 @inject NavigationManager NavigationManager
 @implements IAsyncDisposable
@@ -22,6 +23,12 @@
    book.js reads them too, for the sparks that live in the painting. Until "ready" the page shows its glow and no book. *@
 <div class="study @ChatStateService.GetAgentClass(latestReply?.AgentName) @(latestReply is { IsTyping: true } ? "waiting" : "") @(IsAwaitingFirstBackendMessage ? "" : "ready")">
     <div class="aura"></div>
+
+    @* Under the glow only: the landing line gives way to this one while the first connection keeps failing. *@
+    @if (isMorganaUnreachable)
+    {
+        <p class="unreachable" role="alert">@LandingMessageService.GetUnreachableMessage()</p>
+    }
 
     <header class="state">
         @if (!ChatStateService.IsConnected)
@@ -181,6 +188,12 @@
     /// <summary>The handler subscribed to the reply deadline, kept so the page can unsubscribe it when it goes.</summary>
     private Action? onReplyDeadlineExpired;
 
+    /// <summary>The handler subscribed to the failed first connections, kept so the page can unsubscribe it when it goes.</summary>
+    private Action? onFirstConnectionFailed;
+
+    /// <summary>Whether the first connection to Morgana has failed and is still being attempted.</summary>
+    private bool isMorganaUnreachable;
+
     // =========================================================================
     // LIFECYCLE
     // =========================================================================
@@ -208,8 +221,19 @@
             };
             StreamingService.OnStateChanged += onStreamingStateChanged;
 
+            // Every failed attempt tells the glow that Morgana is missing, so it stops promising her.
+            onFirstConnectionFailed = () => InvokeAsync(() =>
+            {
+                isMorganaUnreachable = true;
+                StateHasChanged();
+            });
+            SignalRService.OnFirstConnectionFailed += onFirstConnectionFailed;
+
             // Completes only once Morgana's hub answers, retrying while it is down.
             await SignalRService.StartAsync();
+
+            // Reached at last: the glow waits for her welcome like on any other load.
+            isMorganaUnreachable = false;
             ChatStateService.IsConnected = SignalRService.IsConnected;
 
             // Morgana's messages, the chunks of a streamed reply and the connection's ups and downs reach the page from here.
@@ -372,6 +396,10 @@
                 // Every reply passes here exactly once, pushed or recovered, while its rendering repeats at each
                 // typewriter tick: the images it carries from undeclared domains are counted here and nowhere else.
                 TrustedImageDomains.ReportImagesFromUntrustedDomains(message);
+
+                // A welcome saying that Morgana has no agent closes the visitor's page once it is written: there is nothing to ask.
+                if (string.Equals(message.ErrorReason, ChannelErrorReasons.NoAgentsAvailable, StringComparison.Ordinal))
+                    ChatStateService.IsMorganaWithoutAgents = true;
 
                 // The welcome comes whole, with no chunks before it, yet it is written under the visitor's eyes like any other answer.
                 if (string.Equals(message.MessageType, ChannelMessageTypes.Presentation, StringComparison.OrdinalIgnoreCase))
@@ -614,7 +642,8 @@
         && !StreamingService.IsRevealing
         && !ChatStateService.HasActiveQuickReplies()
         && !ChatStateService.HasTypingIndicator()
-        && !ChatStateService.IsConversationDeadFromDust();
+        && !ChatStateService.IsConversationDeadFromDust()
+        && !ChatStateService.IsMorganaWithoutAgents;
 
     /// <summary>
     /// Whether Morgana's first message, the welcome or the resumed history, has not landed yet.
@@ -659,6 +688,8 @@
             StreamingService.OnStateChanged -= onStreamingStateChanged;
         if (onReplyDeadlineExpired is not null)
             ConversationLifecycleService.OnReplyDeadlineExpired -= onReplyDeadlineExpired;
+        if (onFirstConnectionFailed is not null)
+            SignalRService.OnFirstConnectionFailed -= onFirstConnectionFailed;
 
         // The typewriter and the connection go with the page.
         await StreamingService.DisposeAsync();

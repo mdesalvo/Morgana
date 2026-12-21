@@ -307,6 +307,8 @@ public class ConversationSupervisorActor : MorganaActor
                 ConversationId = conversationId,
                 Text = ctx.Message,
                 MessageType = ChannelMessageTypes.Presentation,
+                // With no intent to offer the presenter wrote the no-agents message: the channel takes no turn after it.
+                ErrorReason = ctx.Intents.Count == 0 ? ChannelErrorReasons.NoAgentsAvailable : null,
                 QuickReplies = quickReplies,
                 AgentName = Constants.Morgana,
                 AgentCompleted = false,

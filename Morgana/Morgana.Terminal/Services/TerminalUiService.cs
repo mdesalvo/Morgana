@@ -103,6 +103,9 @@ public sealed class TerminalUiService : ITerminalUi
     /// </summary>
     private volatile bool conversationDead;
 
+    /// <summary>Latched with <see cref="conversationDead"/> when Morgana's welcome says she has no agent: it picks the words that explain the closed prompt.</summary>
+    private volatile bool morganaWithoutAgents;
+
     /// <summary>
     /// How many rows above the live bottom the viewport is anchored; non-zero only while the conversation is at rest.
     /// Mutated and read only under renderLock.
@@ -515,6 +518,13 @@ public sealed class TerminalUiService : ITerminalUi
         if (string.Equals(message.ErrorReason, ChannelErrorReasons.DustBudgetExhausted, StringComparison.Ordinal))
             MarkConversationSpent();
 
+        // A welcome saying that Morgana has no agent closes the prompt the same way, as nothing could be asked of her
+        if (string.Equals(message.ErrorReason, ChannelErrorReasons.NoAgentsAvailable, StringComparison.Ordinal))
+        {
+            morganaWithoutAgents = true;
+            MarkConversationSpent();
+        }
+
         // Where the profile declares quick replies the offered options become the prompt of this turn, as Cauldron
         // locks its textarea while they are pending. A spent conversation has nothing left to branch into
         if (profile.Capabilities.SupportsQuickReplies && !conversationDead && message.QuickReplies is { Count: > 0 } quickReplies)
@@ -741,7 +751,7 @@ public sealed class TerminalUiService : ITerminalUi
         if (conversationDead || quickReplyPrompt.IsOffering)
         {
             ShowSystemNotice(ctx, conversationDead
-                ? "The conversation is spent: type /new to start a fresh one"
+                ? morganaWithoutAgents ? "Morgana has no agent to answer: press Esc to quit" : "The conversation is spent: type /new to start a fresh one"
                 : "Choose one of the quick replies or type / for commands", TerminalTheme.WarningColor);
             return;
         }
@@ -955,7 +965,9 @@ public sealed class TerminalUiService : ITerminalUi
         {
             // On a spent conversation the likely mistake is reaching for a command that needs Morgana
             ShowPromptNotice(ctx, conversationDead
-                ? $"{line.Trim()} is not available on a spent conversation: type /new to start a fresh one"
+                ? morganaWithoutAgents
+                    ? $"{line.Trim()} is not available: Morgana has no agent to answer"
+                    : $"{line.Trim()} is not available on a spent conversation: type /new to start a fresh one"
                 : $"{line.Trim()} is not a command: pick one with ↑↓ or type the start of its name", TerminalTheme.WarningColor);
             return;
         }
@@ -1522,8 +1534,10 @@ public sealed class TerminalUiService : ITerminalUi
         // The new conversation learns its wait from its own first message
         replyTimeout = null;
 
-        // A fresh budget: the spent latch and any pending choice of the old conversation are gone
+        // A fresh budget: the spent latch and any pending choice of the old conversation are gone. A Morgana with no
+        // agent says so again in the new conversation's welcome, which latches it once more
         conversationDead = false;
+        morganaWithoutAgents = false;
         quickReplyPrompt.Dismiss();
 
         // The view and the prompt start clean, the /new line and any command outcome included
@@ -1884,7 +1898,9 @@ public sealed class TerminalUiService : ITerminalUi
         // A spent conversation supersedes everything but a command line being typed, which is how the user gets
         // out of it. Morgana's banner already told the user the dust ran out; here they learn the way on
         if (conversationDead && !IsCommandLineOpen())
-            return [.. outcomeRows, .. ChunkStyledRows("✦ Conversation spent — type /new to start a fresh one or press Esc to quit", termWidth, $"{TerminalTheme.ErrorColor} italic")];
+            return [.. outcomeRows, .. ChunkStyledRows(morganaWithoutAgents
+                ? "✦ Morgana has no agent to answer — press Esc to quit"
+                : "✦ Conversation spent — type /new to start a fresh one or press Esc to quit", termWidth, $"{TerminalTheme.ErrorColor} italic")];
 
         // Quick replies own the prompt for this turn, framed like the free-text prompt since picking one is still the user's turn to act
         if (quickReplyPrompt.IsOffering && !IsCommandLineOpen())

@@ -52,6 +52,9 @@ public class SignalRService : IAsyncDisposable
     /// <summary>Raised whenever the connection goes up or down: true means connected.</summary>
     public event Action<bool>? OnConnectionStateChanged;
 
+    /// <summary>Raised at every failed attempt at the first connection, while Morgana cannot be reached and the attempts go on.</summary>
+    public event Action? OnFirstConnectionFailed;
+
     /// <summary>Whether the page can send: the hub connection is up.</summary>
     public bool IsConnected => hubConnection?.State == HubConnectionState.Connected;
 
@@ -260,6 +263,9 @@ public class SignalRService : IAsyncDisposable
                 // The reason only, not the stack: while Morgana stays down this repeats every half minute.
                 logger.LogWarning("⚠️ Morgana unreachable (attempt {Attempt}): {Reason}. Retrying in {RetryDelay}",
                     previousAttempts + 1, ex.Message, retryDelay.Value);
+
+                // The page is still under its glow, whose landing line would go on promising a Morgana that is not there.
+                OnFirstConnectionFailed?.Invoke();
 
                 // Cancelled by StopAsync so a stopped service does not keep retrying.
                 await Task.Delay(retryDelay.Value, cancellationToken);

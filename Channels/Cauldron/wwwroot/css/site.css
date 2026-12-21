@@ -192,14 +192,17 @@ body.painted:has(.study.ready) .magical-loader {
     text-shadow: 0 1px 4px #000, 0 0 10px #000;
 }
 
-/* Every page load is offline for an instant: the word waits for the connection to be truly missing */
+/* Every page load is offline for an instant: the word waits for the connection to be truly missing.
+   Red as the line that tells the same under the glow: a lost Morgana is a failure, never a state to read past */
 .offline {
+    color: #f87171;
+    text-shadow: 0 0 12px rgba(239, 68, 68, .55), 0 1px 4px #000;
     animation: fade-in .4s 1.5s both;
 }
 
-/* Under the glow the connection is still being made and is often slower, so only one missing for long is told */
+/* Under the glow a missing Morgana is told in place of the landing line, so the word would only repeat it */
 body:not(.painted:has(.study.ready)) .offline {
-    animation-delay: 6s;
+    display: none;
 }
 
 @keyframes fade-in {

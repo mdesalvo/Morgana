@@ -17,4 +17,7 @@ public static class ChannelErrorReasons
 
     /// <summary>The conversation's dust budget is spent: it will take no further turn or command.</summary>
     public const string DustBudgetExhausted = "dust_budget_exhausted";
+
+    /// <summary>Morgana has no agent to offer: her welcome says so and the channel takes no turn after it.</summary>
+    public const string NoAgentsAvailable = "no_agents_available";
 }

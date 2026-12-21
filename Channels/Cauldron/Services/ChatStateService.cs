@@ -38,6 +38,9 @@ public class ChatStateService : IChatStateService
     public bool HasCheckedStorage { get; set; }
 
     /// <inheritdoc />
+    public bool IsMorganaWithoutAgents { get; set; }
+
+    /// <inheritdoc />
     public double? DustLevel { get; set; }
 
     /// <inheritdoc />
@@ -280,6 +283,7 @@ public class ChatStateService : IChatStateService
         IsInitialized = false;
         HasCheckedStorage = false;
         DustLevel = null;
+        IsMorganaWithoutAgents = false;
         ReplyTimeout = null;
         LatestDeliveredTimestamp = DateTime.MinValue;
     }
