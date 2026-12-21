@@ -138,16 +138,25 @@ public sealed class CancelledTurnTests
         model.HoldNext(ModelCallKind.InventoryAgent, round: 1);
         ChannelMessage apology = await fixture.Channel.SendAsync(conversationId, CatalogueRequest, DeliveryWait);
 
-        // The instant the turn closed, which the held stream's late line must not precede.
-        DateTimeOffset apologyAt = DateTimeOffset.UtcNow;
-
-        // The supervisor tells the user that the turn ran out and the held call is dropped.
-        // A stream that stays silent forever after its headers cannot be interrupted through OllamaSharp 5.5.2 and is out of this test.
+        // The supervisor tells the user that the turn ran out and the held call is dropped once the silence outlasts the budget.
         Assert.Equal(TimeoutApology, apology.Text);
-        await AssertResumedStreamWasDroppedAsync(model, windowStart, ModelCallKind.InventoryAgent, 1, apologyAt);
+        await AssertHeldCallWasCancelledAsync(model, windowStart, ModelCallKind.InventoryAgent, 1, TurnSeconds);
+
+        // The drop reaches the stream while it is silent: a reader that noticed the stop only at the next line would let the stream resume first.
+        ModelCallRecord heldCall = CallsSince(model, windowStart).Single(call => call.Kind == ModelCallKind.InventoryAgent && call.Round == 1);
+        Assert.True(heldCall.ResumedAt is null, $"The held stream resumed at {heldCall.ResumedAt:O} before Morgana dropped it at {heldCall.AbortedAt:O}.");
 
         // A stopped turn leaves its agent's row inactive, so that the next message is classified afresh.
-        Assert.Equal(0L, await api.QueryRecordAsync(conversationId, "select is_active from morgana where agent_name = 'inventory'"));
+        // The agent saves the row once its cancelled call has unwound, a moment after the drop that the fake model saw.
+        DateTimeOffset saveDeadline = DateTimeOffset.UtcNow + DropWait;
+        object? inventoryActiveFlag = await api.QueryRecordAsync(conversationId, "select is_active from morgana where agent_name = 'inventory'");
+        while (!Equals(inventoryActiveFlag, 0L) && DateTimeOffset.UtcNow < saveDeadline)
+        {
+            // The save of the stopped turn has not landed yet.
+            await Task.Delay(100, TestContext.Current.CancellationToken);
+            inventoryActiveFlag = await api.QueryRecordAsync(conversationId, "select is_active from morgana where agent_name = 'inventory'");
+        }
+        Assert.Equal(0L, inventoryActiveFlag);
 
         // The next turn shows what the stopped one left in the agent's session.
         ChannelMessage followUp = await fixture.Channel.SendAsync(conversationId, "Anything else?", DeliveryWait);
@@ -161,7 +170,7 @@ public sealed class CancelledTurnTests
         // The words of the stopped round were never said to the user, so they are not in the session.
         Assert.DoesNotContain(StoppedStreamText, MessageTexts(followUpRequest.RequestJson), StringComparison.Ordinal);
 
-        // The line that the stream sent after the stop was never read into the session either.
+        // The line that the stream keeps for after its pause never reached the session either.
         Assert.DoesNotContain(ResumedStreamText, MessageTexts(followUpRequest.RequestJson), StringComparison.Ordinal);
 
         await AssertNoLateAnswerAsync(conversationId);
@@ -303,35 +312,6 @@ public sealed class CancelledTurnTests
 
         // The wait is renewed by every frame, so it counts from the last byte or from the start when none was sent.
         AssertWithin(heldCall.AbortedAt!.Value - (heldCall.LastByteAt ?? heldCall.StartedAt), waitSeconds, $"{kind} call of round {round}");
-    }
-
-    /// <summary>Asserts that a held stream resumed after the turn closed and was dropped at the first line that followed.</summary>
-    private async Task AssertResumedStreamWasDroppedAsync(CancellableModelHost model, DateTimeOffset windowStart, ModelCallKind kind, int round, DateTimeOffset apologyAt)
-    {
-        // The wait for the drop covers the pause of the stream and the line after it, which come after the turn budget.
-        DateTimeOffset deadline = DateTimeOffset.UtcNow + DropWait + fixture.CancellableModel!.HeldStreamResumesAfter;
-        ModelCallRecord heldCall = await WaitForHeldCallAsync(model, windowStart, kind, round);
-        while (heldCall.AbortedAt is null && DateTimeOffset.UtcNow < deadline)
-        {
-            // The pause is still running or the drop has not been seen yet.
-            await Task.Delay(100, TestContext.Current.CancellationToken);
-            heldCall = await WaitForHeldCallAsync(model, windowStart, kind, round);
-        }
-
-        // A stream that never resumed proves nothing about the reader.
-        Assert.True(heldCall.ResumedAt is not null, $"The held {kind} call of round {round} never resumed (started {heldCall.StartedAt:O}, now {DateTimeOffset.UtcNow:O}).");
-
-        // The turn closed on the budget and not on the late line.
-        Assert.True(apologyAt <= heldCall.ResumedAt!.Value, $"The turn closed at {apologyAt:O}, after the stream resumed at {heldCall.ResumedAt:O}.");
-
-        // A call that nobody dropped is a reader that kept waiting on the network.
-        Assert.True(heldCall.AbortedAt is not null, $"The held {kind} call of round {round} was never dropped by Morgana (started {heldCall.StartedAt:O}, resumed {heldCall.ResumedAt:O}, last byte {heldCall.LastByteAt:O}, now {DateTimeOffset.UtcNow:O}).");
-
-        // The reader stops at the first line after the stop and the HTTP client drains for up to two seconds before closing.
-        TimeSpan sinceResume = heldCall.AbortedAt!.Value - heldCall.ResumedAt!.Value;
-        Assert.True(
-            sinceResume >= TimeSpan.Zero && sinceResume <= TimeSpan.FromSeconds(3),
-            $"The {kind} call of round {round} resumed at {heldCall.ResumedAt:O} and was dropped at {heldCall.AbortedAt:O}, {sinceResume.TotalSeconds:F2} s later and outside [0, 3] s.");
     }
 
     /// <summary>Asserts that an interval lies within [wait - 1 s, wait + 3 s].</summary>

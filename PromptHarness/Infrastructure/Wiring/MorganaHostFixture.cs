@@ -236,7 +236,7 @@ public sealed class MorganaHostFixture : IAsyncLifetime
         // The fake model must answer before the host boots, because the tiers are pointed at its address and the startup inspection of the gardening server's offer is a model call.
         if (Options.CancellableModel)
         {
-            // A held streamed call sends its next line two seconds after the turn budget, so the supervisor has already stopped the turn when it does.
+            // A held streamed call sends its next line two seconds after the turn budget, so a drop that reaches a silent stream lands before that line exists.
             CancellableModel = await CancellableModelHost.StartAsync(TimeSpan.FromSeconds(CancellableTurnSeconds + 2));
         }
 
