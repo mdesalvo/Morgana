@@ -34,7 +34,7 @@ public interface IConversationPersistenceService
     /// <param name="jsonSerializerOptions">The serializer options; null for the library's defaults.</param>
     Task<AgentSession?> LoadAgentConversationAsync(
         string agentIdentifier,
-        Abstractions.MorganaAgent agent,
+        Abstractions.MorganaWitch agent,
         JsonSerializerOptions? jsonSerializerOptions = null);
 
     /// <summary>The agent currently carrying the conversation, such as <c>billing</c>; null when none is.</summary>

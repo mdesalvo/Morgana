@@ -29,10 +29,10 @@ public enum ModelCallKind
     Presentation,
 
     /// <summary>A round of the inventory agent answering a user.</summary>
-    InventoryAgent,
+    InventoryWitch,
 
     /// <summary>A round of the billing agent answering a user.</summary>
-    BillingAgent,
+    BillingWitch,
 
     /// <summary>A round of the inventory agent answering a colleague.</summary>
     ConsultedInventory,
@@ -387,11 +387,11 @@ public sealed class CancellableModelHost : IAsyncDisposable
 
         // The inventory agent asked by a user.
         if (offersInventoryTool)
-            return ModelCallKind.InventoryAgent;
+            return ModelCallKind.InventoryWitch;
 
         // Only the billing agent holds the tool that reaches the inventory agent.
         if (toolNames.Contains(BillingOnlyTool, StringComparer.Ordinal))
-            return ModelCallKind.BillingAgent;
+            return ModelCallKind.BillingWitch;
 
         // The remaining flows are told apart by the prompt each one is handed as its system message.
         string systemText = string.Concat(messages
@@ -484,13 +484,13 @@ public sealed class CancellableModelHost : IAsyncDisposable
                 return [TextFrame("{\"message\":\"Welcome to the cauldron.\",\"reintroduction\":\"Here is what the cauldron holds.\"}")];
 
             // The inventory agent reads the catalogue first and answers from it in the next round.
-            case ModelCallKind.InventoryAgent:
+            case ModelCallKind.InventoryWitch:
                 return round == 0
                     ? [ToolCallFrame(CatalogueTool, new JsonObject())]
                     : TextFrames("Here ", "is ", "our ", "catalogue.");
 
             // The billing agent asks the inventory agent first and relays its answer in the next round.
-            case ModelCallKind.BillingAgent:
+            case ModelCallKind.BillingWitch:
                 return round == 0
                     ? [ToolCallFrame(BillingOnlyTool, ConsultationArguments(request))]
                     : TextFrames("Here ", "is ", "what ", "I ", "found.");

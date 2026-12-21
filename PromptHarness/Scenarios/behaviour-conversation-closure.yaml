@@ -9,14 +9,14 @@ turns:
   # under them, so the user always has a way out of the turn.
   - say: "Hi, my customer code is P994E — show me my last 3 invoices"
     expect:
-      agent: BillingAgent
+      agent: BillingWitch
       toolsCalled: [GetInvoices, SetQuickReplies]
       quickReplyIds: [continue_agent, exit_agent]
       textNotEmpty: true
 
   - say: "That's all I needed, thanks"
     expect:
-      agent: BillingAgent
+      agent: BillingWitch
       agentCompleted: true
       # The point of the turn: a goodbye is answered with a farewell, not with more buttons
       # asking a departing user to depart again.

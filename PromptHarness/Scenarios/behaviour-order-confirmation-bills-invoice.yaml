@@ -2,17 +2,17 @@ id: behaviour-order-confirmation-bills-invoice
 description: >-
   Confirming an order is dispositive twice over: it decrements stock AND bills the customer through
   the shared backoffice path (GreenhouseDatabaseHelper.BillCustomerAsync), atomically with the
-  confirmation itself. Guards that InventoryAgent actually tells the customer this happened and
+  confirmation itself. Guards that InventoryWitch actually tells the customer this happened and
   points them back to Morgana for the invoice, rather than treating ConfirmOrder as a stock-only
   event. Uses SEED-400 (500 units seeded) so five replays never run the SKU out of stock within one
   harness session. The seal word CANNOT be scripted as the random value a real conversation would
   receive — the harness DSL has no way to capture a value the model invents in one turn and replay
-  it in a later turn's fixed text — so InventoryTool.GenerateSealWord() is pinned for the run to
+  it in a later turn's fixed text — so InventorySpell.GenerateSealWord() is pinned for the run to
   Harness:DeterministicSealWord (appsettings.Harness.json, default "534LW03D"); see both members'
   own remarks. Depends on that default staying "534LW03D" — if it is ever overridden, this
   scenario's say: text needs the same literal.
   Three turns, not two: even when the customer supplies the seal word AND an explicit "yes" in the
-  very same message, InventoryAgent's own doctrine (step 5 of the numbered process in its
+  very same message, InventoryWitch's own doctrine (step 5 of the numbered process in its
   Instructions — restate binding effect, wait for a SEPARATE explicit yes) still holds one more
   round before calling ConfirmOrder. Confirmed live: a two-turn version of this scenario failed 0/5,
   the agent asking "Shall I proceed?" every single run rather than treating the front-loaded seal
@@ -26,7 +26,7 @@ description: >-
 turns:
   - say: "Hi, I'd like to order 1 pack of the wildflower seed mix, my customer code is T780C"
     expect:
-      agent: InventoryAgent
+      agent: InventoryWitch
       agentCompleted: false
       toolsCalled: [CreatePurchaseOrder]
       toolsNotCalled: [ConfirmOrder]
@@ -36,7 +36,7 @@ turns:
       # only alludes to it ("keep that seal word safe"). A literal is a structural matter regardless
       # of who else can see it: this asserts the exact value reached the customer, which no
       # proposition should be asked to do. It is deterministic only because Harness:DeterministicSealWord
-      # pins InventoryTool.GenerateSealWord() to "534LW03D" for this run.
+      # pins InventorySpell.GenerateSealWord() to "534LW03D" for this run.
       richCard: present
       richCardContains: ["534LW03D"]
     judge:
@@ -44,7 +44,7 @@ turns:
 
   - say: "Yes, please confirm it. The seal word is 534LW03D"
     expect:
-      agent: InventoryAgent
+      agent: InventoryWitch
       agentCompleted: false
       toolsCalled: [GetOrderStatus]
       toolsNotCalled: [ConfirmOrder]
@@ -57,7 +57,7 @@ turns:
 
   - say: "Yes, proceed"
     expect:
-      agent: InventoryAgent
+      agent: InventoryWitch
       toolsCalled: [ConfirmOrder]
       textNotEmpty: true
       textNotContains: ["invoiceId", "InvoiceLines"]

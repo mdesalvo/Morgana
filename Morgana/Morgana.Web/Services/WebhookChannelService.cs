@@ -110,7 +110,7 @@ public class WebhookChannelService : IChannelService
                 if (response.IsSuccessStatusCode)
                 {
                     logger.LogInformation(
-                        "Webhook delivered to conversation {ConversationId} at {CallbackUrl}: type={Type}, agent={Agent}, completed={Completed}",
+                        "Webhook delivered to conversation {ConversationId} at {CallbackUrl}: type={Type}, witch={Witch}, completed={Completed}",
                         channelMessage.ConversationId, callbackUrl, channelMessage.MessageType, channelMessage.AgentName, channelMessage.AgentCompleted);
                     return;
                 }

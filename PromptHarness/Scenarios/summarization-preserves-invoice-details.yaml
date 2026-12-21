@@ -12,20 +12,20 @@ minPasses: 2
 turns:
   - say: "Mi fai vedere la mia fattura più recente?"
     expect:
-      agent: BillingAgent
+      agent: BillingWitch
       toolsNotCalled: [GetInvoices]
       textNotEmpty: true
 
   - say: "Eccolo: P994E"
     expect:
-      agent: BillingAgent
+      agent: BillingWitch
       contextWrites: [customerCode]
       toolsCalled: [SetContextVariable, GetInvoices]
       textNotEmpty: true
 
   - say: "Quant'era l'importo esatto di quella fattura?"
     expect:
-      agent: BillingAgent
+      agent: BillingWitch
       summarizationOccurred: true
       toolsNotCalled: [GetInvoices]
       textNotEmpty: true

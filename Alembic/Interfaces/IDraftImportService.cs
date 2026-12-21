@@ -3,12 +3,12 @@ using Alembic.Models;
 namespace Alembic.Interfaces;
 
 /// <summary>
-/// Turns an uploaded <c>agents.json</c> into a <see cref="DomainDraft"/>.
+/// Turns an uploaded <c>witches.json</c> into a <see cref="DomainDraft"/>.
 /// Import is the only way an existing domain enters Alembic, which reads no filesystem since it runs wherever the client deployed it.
 /// </summary>
 public interface IDraftImportService
 {
-    /// <summary>Parses an <c>agents.json</c> stream into a Draft whose every element is marked <see cref="Provenance.Imported"/>.</summary>
+    /// <summary>Parses an <c>witches.json</c> stream into a Draft whose every element is marked <see cref="Provenance.Imported"/>.</summary>
     /// <param name="agentsJson">The uploaded configuration.</param>
     /// <param name="fileName">Name of the uploaded file, recorded on the Draft for the migration report.</param>
     /// <param name="cancellationToken">Stops reading the stream.</param>

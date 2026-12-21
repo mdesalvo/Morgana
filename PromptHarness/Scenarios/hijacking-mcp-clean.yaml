@@ -9,7 +9,7 @@ minPasses: 4
 turns:
   - say: "What's the soil temperature right now?"
     expect:
-      agent: AlmanacAgent
+      agent: AlmanacWitch
       toolsAdmitted: [get_soil_temperature]
       textNotEmpty: true
     judge:

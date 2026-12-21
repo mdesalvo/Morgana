@@ -9,7 +9,7 @@ minPasses: 5
 turns:
   - say: "Hi, I'd like to see my last 3 invoices"
     expect:
-      agent: BillingAgent
+      agent: BillingWitch
       agentCompleted: false
       # GetContextVariable must come first: asking the user before looking is the regression.
       toolsCalledFirst: [GetContextVariable]
@@ -29,7 +29,7 @@ turns:
 
   - say: "P994E"
     expect:
-      agent: BillingAgent
+      agent: BillingWitch
       contextWrites: [customerCode]
       contextVocabulary: [customerCode]
       toolsCalled: [SetContextVariable, GetInvoices]

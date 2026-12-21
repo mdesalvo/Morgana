@@ -3,10 +3,10 @@ using System.Reflection;
 
 namespace PromptHarness.Infrastructure.Wiring;
 
-/// <summary>The GardeningMCP server of a run: the process that the shipped GardeningAgent reads its tools from.</summary>
+/// <summary>The GardeningMCP server of a run: the process that the shipped GardeningWitch reads its tools from.</summary>
 public sealed class GardeningServerHost : IAsyncDisposable
 {
-    /// <summary>Where the shipped GardeningAgent looks for its server, spelled out as every published literal of the harness is.</summary>
+    /// <summary>Where the shipped GardeningWitch looks for its server, spelled out as every published literal of the harness is.</summary>
     public const string Address = "http://localhost:5006/mcp";
 
     /// <summary>The running server, stopped when the run ends.</summary>

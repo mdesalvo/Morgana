@@ -83,7 +83,7 @@ public class ToolMockService : IToolMockService
         // well would be a second, drifting statement of something already exact. The packager only
         // asks for a mock of an agent with tools, so the emit always holds a tool class.
         EmittedFile signatures = codeEmitService.Emit(agent, intentName)
-            .First(emittedFile => emittedFile.Path.Contains("/Tools/", StringComparison.Ordinal) || emittedFile.Path.StartsWith("Tools/", StringComparison.Ordinal));
+            .First(emittedFile => emittedFile.Path.Contains("/Spells/", StringComparison.Ordinal) || emittedFile.Path.StartsWith("Spells/", StringComparison.Ordinal));
 
         // The request: the generated half to complete, what each argument carries and what the agent is for.
         StringBuilder request = new StringBuilder();
@@ -103,7 +103,7 @@ public class ToolMockService : IToolMockService
 
         // The class the two halves share, named by the fact the emit already carries rather than
         // guessed: what the generated half declares is what a second declaration would collide with.
-        string className = agent.Code.ToolClassName ?? intentName;
+        string className = agent.Code.SpellClassName ?? intentName;
 
         // A second writing tells the model why the first was refused, so it removes that behaviour instead of rewording it.
         if (refusal is not null)
@@ -127,10 +127,10 @@ public class ToolMockService : IToolMockService
         string authored = await StreamedCompletion.RunAsync(
             chatClient, system, request.ToString(),
             length => logger.LogInformation(
-                "The mock for {AgentId} was cut at the provider's limit after {Length} characters; resuming",
+                "The mock for {WitchId} was cut at the provider's limit after {Length} characters; resuming",
                 agent.ID, length),
             length => logger.LogWarning(
-                "The mock for {AgentId} went silent after {Length} characters; retrying once",
+                "The mock for {WitchId} went silent after {Length} characters; retrying once",
                 agent.ID, length),
             cancellationToken);
 
@@ -159,10 +159,10 @@ public class ToolMockService : IToolMockService
             authored = await StreamedCompletion.RunAsync(
                 chatClient, system, request.ToString(),
                 length => logger.LogInformation(
-                    "The mock for {AgentId} was cut at the provider's limit after {Length} characters; resuming",
+                    "The mock for {WitchId} was cut at the provider's limit after {Length} characters; resuming",
                     agent.ID, length),
                 length => logger.LogWarning(
-                    "The mock for {AgentId} went silent after {Length} characters; retrying once",
+                    "The mock for {WitchId} went silent after {Length} characters; retrying once",
                     agent.ID, length),
                 cancellationToken);
         }
@@ -217,14 +217,14 @@ public class ToolMockService : IToolMockService
     }
 
     /// <summary>
-    /// A line carrying the <c>[ProvidesToolForIntent]</c> attribute, which the <c>.g.cs</c> half already puts on this same partial class.
+    /// A line carrying the <c>[ProvidesSpellsForIntent]</c> attribute, which the <c>.g.cs</c> half already puts on this same partial class.
     /// The prompt tells the model a second one is a compile error (CS0579), yet a run has still written it: this is the deterministic backstop,
     /// as <see cref="StreamedCompletion.Unfenced"/> is for a fence the model was equally told not to add.
     /// </summary>
-    private static readonly Regex ProvidesToolForIntentLine =
-        new(@"^[ \t]*\[ProvidesToolForIntent\([^\n]*\)\][ \t]*\r?\n", RegexOptions.Multiline | RegexOptions.Compiled);
+    private static readonly Regex ProvidesSpellsForIntentLine =
+        new(@"^[ \t]*\[ProvidesSpellsForIntent\([^\n]*\)\][ \t]*\r?\n", RegexOptions.Multiline | RegexOptions.Compiled);
 
-    /// <summary>Removes every <c>[ProvidesToolForIntent]</c> line the model wrote, since the generated half already carries the attribute.</summary>
+    /// <summary>Removes every <c>[ProvidesSpellsForIntent]</c> line the model wrote, since the generated half already carries the attribute.</summary>
     private static string StripDuplicateToolAttribute(string source) =>
-        ProvidesToolForIntentLine.Replace(source, string.Empty);
+        ProvidesSpellsForIntentLine.Replace(source, string.Empty);
 }

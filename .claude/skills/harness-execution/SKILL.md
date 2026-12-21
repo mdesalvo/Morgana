@@ -76,7 +76,7 @@ Activated when the user says things like:
    traffic between its own agents under a key it coins at startup, so there is nothing for the fixture
    to mint or override. What this group does depend on instead is a **topology** — the scenarios name
    agents that must still declare `[ConsultsAgent]` of one another — so a failure here has a second
-   thing it can mean and `Examples/Agents/*.cs` is the first place to look before the prose.
+   thing it can mean and `Examples/Witches/*.cs` is the first place to look before the prose.
 
 3. **Ask the global run/pass threshold** with `AskUserQuestion` (single-select with the following
    presets, "Other" covers any custom pair):
@@ -202,7 +202,7 @@ Activated when the user says things like:
   not touching the agent's persona).
 - A scenario failing at a loosened threshold (e.g. 3/2) that would have passed at 5/4 is not the same
   finding as a scenario failing at its own hardcoded blocking threshold (5/5) — say which one occurred.
-- Never edit `morgana.json`, `agents.json`, or any scenario YAML as part of *running* this skill.
+- Never edit `morgana.json`, `witches.json` or any scenario YAML as part of *running* this skill.
   Diagnosing and fixing a discovered defect is separate follow-up work the user drives turn by turn,
   the same way the AzureOpenAI diagnostic session that produced this skill did.
 - Committing any resulting change is the user's call, never automatic.

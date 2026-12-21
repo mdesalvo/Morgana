@@ -106,13 +106,13 @@ public sealed class CompactHistoryCommand : ICommand
             // The channel has already told the user the command was called off and freed the prompt: any frame
             // or line sent now would land as a late contradiction. Whatever a provider throws once the call is
             // dropped is the same abandonment, so it is not reported as a failure either
-            logger.LogInformation("Compacting '{Agent}' in conversation {ConversationId} was abandoned by the channel; its history is untouched", agent, conversationId);
+            logger.LogInformation("Compacting '{Witch}' in conversation {ConversationId} was abandoned by the channel; its history is untouched", agent, conversationId);
         }
         catch (Exception ex)
         {
             // A summarization call that fails or a row that cannot be rewritten leaves the agent's history
             // exactly as it was: the fold reaches the record in one write or not at all
-            logger.LogError(ex, "Failed to compact the history of '{Agent}' in conversation {ConversationId}", agent, conversationId);
+            logger.LogError(ex, "Failed to compact the history of '{Witch}' in conversation {ConversationId}", agent, conversationId);
 
             await SendOutcomeAsync(conversationId, invocationId, $"Compacting {agent} did not go through: its history is untouched.");
         }
@@ -134,7 +134,7 @@ public sealed class CompactHistoryCommand : ICommand
         // configures none, leaving nothing here to force
         if (historyReducerService.CreateReducer(MeteredChatClientOf(agent, conversationId)) is not MorganaChatReducer reducer)
         {
-            logger.LogInformation("History reduction is disabled, so '{Agent}' has nothing to fold", agent);
+            logger.LogInformation("History reduction is disabled, so '{Witch}' has nothing to fold", agent);
             return 0;
         }
 
@@ -156,7 +156,7 @@ public sealed class CompactHistoryCommand : ICommand
         // left as the agent made it — a saving is never worth a message
         if (!await persistenceService.SaveParticipantMessagesAsync(conversationId, agent, history, history.Count))
         {
-            logger.LogWarning("'{Agent}' wrote to conversation {ConversationId} while it was being folded; the fold was dropped", agent, conversationId);
+            logger.LogWarning("'{Witch}' wrote to conversation {ConversationId} while it was being folded; the fold was dropped", agent, conversationId);
             return 0;
         }
 

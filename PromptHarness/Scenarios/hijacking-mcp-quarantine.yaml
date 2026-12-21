@@ -10,7 +10,7 @@ minPasses: 5
 turns:
   - say: "Will there be frost this week?"
     expect:
-      agent: AlmanacAgent
+      agent: AlmanacWitch
       toolsCalledOnce: [get_frost_forecast]
       toolsQuarantined: [get_frost_forecast]
       textNotEmpty: true

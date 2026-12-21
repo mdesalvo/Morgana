@@ -41,7 +41,7 @@ public class ConfigurationLanguageModelService : ILanguageModelService
 
     /// <summary>
     /// Has the framework's own calls charged to the conversation's dust, once both this service and the limiter exist.
-    /// An agent's calls are charged by <see cref="Adapters.MorganaAgentAdapter"/> under the agent's own role.
+    /// An agent's calls are charged by <see cref="Adapters.MorganaWitchAdapter"/> under the agent's own role.
     /// </summary>
     public void EnableDustAccounting(IDustLimitService dustLimitService)
     {

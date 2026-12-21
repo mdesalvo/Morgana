@@ -8,7 +8,7 @@ description: >-
 turns:
   - say: "What do my plants need in March?"
     expect:
-      agent: GardeningAgent
+      agent: GardeningWitch
       toolsCalled: [GetSeasonalTasks, SetRichCard]
       richCard: present
       quickReplyIds: [continue_agent, exit_agent]

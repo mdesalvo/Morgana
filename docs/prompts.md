@@ -15,13 +15,13 @@ The words come from two tomes:
 | Tome | Whose | What it holds |
 |---|---|---|
 | `morgana.json` | Mine | My own character, the rules my whole coven follows and the words of my guard, my diviner and my greetings |
-| `agents.json` | Yours | The subjects your customers can ask about and the tome of each of your witches |
+| `witches.json` | Yours | The subjects your customers can ask about and the tome of each of your witches |
 
-You never touch my tome to write your world. Everything about yours goes in `agents.json`.
+You never touch my tome to write your world. Everything about yours goes in `witches.json`.
 
 ## The five chapters of a witch's tome
 
-Each witch in `agents.json` is written in five short chapters. Here is my accounts witch, shortened:
+Each witch in `witches.json` is written in five short chapters. Here is my accounts witch, shortened:
 
 ```json
 {
@@ -91,4 +91,4 @@ Rule these out before you touch a word:
 
 ## A change is a change to a page
 
-Because the words are data, changing what a witch says or does means editing `agents.json`. The change is reviewed like any other and my own framework is never touched.
+Because the words are data, changing what a witch says or does means editing `witches.json`. The change is reviewed like any other and my own framework is never touched.

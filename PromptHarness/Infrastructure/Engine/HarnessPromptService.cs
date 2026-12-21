@@ -150,7 +150,7 @@ public sealed class HarnessPromptService
         using Stream stream = assembly.GetManifestResourceStream(resourceName)
             ?? throw new FileNotFoundException("Resource harness.json is not embedded in PromptHarness.");
 
-        // The file holds the same prompt shape as an agents.json or a morgana.json.
+        // The file holds the same prompt shape as an witches.json or a morgana.json.
         Records.PromptCollection? collection = JsonSerializer.Deserialize<Records.PromptCollection>(
             stream, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
 

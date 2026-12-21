@@ -4,7 +4,7 @@ namespace Alembic.Interfaces;
 
 /// <summary>
 /// Works out what a business does by reading a domain somebody else finished.
-/// A bare <c>agents.json</c> carries none of the interview's memory of the trade, so a step reopened over one would know what was decided and nothing of the shop it was decided for.
+/// A bare <c>witches.json</c> carries none of the interview's memory of the trade, so a step reopened over one would know what was decided and nothing of the shop it was decided for.
 /// What it writes is marked as read rather than said wherever it is used, since a reading presented as the client's own words would make the interview worse than the empty state.
 /// </summary>
 public interface IDomainReadingService

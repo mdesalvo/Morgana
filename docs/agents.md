@@ -35,7 +35,7 @@ The seal really is tiny. This is the whole of my accounts witch:
 [HandlesIntent("billing")]                // the subject she answers for
 [RequiresLLMTier(LLMTier.Efficiency)]     // the AI model she needs
 [ConsultsAgent("inventory")]              // a sister she may ask
-public class BillingAgent : MorganaAgent { /* a constructor and nothing else */ }
+public class BillingWitch : MorganaWitch { /* a constructor and nothing else */ }
 ```
 
 When I wake up I find every witch by her seal. Nobody has to register her by hand. If a subject has no witch, or a witch has no subject, I refuse to open my book and I say which one, so the mistake never reaches a customer.
@@ -55,8 +55,8 @@ Each witch states her level and gets exactly that model. I never slip her a chea
 A witch who only talks is of little use. Spells let her read and change things in your systems. A spell is a method with a description that tells the AI what it does and when to cast it:
 
 ```csharp
-[ProvidesToolForIntent("billing")]
-public class BillingTool : MorganaTool
+[ProvidesSpellsForIntent("billing")]
+public class BillingSpell : MorganaSpell
 {
     [Description("Retrieves the customer's recent nursery invoices...")]
     public async Task<string> GetInvoices(
@@ -85,7 +85,7 @@ Plenty of spells already exist out there, kept by others. The **Model Context Pr
 [HandlesIntent("gardening")]
 [RequiresLLMTier(LLMTier.Economy)]
 [UsesMCPServer("http://localhost:5006/mcp")]
-public class GardeningAgent : MorganaAgent { /* constructor only */ }
+public class GardeningWitch : MorganaWitch { /* constructor only */ }
 ```
 
 My garden witch has no spells of her own. Hers come from a little almanac server I carry with my shop. To the AI they look like any other spell.

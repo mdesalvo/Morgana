@@ -120,14 +120,14 @@ which a template writes badly).
 
 The seam for a tool class is `partial` **methods** and the generated half is the tool's **whole
 declaration**: `[Description]` on each method and parameter, `[ToolParameter]` where the user or the
-context supplies the value. Morgana reads a tool from its method alone, so `agents.json` carries the
+context supplies the value. Morgana reads a tool from its method alone, so `witches.json` carries the
 prose and nothing of the toolkit. A tool declared but forgotten in the client's half **does not
 compile**. Every emitted parameter is a `string`, which is a statement about the configuration rather
 than a shortcut: `Records.ToolParameter` carries no type, so the type lives in the C# and only there.
 
 Because Alembic never sees the client's tree, the convention travels **inside the archive** and needs
 no enforcing: a drifted signature is already a compile failure. Alembic's job is to surface it
-earlier, through an unconditional **migration report** against the uploaded `agents.json`.
+earlier, through an unconditional **migration report** against the uploaded `witches.json`.
 
 ### The emit
 
@@ -196,10 +196,10 @@ sentence recycled and two agents publishing the same territory are one agent as 
 
 ### Alembic is an agent and its tools are declared the way an agent's are
 
-Assembled with the framework's own machinery, not an imitation: `MorganaToolAdapter` projects a tool
+Assembled with the framework's own machinery, not an imitation: `MorganaSpellAdapter` projects a tool
 class's `[Description]` attributes exactly as it projects a plugin's and `IChatClient.AsAIAgent` makes
 the agent. `alembic.json` carries the prose and no tool. Not
-`MorganaAgent` via `MorganaAgentAdapter`, which belongs to the routed world of `agents.json`,
+`MorganaWitch` via `MorganaWitchAdapter`, which belongs to the routed world of `witches.json`,
 `[HandlesIntent]`, base tools and per-conversation persistence Alembic has none of. **The reuse stops
 exactly where the resemblance does.**
 
@@ -408,7 +408,7 @@ deliberately empty and only a nullable field distinguishes them. **Every nullabl
 `AgentDraft.UnmodelledProperties` and written back untouched — the round-trip invariant must not depend on
 Alembic having a use for every key it meets.
 
-**An uploaded `agents.json` is prose and nothing else.** The tool contracts live in the client's C#, which
+**An uploaded `witches.json` is prose and nothing else.** The tool contracts live in the client's C#, which
 Alembic never sees, so an imported agent starts with an empty toolkit and the interview authors it. A domain
 born in Alembic loses nothing: its `alembic.zip` carries `alembic-draft.json`, which the upload prefers.
 
@@ -426,7 +426,7 @@ Equivalent, not byte-identical and the difference is what the format means: `Add
 explicitly; emoji come back as escaped surrogate pairs. Exporting a re-imported Draft is byte-for-byte
 stable — a fixed point, so a file that has been through Alembic once stops moving.
 
-`AgentCodeFacts` holds what `agents.json` cannot: namespace, class names, tier, MCP servers and the
+`AgentCodeFacts` holds what `witches.json` cannot: namespace, class names, tier, MCP servers and the
 colleagues an agent may consult — each a `Records.PeerReference`, the framework's own type (a second
 vocabulary for one thing is what makes two projects drift). On import all of it is unknown, so Alembic
 proposes class names from the naming convention and flags the record `Inferred`; namespace and tier are left
@@ -437,7 +437,7 @@ about.
 
 The channels reference `Morgana.Contracts` because they exchange wire DTOs. Alembic exchanges none. What it
 needs is the **domain model of a Morgana configuration** — `Records.Prompt`, `Records.ToolDefinition`,
-`Records.ToolParameter`, `Records.Intent` — plus `IPromptComposerService`. Parsing an uploaded `agents.json`
+`Records.ToolParameter`, `Records.Intent` — plus `IPromptComposerService`. Parsing an uploaded `witches.json`
 is therefore free: there is no parallel representation to maintain.
 
 ## Traps worth knowing before you meet them

@@ -35,9 +35,9 @@ public class PluginLoaderService
     public void LoadAgents()
     {
         // The registries find the agents in the loaded assemblies; this pass only has to load them and say what it found.
-        IReadOnlyList<Type> agentTypes = LoadPluginTypes(typeof(MorganaAgent), "agent");
+        IReadOnlyList<Type> agentTypes = LoadPluginTypes(typeof(MorganaWitch), "witch");
 
-        logger.LogInformation("Plugin loading completed: {TotalAgents} total agents discovered", agentTypes.Count);
+        logger.LogInformation("Plugin loading completed: {TotalWitches} total witches discovered", agentTypes.Count);
     }
 
     /// <summary>Loads the providers carried by the plugin directories and returns their types for the host to register.</summary>

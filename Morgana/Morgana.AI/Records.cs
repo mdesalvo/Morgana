@@ -792,7 +792,7 @@ public static class Records
     public record PeerReference(string Intent, string? Instance = null);
 
     /// <summary>
-    /// What MorganaAgentAdapter builds for one agent: the agent that runs its turns and the two providers those turns read and write.
+    /// What MorganaWitchAdapter builds for one agent: the agent that runs its turns and the two providers those turns read and write.
     /// </summary>
     /// <param name="Agent">Agent that runs the turns.</param>
     /// <param name="ContextProvider">Provider holding the session variables and the shared-context write callback.</param>
@@ -913,7 +913,7 @@ public static class Records
     // INTENT CONFIGURATION RECORDS
     // ==========================================================================
 
-    /// <summary>One intent as a plugin's agents.json declares it: what the classifier reads and the button that offers it.</summary>
+    /// <summary>One intent as a plugin's witches.json declares it: what the classifier reads and the button that offers it.</summary>
     /// <param name="Name">The intent, lowercase, such as <c>billing</c>.</param>
     /// <param name="Description">What the classifier model reads about the intent.</param>
     /// <param name="Label">The text of the button that offers the intent, such as <c>📄 Billing</c>.</param>
@@ -942,12 +942,12 @@ public static class Records
     // PROMPT CONFIGURATION RECORDS
     // ==========================================================================
 
-    /// <summary>The root of morgana.json and of a plugin's agents.json.</summary>
+    /// <summary>The root of morgana.json and of a plugin's witches.json.</summary>
     /// <param name="Prompts">The prompts the file declares.</param>
     public record PromptCollection(
         Prompt[] Prompts);
 
-    /// <summary>One prompt as morgana.json or a plugin's agents.json declares it: its authored sections and the properties beside them.</summary>
+    /// <summary>One prompt as morgana.json or a plugin's witches.json declares it: its authored sections and the properties beside them.</summary>
     /// <param name="ID">One of <see cref="Constants.Prompts.All"/> for a framework prompt, the intent for a domain one.</param>
     /// <param name="Target">What the agent is for.</param>
     /// <param name="Instructions">How the agent goes about its work.</param>
@@ -996,7 +996,7 @@ public static class Records
             if (string.IsNullOrWhiteSpace(text))
                 return string.Empty;
 
-            // A plugin's agents.json may still open a section with its own label: it is kept once, never doubled.
+            // A plugin's witches.json may still open a section with its own label: it is kept once, never doubled.
             string trimmed = text.Trim();
             return trimmed.StartsWith(label, StringComparison.Ordinal) ? trimmed : $"{label} {trimmed}";
         }

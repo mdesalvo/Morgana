@@ -1,7 +1,7 @@
 namespace Morgana.AI.Interfaces;
 
 /// <summary>
-/// Resolves a prompt by id from the framework prompts of morgana.json or the domain prompts of agents.json.
+/// Resolves a prompt by id from the framework prompts of morgana.json or the domain prompts of witches.json.
 /// Actors and agents ask by id and never learn where a prompt is stored, so files, a database or an API can replace the embedded resources.
 /// </summary>
 public interface IPromptResolverService

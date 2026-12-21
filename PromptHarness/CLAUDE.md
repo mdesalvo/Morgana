@@ -32,7 +32,7 @@ project: every build setting lives in the `.csproj`, so it carries unchanged acr
 
 **Port 5006 belongs to the gardening server.** On every run that serves the shipped domain the fixture
 starts `Examples/GardeningMCP` as a child process, before the host boots, at the fixed address that
-`GardeningAgent` names. A server started by hand on that port stops the fixture: stop it first.
+`GardeningWitch` names. A server started by hand on that port stops the fixture: stop it first.
 
 ## Commands
 

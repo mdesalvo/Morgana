@@ -149,7 +149,7 @@ public sealed class IntentDraft
     public Provenance Origin { get; set; } = Provenance.Authored;
 }
 
-/// <summary>One domain agent under construction: its prose, its toolkit and the facts about its C# that <c>agents.json</c> does not carry.</summary>
+/// <summary>One domain agent under construction: its prose, its toolkit and the facts about its C# that <c>witches.json</c> does not carry.</summary>
 public sealed class AgentDraft
 {
     /// <summary>Agent ID, matching an intent name; <c>null</c> until the entry is opened against a named intent from the map.</summary>
@@ -193,7 +193,7 @@ public sealed class AgentDraft
     /// </summary>
     public List<Dictionary<string, object>> UnmodelledProperties { get; set; } = [];
 
-    /// <summary>The facts about this agent's C# that <c>agents.json</c> does not carry.</summary>
+    /// <summary>The facts about this agent's C# that <c>witches.json</c> does not carry.</summary>
     public AgentCodeFacts Code { get; set; } = new();
 
     /// <summary>Where this agent came from.</summary>
@@ -246,31 +246,31 @@ public sealed class ToolParameterDraft
 }
 
 /// <summary>
-/// What an agent's C# declares and <c>agents.json</c> does not: class names, namespace, tier, MCP servers and colleagues.
+/// What an agent's C# declares and <c>witches.json</c> does not: class names, namespace, tier, MCP servers and colleagues.
 /// On import all of it is unknown, so Alembic proposes class names from the agent ID and flags them inferred, a proposal for the client to confirm.
 /// </summary>
 public sealed class AgentCodeFacts
 {
     /// <summary>
     /// Namespace of the generated classes, left <c>null</c> on import rather than guessed.
-    /// Nothing in agents.json implies it and a confident wrong value is worse than one the client will still be asked for.
+    /// Nothing in witches.json implies it and a confident wrong value is worse than one the client will still be asked for.
     /// </summary>
     public string? Namespace { get; set; }
 
-    /// <summary>Proposes a class name from an intent name by the framework's convention, <c>billing</c> and <c>Agent</c> giving <c>BillingAgent</c>; <c>null</c> without a name.</summary>
+    /// <summary>Proposes a class name from an intent name by the framework's convention, <c>billing</c> and <c>Witch</c> giving <c>BillingWitch</c>; <c>null</c> without a name.</summary>
     public static string? ProposeClassName(string? intentName, string suffix)
     {
         string bareName = intentName?.Trim() ?? string.Empty;
 
-        // The intent capitalised and suffixed, as the example plugin names its agent and tool classes.
+        // The intent capitalised and suffixed, as the example plugin names its witch and spell classes.
         return bareName.Length > 0 ? $"{char.ToUpperInvariant(bareName[0])}{bareName[1..]}{suffix}" : null;
     }
 
-    /// <summary>Name of the <c>MorganaAgent</c> subclass, such as <c>BillingAgent</c>.</summary>
-    public string? AgentClassName { get; set; }
+    /// <summary>Name of the <c>MorganaWitch</c> subclass, such as <c>BillingWitch</c>.</summary>
+    public string? WitchClassName { get; set; }
 
-    /// <summary>Name of the <c>MorganaTool</c> subclass, such as <c>BillingTool</c>; <c>null</c> for an MCP-only agent, which is legal.</summary>
-    public string? ToolClassName { get; set; }
+    /// <summary>Name of the <c>MorganaSpell</c> subclass, such as <c>BillingSpell</c>; <c>null</c> for an MCP-only agent, which is legal.</summary>
+    public string? SpellClassName { get; set; }
 
     /// <summary>The model tier the agent runs on, declared in C# through <c>[RequiresLLMTier]</c>.</summary>
     public Morgana.AI.Records.LLMTier? Tier { get; set; }
@@ -280,7 +280,7 @@ public sealed class AgentCodeFacts
 
     /// <summary>
     /// The colleagues this agent may put a question to, one per <c>[ConsultsAgent]</c>: an intent and the partner publishing it where that is not this domain.
-    /// agents.json carries none of it, so the Collaboration form settles it over the whole domain; the framework refuses a second hop,
+    /// witches.json carries none of it, so the Collaboration form settles it over the whole domain; the framework refuses a second hop,
     /// so an edge is worth declaring only where the colleague answers out of its own books.
     /// </summary>
     public List<Morgana.AI.Records.PeerReference> Consults { get; set; } = [];

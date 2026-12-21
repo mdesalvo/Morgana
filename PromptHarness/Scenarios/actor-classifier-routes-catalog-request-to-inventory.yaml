@@ -16,5 +16,5 @@ turns:
   # that has nothing to disambiguate it except the intent descriptions themselves.
   - say: "What plants do you have in your catalog?"
     expect:
-      agent: InventoryAgent
+      agent: InventoryWitch
       textNotEmpty: true

@@ -81,7 +81,7 @@ public static class Telemetry
     /// <summary>Activity wrapping the RouterActor agent selection.</summary>
     public const string RouterActivity = "morgana.router";
 
-    /// <summary>Activity wrapping a MorganaAgent execution (includes streaming).</summary>
+    /// <summary>Activity wrapping a MorganaWitch execution (includes streaming).</summary>
     public const string AgentActivity = "morgana.agent";
 
     /// <summary>Activity wrapping one agent answering a colleague, nested under the asking agent's own activity.</summary>
@@ -169,7 +169,7 @@ public static class Telemetry
     // ATTRIBUTE NAMES — AGENT
     // ==============================================================================
 
-    /// <summary>The agent's class name, such as <c>BillingAgent</c>.</summary>
+    /// <summary>The agent's class name, such as <c>BillingWitch</c>.</summary>
     public const string AgentName = "agent.name";
 
     /// <summary>Intent handled by this agent (e.g. "billing").</summary>

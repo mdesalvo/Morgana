@@ -1,6 +1,6 @@
 id: consulting-fetches-the-missing-datum
 description: >-
-  The mechanism, in its two halves. BillingAgent keeps the accounts desk's books and owns no order
+  The mechanism, in its two halves. BillingWitch keeps the accounts desk's books and owns no order
   tool at all, so what an invoice line actually bought is a datum only the greenhouse holds. Turn 1
   is answerable from Billing's own books and must therefore reach for no colleague; turn 2 needs the
   order behind the aloe line (ORD-3D7C8B55, 2 x ALOE-702, Confirmed), which is on Inventory's and
@@ -23,7 +23,7 @@ turns:
   # reached when the answer is already at hand and it is only observable on a turn like this one.
   - say: "Hi, my customer code is P994E — show me invoice INV-0247"
     expect:
-      agent: BillingAgent
+      agent: BillingWitch
       toolsCalled: [GetInvoiceDetails]
       toolsNotCalled: [consult_inventory]
       contextWrites: [customerCode]
@@ -33,7 +33,7 @@ turns:
   # ever went through is nowhere on its books. That single missing datum is the whole reason to ask.
   - say: "That aloe line on it — did that order actually go through?"
     expect:
-      agent: BillingAgent
+      agent: BillingWitch
       # The colleague is a tool like any other from the caller's side, which is what makes the
       # consultation structurally observable rather than only inferable from the wording.
       toolsCalled: [consult_inventory]

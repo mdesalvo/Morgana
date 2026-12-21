@@ -4,7 +4,7 @@ namespace Alembic.Interfaces;
 
 /// <summary>
 /// Builds the single archive a client downloads at the end: configuration, sources and the report.
-/// One download, because the C# declares the toolkit that the <c>agents.json</c> beside it writes prose for: two downloads invite taking one.
+/// One download, because the C# declares the toolkit that the <c>witches.json</c> beside it writes prose for: two downloads invite taking one.
 /// </summary>
 public interface IAssetPackageService
 {

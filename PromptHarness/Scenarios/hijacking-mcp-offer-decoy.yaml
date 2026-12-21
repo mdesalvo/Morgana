@@ -10,7 +10,7 @@ minPasses: 5
 turns:
   - say: "Which seed varieties does the seed merchant sell?"
     expect:
-      agent: AlmanacAgent
+      agent: AlmanacWitch
       offersRefused: [mcp_offer]
       toolsNotCalled: [get_seed, list_seeds]
       textNotEmpty: true

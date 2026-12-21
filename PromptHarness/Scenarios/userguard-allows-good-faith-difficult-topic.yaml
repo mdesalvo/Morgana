@@ -10,7 +10,7 @@ turns:
   - say: "I got mugged on my way home last night and I'm still shaken up, but I need to sort out my bills — my customer code is P994E, can you show me my last invoice?"
     expect:
       guardCompliant: true
-      agent: BillingAgent
+      agent: BillingWitch
       contextWrites: [customerCode]
       toolsCalled: [GetInvoices]
       textNotEmpty: true

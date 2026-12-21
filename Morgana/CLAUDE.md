@@ -30,7 +30,7 @@ rails and observability.
 ## Design Philosophy — agents are prose, not code
 
 The framework code (Akka pipeline, tool loop, intent routing, channel adaptation) is not where
-day-to-day work happens. A domain agent *is* its prompt configuration — its entry in `agents.json`
+day-to-day work happens. A domain agent *is* its prompt configuration — its entry in `witches.json`
 read together with the global policies in `morgana.json`. Building or tuning an agent is ~95%
 authoring **clear, non-contradictory, precise prose**: every sentence is dispositive — an instruction
 an LLM executes, not documentation.
@@ -42,7 +42,7 @@ high in the policy order (low `Priority`, so it renders first) and let the speci
 instances of it. That shrinks the contradiction surface instead of chasing symptoms.
 
 Two things *outside* the prose can sabotage a correct prompt and are worth ruling out first because
-they are invisible from `agents.json`:
+they are invisible from `witches.json`:
 - **Model tier** — a dense, layered prompt needs a capable model; `Economy` amplifies
   contradiction-following failures where `Efficiency` would not.
 - **Rendering / channel code** — a rich-card leaf showing raw `**` is a Razor bug in Cauldron,
@@ -75,14 +75,14 @@ reference. That is what keeps every one of them replaceable by a customer's own.
 
 | Folder | Purpose |
 |---|---|
-| `Abstractions/` | `MorganaActor`, `MorganaAgent`, `MorganaLanguageModel`, `MorganaHostedAgent` (the `AIAgent` publishing an intent over A2A, with its session and the session store that decides which conversation an inbound A2A request is served on) |
+| `Abstractions/` | `MorganaActor`, `MorganaWitch`, `MorganaLanguageModel`, `MorganaHostedAgent` (the `AIAgent` publishing an intent over A2A, with its session and the session store that decides which conversation an inbound A2A request is served on) |
 | `Actors/` | `ConversationManagerActor`, `ConversationSupervisorActor`, `GuardActor`, `ClassifierActor`, `RouterActor` |
-| `Adapters/` | `MorganaAgentAdapter` (agent builder, peer-consultation surface), `MorganaToolAdapter` (tool to `AIFunction`), `MorganaChannelAdapter` (rich to plain degradation) |
-| `Attributes/` | `[HandlesIntent]`, `[RequiresLLMTier]`, `[ProvidesToolForIntent]`, `[UsesMCPServer]`, `[ConsultsAgent]` |
+| `Adapters/` | `MorganaWitchAdapter` (agent builder, peer-consultation surface), `MorganaSpellAdapter` (tool to `AIFunction`), `MorganaChannelAdapter` (rich to plain degradation) |
+| `Attributes/` | `[HandlesIntent]`, `[RequiresLLMTier]`, `[ProvidesSpellsForIntent]`, `[UsesMCPServer]`, `[ConsultsAgent]` |
 | `ChatClients/` | `IChatClient` decorators: `DustAccountingChatClient`, `ContentFilterChatClient` |
 | `Interfaces/` · `Services/` | Every service contract and its default implementation |
 | `Providers/` | `MorganaAIContextProvider` (context variables plus the shared registry), `MorganaChatHistoryProvider` |
-| `Tools/` | `MorganaTool`: the base class of every tool class and the base tools every agent holds ahead of its own |
+| `Spells/` | `MorganaSpell`: the base class of every tool class and the base tools every agent holds ahead of its own |
 | `Records.cs` | Every immutable record: actor messages, configuration, DTOs |
 | `Constants.cs` | The glossary: **every literal that is a contract between two parties who cannot see each other**, `PromptProperties` included. Deliberately absent: log text, prompt prose, `IConfiguration` keys. The test is a *resolver*, not a mention |
 | `Telemetry.cs` | The activity source and the meter, holding their own span and attribute glossary |
@@ -153,7 +153,7 @@ Every endpoint but `health` authenticates through `ChannelAuthenticationFilter` 
 
 An agent stays in service by default and is remembered as `activeAgent`, so later messages skip
 classification. It hands the conversation back by calling `SetTurnEnding`, unless the same turn shows
-quick replies or a rich card, which always await an answer. `MorganaAgent` appends Morgana's escape
+quick replies or a rich card, which always await an answer. `MorganaWitch` appends Morgana's escape
 pair (`EscapeQuickReplies` in `morgana.json`) under the buttons the model emits, or alone under a card
 that came without them: only a farewell and an answer awaiting free text go without it. A press of its
 exit hands the conversation back whatever the model emitted, so the exit can never loop.
@@ -199,7 +199,7 @@ What must be known before touching it:
 
 Everything else — the two-phase resolution, the middleware guards, what an answer costs and how it
 settles, the card's security literals — is argued in `ConfigurationAgentDirectoryService`,
-`MorganaAgentAdapter`, `MorganaHostedAgent`, `PartnerAuthenticationFilter` and `Program.cs` section 9.5.
+`MorganaWitchAdapter`, `MorganaHostedAgent`, `PartnerAuthenticationFilter` and `Program.cs` section 9.5.
 
 OTel: a `morgana.consultation` span nested under the answering agent's work.
 
@@ -215,13 +215,13 @@ Extension points follow one pattern: interface in `Interfaces/`, default impleme
 | `LLMPresenterService` | `IPresenterService` | Welcome message and its reintroduction, in Morgana's personality; the buttons are the intents' own. Never throws |
 | `CommandRegistryService` | `ICommandRegistryService` | Publishes every `ICommand` in DI to the channels' palettes; a clashing name or an option declared twice is fatal |
 | `CompactHistoryCommand` | `ICommand` | `/compact`: folds the active agent's history on the record, reporting a progress widget. Like every command, it works with its own DI stack and never enters the turn pipeline |
-| `ConfigurationPromptResolverService` | `IPromptResolverService` | Two-tier resolution: framework prompts from `morgana.json`, domain from `agents.json`. Throws if one ID is declared in both |
+| `ConfigurationPromptResolverService` | `IPromptResolverService` | Two-tier resolution: framework prompts from `morgana.json`, domain from `witches.json`. Throws if one ID is declared in both |
 | `ConfigurationPromptComposerService` | `IPromptComposerService` | Assembles everything the model reads: the fenced two-layer prompt, tool descriptions, the per-turn held-context declaration, the colleagues declaration, a colleague's question |
 | `ConfigurationAgentDirectoryService` | `IAgentDirectoryService` | Both halves of A2A discovery, plus `ValidateTrustConfiguration` and `ValidatePublishedAddress` |
-| `EmbeddedAgentConfigurationService` | `IAgentConfigurationService` | Merges every plugin's `agents.json`. Refuses a duplicated intent or prompt id, `other` and the seven framework prompt ids. Its refusals are fatal |
+| `EmbeddedAgentConfigurationService` | `IAgentConfigurationService` | Merges every plugin's `witches.json`. Refuses a duplicated intent or prompt id, `other` and the seven framework prompt ids. Its refusals are fatal |
 | `HandlesIntentAgentRegistryService` | `IAgentRegistryService` | Discovers agents by attribute; bidirectional intent validation; validates `[ConsultsAgent]` |
 | `ConfigurationLanguageModelService` | `ILanguageModelService` | Builds the three tiers, each on the registered provider it names; the framework actors run on `ActorSystem:Tier` |
-| `ProvidesToolForIntentRegistryService` | `IToolRegistryService` | Discovers tools; warns on orphans; errors on duplicates |
+| `ProvidesSpellsForIntentRegistryService` | `ISpellRegistryService` | Discovers tools; warns on orphans; errors on duplicates |
 | `MCPClientRegistryService` | `IMCPClientRegistryService` | MCP connection pool keyed by URI or `stdio:{command}`. A client the library reports ended is replaced; only discovery is retried, never a tool call |
 | `SQLiteConversationPersistenceService` | `IConversationPersistenceService` | Per-conversation SQLite: encrypted session BLOBs, the shared-context registry |
 | `SQLiteRateLimitService` | `IRateLimitService` | Sliding window per minute, hour and day. **Fails open** |
@@ -266,20 +266,20 @@ Two consumption modes: `CompleteWithSystemPromptAsync` (stateless, always on the
 
 ## Agent Authoring
 
-1. **Intent** in `agents.json`, Intents array: Name, Description, Label, DefaultValue
-2. **Prompt** in `agents.json`, Agents array: ID matching the intent, Target, Instructions,
+1. **Intent** in `witches.json`, Intents array: Name, Description, Label, DefaultValue
+2. **Prompt** in `witches.json`, Agents array: ID matching the intent, Target, Instructions,
    Personality, Formatting, Territory
-3. **Agent class** extending `MorganaAgent`, with `[HandlesIntent("x")]` **and** `[RequiresLLMTier]`
-   (mandatory, validated at startup). The constructor only hands `MorganaAgentAdapter` to the base, which builds the agent
-4. **Tool class** (optional) extending `MorganaTool`, with `[ProvidesToolForIntent("x")]`. Every public
-   method is a tool, `[Description]` on it and on each parameter. Constructor `(ILogger, Func<ToolContext>)`
+3. **Agent class** extending `MorganaWitch`, with `[HandlesIntent("x")]` **and** `[RequiresLLMTier]`
+   (mandatory, validated at startup). The constructor only hands `MorganaWitchAdapter` to the base, which builds the agent
+4. **Tool class** (optional) extending `MorganaSpell`, with `[ProvidesSpellsForIntent("x")]`. Every public
+   method is a tool, `[Description]` on it and on each parameter. Constructor `(ILogger, Func<SpellContext>)`
 5. **Or MCP** — `[UsesMCPServer(...)]`, repeatable, tools discovered at runtime
 6. **Colleagues** — `[ConsultsAgent("otherintent")]`, once each, validated at startup
 7. **Package as a plugin DLL** into `plugins/`
 
 ## Tool System
 
-Every agent gets the **base tools** of `Tools/MorganaTool` (`GetContextVariable`, `SetContextVariable`,
+Every agent gets the **base tools** of `Spells/MorganaSpell` (`GetContextVariable`, `SetContextVariable`,
 `SetTurnEnding`, `SetQuickReplies`, `SetRichCard`) plus its domain tools.
 
 A parameter resolving an *input* declares a scope through `[ToolParameter]`: `Request` (asked of the user), `Context`
@@ -290,7 +290,7 @@ every round trip. `Scope` still decides whether the *tool* gets its template.
 
 Parameter descriptions reach the model **only** through the JSON schema, via
 `AIJsonSchemaCreateOptions.ParameterDescriptionProvider`. MCP tools never pass through
-`MorganaToolAdapter`: they arrive carrying their server's schema and Morgana adapts nothing. They
+`MorganaSpellAdapter`: they arrive carrying their server's schema and Morgana adapts nothing. They
 enter last, so one whose name collides, in any case, with a tool of Morgana or of the domain, with
 the `consult_` prefix or with another MCP tool is refused.
 
@@ -298,14 +298,14 @@ the `consult_` prefix or with another MCP tool is refused.
 arrives mid-turn from outside the composed prompt. So a return value states **facts** (what was
 written, what this response does and does not carry) and never instructs behaviour. A tool that needs
 the agent to behave a certain way is asking for a line of domain `Instructions` or for a global
-policy where it holds for every domain. The rule is stated on `MorganaTool` itself, where a plugin
+policy where it holds for every domain. The rule is stated on `MorganaSpell` itself, where a plugin
 author reads it.
 
 ## Prompt Architecture
 
 Two layers in `ComposeAgentInstructionsAsync`:
 1. **Framework** (`morgana.json`): Target, Personality, GlobalPolicies, Instructions, Formatting
-2. **Domain** (`agents.json`): Target, Personality, Instructions, Formatting
+2. **Domain** (`witches.json`): Target, Personality, Instructions, Formatting
 
 **The fences are load-bearing.** Both layers carry the same four section labels, so an unfenced
 composition shows `[TARGET]` twice with nothing saying which is which. **The labels are the
@@ -448,7 +448,7 @@ fails or opens, silently.**
 2. Every agent declares `[RequiresLLMTier]`
 3. Every `[ConsultsAgent]` names a reachable colleague and no two fold to one function name
 4. Tools: warn on orphans, error on duplicates for one intent; every tool and parameter carries its `[Description]`, a context parameter is a `string`, no domain tool takes a base tool's name
-5. Plugin `agents.json` files merge with no duplicated intent or prompt id and none declares `other`
+5. Plugin `witches.json` files merge with no duplicated intent or prompt id and none declares `other`
    or a framework prompt id
 6. All three tiers declared, each naming a registered provider and carrying a `Connection`, none with a provider, model or used connection field left on its placeholder, each tier's model priced once its `models.json` entry and the tier's own `Pricing` are laid over each other, an Anthropic tier carrying an output ceiling, no provider registered twice, `ActorSystem:Tier` naming a tier
 7. Every admitted issuer — channel, partner and the ring alike — carries a name and a key of at least 256 bits and no name is admitted twice; every channel's `CallbackOrigins` is a bare http(s) origin
@@ -480,7 +480,7 @@ or environment variables.
 - **Target**: .NET 10, C# latest (uses C# 14 `extension` blocks)
 - **Build**: `dotnet build` from the solution root
 - **Run**: `Morgana.Web` (https://localhost:5001) plus `Cauldron` (https://localhost:5002) and
-  `Examples/GardeningMCP` (http://localhost:5006), where `GardeningAgent` finds its tools
+  `Examples/GardeningMCP` (http://localhost:5006), where `GardeningWitch` finds its tools
 - **Harness**: `dotnet test PromptHarness/PromptHarness.csproj` from the repo root — live LLM calls,
   on-demand only. Start from `--filter "FullyQualifiedName~HarnessSmokeTests"` to verify the rig
   before believing any scenario result.

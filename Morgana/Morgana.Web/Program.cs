@@ -148,8 +148,8 @@ using (ILoggerFactory bootstrapLoggerFactory = LoggerFactory.Create(b => b.AddCo
 // ==============================================================================
 // Every extension point is an interface of Morgana.AI with its default here, replaceable by swapping the line:
 // - IMCPClientRegistryService: the pooled connections to the MCP servers agents declare
-// - IToolRegistryService: the tool class of each intent
-// - IAgentConfigurationService: the intents and prompts merged from every plugin's agents.json
+// - ISpellRegistryService: the tool class of each intent
+// - IAgentConfigurationService: the intents and prompts merged from every plugin's witches.json
 // - IHostAddressService: where this installation is reached, what Kestrel bound or the declared public address
 // - IAgentDirectoryService: the agents described to one another as A2A cards
 // - IPromptResolverService / IPromptComposerService: the prompts by id and everything a model reads
@@ -160,7 +160,7 @@ using (ILoggerFactory bootstrapLoggerFactory = LoggerFactory.Create(b => b.AddCo
 // - ILanguageModelService: the three tiers, each on the provider it names
 
 builder.Services.AddSingleton<IMCPClientRegistryService, MCPClientRegistryService>();
-builder.Services.AddSingleton<IToolRegistryService, ProvidesToolForIntentRegistryService>();
+builder.Services.AddSingleton<ISpellRegistryService, ProvidesSpellsForIntentRegistryService>();
 builder.Services.AddSingleton<IAgentConfigurationService, EmbeddedAgentConfigurationService>();
 builder.Services.AddSingleton<IHostAddressService, KestrelHostAddressService>();
 builder.Services.AddSingleton<IAgentDirectoryService, ConfigurationAgentDirectoryService>();
@@ -268,7 +268,7 @@ builder.Services.AddSingleton<HistoryReducerService>();
 // ==============================================================================
 
 // Builds each agent from its prompt, tools, MCP servers and colleagues; every plugin agent takes it in its constructor.
-builder.Services.AddSingleton<MorganaAgentAdapter>();
+builder.Services.AddSingleton<MorganaWitchAdapter>();
 
 // Fits a rich message to a limited channel, reached only through the AdaptingChannelService of section 2.
 builder.Services.AddSingleton<MorganaChannelAdapter>();

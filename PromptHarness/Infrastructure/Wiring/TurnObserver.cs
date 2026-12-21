@@ -9,20 +9,20 @@ using Morgana.Contracts;
 namespace PromptHarness.Infrastructure.Wiring;
 
 /// <summary>
-/// Reads the signals a turn leaves inside the host process: Morgana's spans and security counter and the context log lines of <c>MorganaTool</c> and <c>MorganaAIContextProvider</c>.
+/// Reads the signals a turn leaves inside the host process: Morgana's spans and security counter and the context log lines of <c>MorganaSpell</c> and <c>MorganaAIContextProvider</c>.
 /// All of them are production instrumentation the suite only listens to, since an assertion needing a hook of its own would measure the rig;
 /// the listener also makes the sources create real activities with every exporter off, so no collector is needed.
 /// </summary>
 public sealed class TurnObserver : IDisposable
 {
     /// <summary>
-    /// Matches the context-access log lines of <c>MorganaTool</c>, built from the framework's own message template rather than from a copy.
+    /// Matches the context-access log lines of <c>MorganaSpell</c>, built from the framework's own message template rather than from a copy.
     /// They are the only place a variable's name becomes observable, so a reworded line must break here in the same commit, never pass silently.
     /// </summary>
     private static readonly Regex ContextAccessPattern = new Regex(
         PatternFrom(
             Constants.ObservableLogs.ContextAccessHead,
-            ("{MorganaToolName}", Regex.Escape(Constants.ObservableLogs.ToolName)),
+            ("{MorganaSpellName}", Regex.Escape(Constants.ObservableLogs.SpellName)),
             ("{Name}", "[^)]*"),
             ("{Operation}", $"(?<op>{Constants.ObservableLogs.Hit}|{Constants.ObservableLogs.Miss}|{Constants.ObservableLogs.Set})"),
             ("{VariableName}", "(?<name>[^']*)")),

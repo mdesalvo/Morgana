@@ -91,11 +91,11 @@ services:
   # ============================================================================
   # GARDENING - MCP SERVER (the head gardener's almanac of the Examples plugin)
   # ============================================================================
-  # It shares Morgana's network namespace, so GardeningAgent reaches it at
+  # It shares Morgana's network namespace, so GardeningWitch reaches it at
   # http://localhost:5006/mcp exactly as on a developer machine.
   # It reads the plugin's database, almanac included, from the volume that Morgana writes it to.
   # It runs from Morgana's own image, which carries the server under /app/gardening: started there,
-  # it reads its own appsettings.json rather than Morgana's. It binds the address GardeningAgent
+  # it reads its own appsettings.json rather than Morgana's. It binds the address GardeningWitch
   # names whatever ASPNETCORE_URLS the image declares, so it never contends for Morgana's port.
   gardening:
     image: mdesalvo/morgana:${MORGANA_VERSION}

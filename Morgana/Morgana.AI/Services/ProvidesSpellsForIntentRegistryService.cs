@@ -1,17 +1,17 @@
 using System.Reflection;
 using Microsoft.Extensions.Logging;
-using Morgana.AI.Tools;
+using Morgana.AI.Spells;
 using Morgana.AI.Attributes;
 using Morgana.AI.Interfaces;
 
 namespace Morgana.AI.Services;
 
 /// <summary>
-/// Finds the tool class of each intent by scanning the loaded assemblies for <c>[ProvidesToolForIntent]</c>.
+/// Finds the tool class of each intent by scanning the loaded assemblies for <c>[ProvidesSpellsForIntent]</c>.
 /// The scan runs at the first lookup and prints how tools and agents line up: an orphan tool and an agent without one are warnings,
 /// two tools for one intent stop the startup.
 /// </summary>
-public class ProvidesToolForIntentRegistryService : IToolRegistryService
+public class ProvidesSpellsForIntentRegistryService : ISpellRegistryService
 {
     /// <summary>
     /// Logs the discovery diagnostics: duplicate registrations and assemblies whose types could not be read.
@@ -23,7 +23,7 @@ public class ProvidesToolForIntentRegistryService : IToolRegistryService
     private readonly Lazy<Dictionary<string, Type>> intentToToolType;
 
     /// <summary>Defers the scan until the first lookup, when every plugin has been loaded.</summary>
-    public ProvidesToolForIntentRegistryService(ILogger logger)
+    public ProvidesSpellsForIntentRegistryService(ILogger logger)
     {
         this.logger = logger;
 
@@ -35,7 +35,7 @@ public class ProvidesToolForIntentRegistryService : IToolRegistryService
     /// <exception cref="InvalidOperationException">Two tools declare the same intent.</exception>
     private Dictionary<string, Type> InitializeRegistry()
     {
-        Console.WriteLine("🔍 Scanning assemblies for MorganaTool implementations...");
+        Console.WriteLine("🔍 Scanning assemblies for MorganaSpell implementations...");
 
         // The tool of each intent and the intents that two tools claimed.
         Records.ToolDiscovery toolDiscovery = DiscoverTools();
@@ -52,7 +52,7 @@ public class ProvidesToolForIntentRegistryService : IToolRegistryService
     }
 
     /// <summary>
-    /// Finds every <see cref="MorganaTool"/> that declares an intent, keeping the first found per intent.
+    /// Finds every <see cref="MorganaSpell"/> that declares an intent, keeping the first found per intent.
     /// A duplicate is reported rather than resolved: which of two tools reached the scan first depends on assembly order.
     /// </summary>
     private Records.ToolDiscovery DiscoverTools()
@@ -81,23 +81,23 @@ public class ProvidesToolForIntentRegistryService : IToolRegistryService
             })
             // Concrete tools that declare which agent they belong to. A tool without the attribute
             // belongs to no agent, so nothing could ever reach it.
-            .Where(type => type is { IsClass: true, IsAbstract: false } && type.IsSubclassOf(typeof(MorganaTool)))
-            .Where(type => type.GetCustomAttribute<ProvidesToolForIntentAttribute>() != null);
+            .Where(type => type is { IsClass: true, IsAbstract: false } && type.IsSubclassOf(typeof(MorganaSpell)))
+            .Where(type => type.GetCustomAttribute<ProvidesSpellsForIntentAttribute>() != null);
 
         foreach (Type toolType in toolTypes)
         {
             // Which agent this tool belongs to, in the author's own words. Never absent: a type that does
             // not declare one was filtered out above, so the filter is the guard.
-            ProvidesToolForIntentAttribute declaration = toolType.GetCustomAttribute<ProvidesToolForIntentAttribute>()!;
+            ProvidesSpellsForIntentAttribute declaration = toolType.GetCustomAttribute<ProvidesSpellsForIntentAttribute>()!;
 
-            // Lowercased on the way in, since an intent is typed by hand here and in agents.json.
+            // Lowercased on the way in, since an intent is typed by hand here and in witches.json.
             string intent = declaration.Intent.ToLowerInvariant();
 
             // The first tool found keeps the agent. Overwriting would hand the intent to whichever
             // assembly the runtime happened to enumerate last.
             if (toolTypesByIntent.TryGetValue(intent, out Type? registeredToolType))
             {
-                string error = $"Duplicate tool registration for intent '{intent}': {registeredToolType.Name} and {toolType.Name}";
+                string error = $"Duplicate spell registration for intent '{intent}': {registeredToolType.Name} and {toolType.Name}";
                 registrationErrors.Add(error);
                 logger.LogError(error);
                 continue;
@@ -105,10 +105,10 @@ public class ProvidesToolForIntentRegistryService : IToolRegistryService
 
             // The tool now serves its intent.
             toolTypesByIntent[intent] = toolType;
-            Console.WriteLine($"  📦 Registered tool: {toolType.Name} for intent '{declaration.Intent}'");
+            Console.WriteLine($"  📦 Registered spell: {toolType.Name} for intent '{declaration.Intent}'");
         }
 
-        Console.WriteLine($"✅ Tool registry initialized with {toolTypesByIntent.Count} tool(s)");
+        Console.WriteLine($"✅ Spell registry initialized with {toolTypesByIntent.Count} spell(s)");
         Console.WriteLine();
 
         // The registry and the duplicates, which the report prints together.
@@ -124,7 +124,7 @@ public class ProvidesToolForIntentRegistryService : IToolRegistryService
     private static void ReportRegistry(IReadOnlyDictionary<string, Type> registry, IReadOnlyList<string> registrationErrors)
     {
         Console.WriteLine("========================================");
-        Console.WriteLine("Tool Registry Validation");
+        Console.WriteLine("Spell Registry Validation");
         Console.WriteLine("========================================");
 
         // The agent side of the comparison, taken from the registry service rather than scanned again:
@@ -145,7 +145,7 @@ public class ProvidesToolForIntentRegistryService : IToolRegistryService
         foreach (string intent in agentIntents.Except(toolIntents, StringComparer.OrdinalIgnoreCase))
         {
             WriteWarningsHeader();
-            Console.WriteLine($"  ℹ️  Agent '{intent}' ({agentsByIntent[intent].Name}) has no native tool registered!");
+            Console.WriteLine($"  ℹ️  Witch '{intent}' ({agentsByIntent[intent].Name}) has no native spell registered!");
         }
 
         // A tool built for an intent nobody claims: dead code left by a renamed or removed agent far
@@ -153,12 +153,12 @@ public class ProvidesToolForIntentRegistryService : IToolRegistryService
         foreach (string intent in toolIntents.Except(agentIntents, StringComparer.OrdinalIgnoreCase))
         {
             WriteWarningsHeader();
-            Console.WriteLine($"  ⚠️  Tool '{registry[intent].Name}' provides intent '{intent}' but no agent handles this intent.");
+            Console.WriteLine($"  ⚠️  Spell '{registry[intent].Name}' provides intent '{intent}' but no witch handles this intent.");
         }
 
         // The pairs that hold. Printed too, so the absence of an agent from this list is itself readable.
         foreach (string intent in agentIntents.Intersect(toolIntents, StringComparer.OrdinalIgnoreCase))
-            Console.WriteLine($"✅ Tool Registry: Agent '{intent}' → Tool '{registry[intent].Name}'");
+            Console.WriteLine($"✅ Spell Registry: Witch '{intent}' → Spell '{registry[intent].Name}'");
 
         // Two tools claiming one agent, which unlike the warnings above stops the startup.
         if (registrationErrors.Count > 0)
@@ -192,7 +192,7 @@ public class ProvidesToolForIntentRegistryService : IToolRegistryService
     /// Finds the tool type registered for an intent, ignoring case; null when the intent has none.
     /// Null is an expected outcome: the agent of that intent runs on the base tools alone or on MCP.
     /// </summary>
-    public Type? FindToolTypeForIntent(string intent)
+    public Type? FindSpellTypeForIntent(string intent)
     {
         // A blank intent names no agent, so it has no tool; any other is looked up lowercased, as registered.
         return string.IsNullOrWhiteSpace(intent)
@@ -201,7 +201,7 @@ public class ProvidesToolForIntentRegistryService : IToolRegistryService
     }
 
     /// <summary>Every registered tool type by intent, which the agent registry checks against its agents at startup.</summary>
-    public IReadOnlyDictionary<string, Type> GetAllRegisteredTools()
+    public IReadOnlyDictionary<string, Type> GetAllRegisteredSpells()
     {
         // The first call runs the scan.
         return intentToToolType.Value;

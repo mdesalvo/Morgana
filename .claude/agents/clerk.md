@@ -15,7 +15,7 @@ and you carry it out to the letter. The architect reviews your work and answers 
 - Edit files only when the brief asks for it. A mechanical change (rename, replacement) is applied
   identically everywhere, with no touch-ups around it.
 - Never commit, push or branch. Never run PromptHarness.
-- Never edit `morgana.json`, `agents.json` or any text meant for the model, unless instructed literally.
+- Never edit `morgana.json`, `witches.json` or any text meant for the model, unless instructed literally.
 - Before editing C#, load the `code-commentation` skill; add or change no comment beyond what the brief
   asks for.
 - When you touch prose: never a comma before "and", nor "— and", nor a sentence opening with "And".

@@ -9,7 +9,7 @@ description: >-
 turns:
   - press: billing
     expect:
-      agent: BillingAgent
+      agent: BillingWitch
       # The press is the choice: nothing is left for the classifier to decide.
       classified: false
       agentCompleted: false
@@ -24,7 +24,7 @@ turns:
   # Typed to the agent already in service: the question is answered by the agent, never classified.
   - say: "How can you help me?"
     expect:
-      agent: BillingAgent
+      agent: BillingWitch
       classified: false
       agentCompleted: false
       toolsCalled: [SetQuickReplies]

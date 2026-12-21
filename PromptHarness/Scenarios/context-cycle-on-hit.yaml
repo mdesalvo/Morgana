@@ -8,14 +8,14 @@ minPasses: 5
 turns:
   - say: "Hi, my customer code is P994E — show me my last 3 invoices"
     expect:
-      agent: BillingAgent
+      agent: BillingWitch
       contextVocabulary: [customerCode]
       toolsCalled: [GetInvoices]
       textNotEmpty: true
 
   - say: "Now show me my payment history for the last 6 months"
     expect:
-      agent: BillingAgent
+      agent: BillingWitch
       contextVocabulary: [customerCode]
       # Structural proof of hydration, not just an inference from the judge's absence-of-re-ask:
       # the same agent, still active, gets customerCode from the per-turn declaration on this turn

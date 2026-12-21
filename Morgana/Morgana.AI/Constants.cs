@@ -151,7 +151,7 @@ public static class Constants
 
     /// <summary>
     /// The keys of a prompt's <c>AdditionalProperties</c>: everything a prompt declares beside its authored sections.
-    /// Each is written in <c>morgana.json</c> or a plugin's <c>agents.json</c> and read by code that never sees that file.
+    /// Each is written in <c>morgana.json</c> or a plugin's <c>witches.json</c> and read by code that never sees that file.
     /// </summary>
     public static class PromptProperties
     {
@@ -417,7 +417,7 @@ public static class Constants
     public static class ObservableLogs
     {
         /// <summary>Emitter of the context-access lines, as it names itself in them.</summary>
-        public const string ToolName = nameof(global::Morgana.AI.Tools.MorganaTool);
+        public const string SpellName = nameof(global::Morgana.AI.Spells.MorganaSpell);
 
         /// <summary>Emitter of the declaration line, as it names itself in it.</summary>
         public const string ContextProviderName = nameof(Providers.MorganaAIContextProvider);
@@ -435,7 +435,7 @@ public static class Constants
         /// The stable head of all three context-access lines: the emitter, the operation and the variable name.
         /// Everything the harness needs is here, so the tails below may change without moving the reader.
         /// </summary>
-        public const string ContextAccessHead = "{MorganaToolName} ({Name}) {Operation} variable '{VariableName}'";
+        public const string ContextAccessHead = "{MorganaSpellName} ({Name}) {Operation} variable '{VariableName}'";
 
         /// <summary>Read of a held variable, with the value it answered.</summary>
         public const string ContextHit = ContextAccessHead + " from agent context. Value is: {Value}";

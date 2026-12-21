@@ -31,13 +31,13 @@
     desk, the Green Care Plan and the head gardener's almanac. All four read one SQLite system of record
     (Data/Examples.sqlite): the first three through their own tools, the gardener through the GardeningMCP
     server beside this plugin. Each agent encodes its prompt defining target, personality and the
-    available tools (see agents.json).
+    available tools (see witches.json).
     </Description>
 
   </PropertyGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="agents.json" />
+    <EmbeddedResource Include="witches.json" />
     <EmbeddedResource Include="Data\Examples.sqlite" />
   </ItemGroup>
 

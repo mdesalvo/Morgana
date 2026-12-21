@@ -5,23 +5,23 @@ using Examples.Data;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
 using Morgana.AI;
-using Morgana.AI.Tools;
+using Morgana.AI.Spells;
 using Morgana.AI.Attributes;
 
-namespace Examples.Tools;
+namespace Examples.Spells;
 
 /// <summary>
 /// The Green Care Plan agent of The Greenhouse &amp; Nursery: the garden-care contract a customer signs beside their plants.
 /// The plan's terms are the shop's and the schedule is the customer's; it only reads, except for enrolling a customer in a new plan,
 /// which bills through <see cref="ExamplesDatabaseHelper.BillCustomerAsync"/> as a confirmed order does.
 /// </summary>
-[ProvidesToolForIntent("contract")]
-public class ContractTool : MorganaTool
+[ProvidesSpellsForIntent("contract")]
+public class ContractSpell : MorganaSpell
 {
     /// <summary>Binds the tools to the agent's context and makes sure the shop's database is deployed.</summary>
-    public ContractTool(
+    public ContractSpell(
         ILogger toolLogger,
-        Func<ToolContext> getToolContext) : base(toolLogger, getToolContext)
+        Func<SpellContext> getSpellContext) : base(toolLogger, getSpellContext)
     {
         // The first tool built in the process deploys the seed; every later one finds it in place.
         ExamplesDatabaseHelper.Ensure();

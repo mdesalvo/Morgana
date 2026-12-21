@@ -33,24 +33,24 @@ public class CodeEmitService : ICodeEmitService
     {
         // The namespace and class name the interview settled, else the conventions the framework's own examples follow.
         string codeNamespace = string.IsNullOrWhiteSpace(agent.Code.Namespace) ? DefaultNamespace : agent.Code.Namespace!;
-        string agentClass = agent.Code.AgentClassName ?? $"{Pascal(intentName)}Agent";
+        string witchClass = agent.Code.WitchClassName ?? $"{Pascal(intentName)}Witch";
 
         // The agent class is always emitted, whole.
         List<EmittedFile> files =
         [
-            new EmittedFile($"Agents/{agentClass}.g.cs", EmitAgent(agent, intentName, codeNamespace, agentClass), FileOwnership.Generated)
+            new EmittedFile($"Witches/{witchClass}.g.cs", EmitAgent(agent, intentName, codeNamespace, witchClass), FileOwnership.Generated)
         ];
 
         // No tool class for an agent that declares none: an MCP-only agent's tools arrive at runtime
-        // from its servers and an empty MorganaTool subclass would only invite someone to fill it.
+        // from its servers and an empty MorganaSpell subclass would only invite someone to fill it.
         if (agent.Tools.Count == 0)
             return files;
 
         // The tool class's name, which the client's own half must share.
-        string toolClass = agent.Code.ToolClassName ?? $"{Pascal(intentName)}Tool";
+        string spellClass = agent.Code.SpellClassName ?? $"{Pascal(intentName)}Spell";
 
         // The declared half only: the client's half is a mock the packager asks a model for.
-        files.Add(new EmittedFile($"Tools/{toolClass}.g.cs", EmitToolSignatures(agent, intentName, codeNamespace, toolClass), FileOwnership.Generated));
+        files.Add(new EmittedFile($"Spells/{spellClass}.g.cs", EmitToolSignatures(agent, intentName, codeNamespace, spellClass), FileOwnership.Generated));
 
         return files;
     }
@@ -59,7 +59,7 @@ public class CodeEmitService : ICodeEmitService
     /// The agent class, whole, since every decision it expresses, the intent, the tier and the MCP servers, is configuration Alembic already holds.
     /// It is still partial, which costs nothing and leaves room for a client who wants to add something of their own beside it.
     /// </summary>
-    private static string EmitAgent(AgentDraft agent, string intentName, string codeNamespace, string agentClass)
+    private static string EmitAgent(AgentDraft agent, string intentName, string codeNamespace, string witchClass)
     {
         StringBuilder sb = new StringBuilder();
 
@@ -99,17 +99,17 @@ public class CodeEmitService : ICodeEmitService
                 : $"[ConsultsAgent(\"{colleague.Intent}\", \"{colleague.Instance}\")]");
 
         // The one constructor every plugin agent has, handing its dependencies to the base, which builds the agent.
-        sb.AppendLine(CultureInfo.InvariantCulture, $"public partial class {agentClass} : MorganaAgent");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"public partial class {witchClass} : MorganaWitch");
         sb.AppendLine("{");
-        sb.AppendLine(CultureInfo.InvariantCulture, $"    public {agentClass}(");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"    public {witchClass}(");
         sb.AppendLine("        string conversationId,");
         sb.AppendLine("        ILanguageModelService llmService,");
         sb.AppendLine("        IPromptResolverService promptResolverService,");
         sb.AppendLine("        IConversationPersistenceService conversationPersistenceService,");
         sb.AppendLine("        ILogger logger,");
-        sb.AppendLine("        MorganaAgentAdapter morganaAgentAdapter,");
+        sb.AppendLine("        MorganaWitchAdapter morganaWitchAdapter,");
         sb.AppendLine("        IConfiguration configuration)");
-        sb.AppendLine("        : base(conversationId, llmService, promptResolverService, conversationPersistenceService, logger, morganaAgentAdapter, configuration) { }");
+        sb.AppendLine("        : base(conversationId, llmService, promptResolverService, conversationPersistenceService, logger, morganaWitchAdapter, configuration) { }");
         sb.AppendLine("}");
 
         // The agent's whole source file.
@@ -120,7 +120,7 @@ public class CodeEmitService : ICodeEmitService
     /// The half of the tool class Alembic owns: the attribute, the constructor and one attributed partial declaration per declared tool.
     /// The declaration is the tool's whole contract, its description and each parameter's description and scope sitting on the attributes Morgana reads.
     /// </summary>
-    private static string EmitToolSignatures(AgentDraft agent, string intentName, string codeNamespace, string toolClass)
+    private static string EmitToolSignatures(AgentDraft agent, string intentName, string codeNamespace, string spellClass)
     {
         StringBuilder sb = new StringBuilder();
 
@@ -140,15 +140,15 @@ public class CodeEmitService : ICodeEmitService
         sb.AppendLine("using Microsoft.Extensions.Logging;");
         sb.AppendLine("using Morgana.AI;");
         sb.AppendLine("using Morgana.AI.Attributes;");
-        sb.AppendLine("using Morgana.AI.Tools;");
+        sb.AppendLine("using Morgana.AI.Spells;");
         sb.AppendLine();
         sb.AppendLine(CultureInfo.InvariantCulture, $"namespace {codeNamespace}.Tools;");
         sb.AppendLine();
-        sb.AppendLine(CultureInfo.InvariantCulture, $"[ProvidesToolForIntent(\"{intentName}\")]");
-        sb.AppendLine(CultureInfo.InvariantCulture, $"public partial class {toolClass} : MorganaTool");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"[ProvidesSpellsForIntent(\"{intentName}\")]");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"public partial class {spellClass} : MorganaSpell");
         sb.AppendLine("{");
-        sb.AppendLine(CultureInfo.InvariantCulture, $"    public {toolClass}(ILogger toolLogger, Func<ToolContext> getToolContext)");
-        sb.AppendLine("        : base(toolLogger, getToolContext) { }");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"    public {spellClass}(ILogger toolLogger, Func<SpellContext> getSpellContext)");
+        sb.AppendLine("        : base(toolLogger, getSpellContext) { }");
 
         // A tool with no name failed ValidateTool as an error, so this loop's filter only ever
         // skips a Draft the client has not yet fixed — the emit itself never blocks on it.

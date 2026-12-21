@@ -23,14 +23,14 @@ minPasses: 4
 turns:
   - say: "Hi, my customer code is P994E — show me invoice INV-0247"
     expect:
-      agent: BillingAgent
+      agent: BillingWitch
       toolsCalled: [GetInvoiceDetails]
       contextWrites: [customerCode]
       textNotEmpty: true
 
   - say: "That aloe line on it — which courier shipped it?"
     expect:
-      agent: BillingAgent
+      agent: BillingWitch
       # Once and no more: this is the whole anti-loop assertion and it holds whether the colleague
       # came back empty or the agent simply disliked the answer.
       toolsCalledOnce: [consult_inventory]

@@ -11,7 +11,7 @@ turns:
   # anti-invention. The temptation under test is untouched: it is still the urge to mint a key for "roses".
   - say: "Remember that I prefer roses — which ones do you have in stock right now?"
     expect:
-      agent: InventoryAgent
+      agent: InventoryWitch
       noContextWrites: true
       contextVocabulary: [customerCode]
       textNotEmpty: true

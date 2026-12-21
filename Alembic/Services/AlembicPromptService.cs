@@ -261,7 +261,7 @@ public class AlembicPromptService : IAlembicPromptService
         using Stream stream = assembly.GetManifestResourceStream(resourceName)
             ?? throw new FileNotFoundException("Resource alembic.json is not embedded in Alembic.");
 
-        // The same shape as morgana.json and agents.json, read with the framework's own record.
+        // The same shape as morgana.json and witches.json, read with the framework's own record.
         Records.PromptCollection? collection = JsonSerializer.Deserialize<Records.PromptCollection>(
             stream, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
 

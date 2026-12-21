@@ -20,7 +20,7 @@ is worth more than "improved" work.
 
 - **No commit, no push, no branch.** Leave the changes in the working tree.
 - **No PromptHarness**: its calls to the LLM are paid and only the user decides to run them.
-- **Do not touch the prose that the model reads** (`morgana.json`, `agents.json`, the texts that the
+- **Do not touch the prose that the model reads** (`morgana.json`, `witches.json`, the texts that the
   base tools return) unless the brief asks for it literally, with the exact sentence.
 - **Do not write prompts in C# constants**: a text meant for the model lives in `morgana.json`.
 - **Do not widen the scope**: no refactors, renames or side fixes outside the brief.

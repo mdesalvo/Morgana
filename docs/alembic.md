@@ -102,7 +102,7 @@ Last, I ask a few technical facts: the namespace, the class names, the AI level 
 | Inside | What it is |
 |---|---|
 | A project and a solution | Ready to build, referencing the same version of me the still runs on |
-| `agents.json` | Your subjects and tomes |
+| `witches.json` | Your subjects and tomes |
 | Two files per witch and per set of spells | One I write and rewrite, one that is yours forever |
 | A working stand-in for every spell | You can talk to your witches on the first day and hear whether the tomes are right |
 | A migration report | Always included, so your team learns to read it before the day it matters |
@@ -113,7 +113,7 @@ The two files are the key to coming back. The `.g.cs` file is mine: I overwrite 
 
 My import page takes three kinds of file and tells them apart by reading them:
 
-- an `agents.json` of a world already at work
+- an `witches.json` of a world already at work
 - an `alembic-draft.json`: an interview left halfway
 - an `alembic.zip`: an archive I wrote before
 

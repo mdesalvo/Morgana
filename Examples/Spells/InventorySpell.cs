@@ -5,22 +5,22 @@ using Examples.Data;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
 using Morgana.AI;
-using Morgana.AI.Tools;
+using Morgana.AI.Spells;
 using Morgana.AI.Attributes;
 
-namespace Examples.Tools;
+namespace Examples.Spells;
 
 /// <summary>
 /// The shop assistant of The Greenhouse &amp; Nursery: catalogue, stock levels and the order lifecycle on the shop's shared database.
 /// This is where the shop's state moves: an order confirmed here takes stock away for every conversation until someone cancels it.
 /// </summary>
-[ProvidesToolForIntent("inventory")]
-public class InventoryTool : MorganaTool
+[ProvidesSpellsForIntent("inventory")]
+public class InventorySpell : MorganaSpell
 {
     /// <summary>Binds the tools to the agent's context and makes sure the shop's database is deployed.</summary>
-    public InventoryTool(
+    public InventorySpell(
         ILogger toolLogger,
-        Func<ToolContext> getToolContext) : base(toolLogger, getToolContext)
+        Func<SpellContext> getSpellContext) : base(toolLogger, getSpellContext)
     {
         // A tool class is built for every agent of every conversation: the helper deploys the seed once per process and skips it after.
         ExamplesDatabaseHelper.Ensure();
@@ -398,7 +398,7 @@ public class InventoryTool : MorganaTool
         // The conversation comes from the tool's context, never from a parameter: the model can neither see nor write it.
         // The order id and the seal word are the pair every later ConfirmOrder and CancelOrder must present;
         // the seal word is returned once, right below: no other tool ever shows it again.
-        ToolContext toolContext = getToolContext();
+        SpellContext spellContext = getSpellContext();
         string orderId = $"ORD-{Guid.NewGuid().ToString("N")[..8].ToUpperInvariant()}";
         string sealWord = GenerateSealWord();
         string createdAt = DateTime.UtcNow.ToString("O");
@@ -417,7 +417,7 @@ public class InventoryTool : MorganaTool
                     """;
                 insertOrder.Parameters.AddWithValue("$orderId", orderId);
                 insertOrder.Parameters.AddWithValue("$customerCode", customerCode);
-                insertOrder.Parameters.AddWithValue("$conversationId", toolContext.ConversationId);
+                insertOrder.Parameters.AddWithValue("$conversationId", spellContext.ConversationId);
                 insertOrder.Parameters.AddWithValue("$sealWord", sealWord);
                 insertOrder.Parameters.AddWithValue("$createdAt", createdAt);
                 await insertOrder.ExecuteNonQueryAsync();
@@ -742,13 +742,13 @@ public class InventoryTool : MorganaTool
     public async Task<string> GetOrders()
     {
         // "This conversation's orders" means exactly that, decided by Morgana and never by a string an injected message could pass.
-        ToolContext toolContext = getToolContext();
+        SpellContext spellContext = getSpellContext();
 
         // The orders are the shop's live system of record.
         await using SqliteConnection connection = await ExamplesDatabaseHelper.OpenConnectionAsync();
 
         // Every order the conversation placed, with its lines.
-        List<object> orders = await FindOrderSummariesAsync(connection, "o.ConversationId = $owner", toolContext.ConversationId);
+        List<object> orders = await FindOrderSummariesAsync(connection, "o.ConversationId = $owner", spellContext.ConversationId);
 
         // The orders with their count.
         return JsonSerializer.Serialize(new { totalOrders = orders.Count, orders }, ExamplesDatabaseHelper.JsonOptions);

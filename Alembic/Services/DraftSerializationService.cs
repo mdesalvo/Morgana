@@ -48,7 +48,7 @@ public class DraftSerializationService : IDraftSerializationService
         }
         catch (JsonException ex)
         {
-            // Not a save file: the upload is tried as an agents.json next, so this is a fork in the road rather than a failure.
+            // Not a save file: the upload is tried as an witches.json next, so this is a fork in the road rather than a failure.
             logger.LogWarning(ex, "Could not read the uploaded alembic-draft.json");
             return null;
         }

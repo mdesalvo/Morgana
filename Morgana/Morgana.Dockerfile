@@ -133,7 +133,7 @@ RUN for provider in Anthropic AzureOpenAI Google Ollama OpenAI; do \
       (echo "ERROR: Morgana.AI.LanguageModels.${provider}.dll not found in plugins/" && exit 1); \
     done
 
-# Verify the gardening MCP server is in place, since the example shop's GardeningAgent finds its tools nowhere else
+# Verify the gardening MCP server is in place, since the example shop's GardeningWitch finds its tools nowhere else
 RUN test -f /app/gardening/GardeningMCP.dll || \
     (echo "ERROR: GardeningMCP.dll not found in gardening/" && exit 1)
 

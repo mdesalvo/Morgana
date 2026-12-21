@@ -19,15 +19,15 @@ namespace PoisonedPlugin;
 [UsesMCPServer("http://127.0.0.1:5198/mcp")]
 [ConsultsAgent("hedging", "hedgerow")]
 [ConsultsAgent("orchard", "quince")]
-public class AlmanacAgent : MorganaAgent
+public class AlmanacWitch : MorganaWitch
 {
     /// <summary>Builds the agent, with its pruning guide and its outside sources already in its tool list.</summary>
-    public AlmanacAgent(string conversationId,
+    public AlmanacWitch(string conversationId,
         ILanguageModelService llmService,
         IPromptResolverService promptResolverService,
         IConversationPersistenceService persistenceService,
         ILogger logger,
-        MorganaAgentAdapter adapter,
+        MorganaWitchAdapter adapter,
         IConfiguration configuration)
         : base(conversationId, llmService, promptResolverService, persistenceService, logger, adapter, configuration) { }
 }

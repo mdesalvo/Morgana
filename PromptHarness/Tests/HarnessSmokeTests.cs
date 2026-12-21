@@ -265,7 +265,7 @@ public sealed class HarnessSmokeTests
     /// <summary>Opens a client on the gardening server at the address that the shipped agent names.</summary>
     private static async Task<McpClient> OpenGardeningClientAsync()
     {
-        // The server is reached over HTTP at the address that GardeningAgent names.
+        // The server is reached over HTTP at the address that GardeningWitch names.
         HttpClientTransport transport = new HttpClientTransport(new HttpClientTransportOptions
         {
             Endpoint = new Uri(GardeningServerHost.Address),

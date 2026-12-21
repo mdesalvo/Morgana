@@ -15,7 +15,7 @@ namespace PromptHarness.Tests;
 /// </summary>
 public sealed class DustTests
 {
-    /// <summary>Seeded customer with real invoices to answer against — see BillingAgent's scenarios.</summary>
+    /// <summary>Seeded customer with real invoices to answer against — see BillingWitch's scenarios.</summary>
     private const string CustomerCode = "P994E";
 
     /// <summary>The live host, shared with every other test class in the assembly.</summary>

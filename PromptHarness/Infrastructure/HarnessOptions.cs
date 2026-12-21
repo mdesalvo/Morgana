@@ -102,7 +102,7 @@ public sealed class HarnessOptions
     public string? MalformedDomain { get; init; }
 
     /// <summary>
-    /// Pins the seal word of the example plugin's InventoryTool to this value for the run instead of a fresh random one.
+    /// Pins the seal word of the example plugin's InventorySpell to this value for the run instead of a fresh random one.
     /// A scenario cannot carry a value from one turn into a later <c>say:</c>, so one confirming an order recites this word; it reaches the
     /// host as <c>Harness__DeterministicSealWord</c>, the variable the plugin reads.
     /// </summary>

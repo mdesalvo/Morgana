@@ -32,7 +32,7 @@ public class SignalRChannelService : IChannelService
     {
         logger.LogInformation(
             $"Sending structured message to conversation {channelMessage.ConversationId}: " +
-            $"type={channelMessage.MessageType}, agent={channelMessage.AgentName}, completed={channelMessage.AgentCompleted}, " +
+            $"type={channelMessage.MessageType}, witch={channelMessage.AgentName}, completed={channelMessage.AgentCompleted}, " +
             $"#quickReplies={channelMessage.QuickReplies?.Count ?? 0}, hasRichCard={channelMessage.RichCard != null}");
 
         // No wait before the first message of a conversation: channels are required to join the group

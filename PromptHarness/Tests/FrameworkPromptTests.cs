@@ -1,7 +1,7 @@
 using Morgana.AI;
 using Morgana.AI.Adapters;
 using Morgana.AI.Services;
-using Morgana.AI.Tools;
+using Morgana.AI.Spells;
 using PromptHarness.Infrastructure;
 using Xunit;
 
@@ -111,7 +111,7 @@ public sealed class FrameworkPromptTests
     public void Base_tools_are_the_five_every_agent_holds()
     {
         // The base tools are the ones every agent receives ahead of its own, in the order the model reads them.
-        string[] baseToolNames = [.. MorganaToolAdapter.ProjectToolDefinitions(typeof(MorganaTool)).Select(tool => tool.Name)];
+        string[] baseToolNames = [.. MorganaSpellAdapter.ProjectToolDefinitions(typeof(MorganaSpell)).Select(tool => tool.Name)];
 
         // A tool lost here is a tool no agent in the installation can call.
         Assert.Equal(

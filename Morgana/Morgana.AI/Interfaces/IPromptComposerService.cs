@@ -11,7 +11,7 @@ public interface IPromptComposerService
     /// The fences are load-bearing: both layers carry the same section labels, so without them the model reads each label
     /// twice with nothing saying which is which and the framework's precedence names a boundary the model cannot find.
     /// </summary>
-    /// <param name="domainPrompt">The agent's own prompt from agents.json.</param>
+    /// <param name="domainPrompt">The agent's own prompt from witches.json.</param>
     /// <param name="peerCapable">True when the agent consults a colleague or is consulted, which admits the PeerConsultation policy among the rules.</param>
     /// <returns>The composed instructions, ready for <c>ChatOptions.Instructions</c>.</returns>
     Task<string> ComposeAgentInstructionsAsync(Records.Prompt domainPrompt, bool peerCapable = false);

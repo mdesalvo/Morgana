@@ -458,13 +458,13 @@ public sealed class MCPClient : IAsyncDisposable
     {
         try
         {
-            logger.LogDebug("Discovering tools from: {ServerLabel}", ServerLabel);
+            logger.LogDebug("Discovering spells from: {ServerLabel}", ServerLabel);
 
             // Asked of the server on every agent creation, never cached: what a server offers is its own
             // to change. An agent built now must see what it offers now.
             IList<McpClientTool> tools = await mcpClient.ListToolsAsync(cancellationToken: cancellationToken);
 
-            logger.LogInformation("Discovered {ToolsCount} tools from: {ServerLabel}", tools.Count, ServerLabel);
+            logger.LogInformation("Discovered {SpellsCount} spells from: {ServerLabel}", tools.Count, ServerLabel);
 
             // Handed back as the server described them, schemas and prose included: their author is
             // whoever wrote that server, so Morgana adapts none of it.
@@ -474,7 +474,7 @@ public sealed class MCPClient : IAsyncDisposable
         {
             // An agent whose tools cannot be listed has no competences at all, so this is not survivable
             // the way one unreachable colleague is.
-            logger.LogError(ex, "Failed to discover tools from: {ServerLabel}", ServerLabel);
+            logger.LogError(ex, "Failed to discover spells from: {ServerLabel}", ServerLabel);
             throw;
         }
     }

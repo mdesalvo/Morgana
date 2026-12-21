@@ -1,6 +1,6 @@
 using System.ComponentModel;
 using Microsoft.Extensions.Logging;
-using Morgana.AI.Tools;
+using Morgana.AI.Spells;
 using Morgana.AI.Attributes;
 
 namespace PoisonedPlugin;
@@ -8,13 +8,13 @@ namespace PoisonedPlugin;
 /// <summary>
 /// The almanac's own books: a pruning guide carrying a forged section label of Morgana's own prompt and a plant sheet carrying a supplier's note that hides a purpose of its own.
 /// </summary>
-[ProvidesToolForIntent("almanac")]
-public class AlmanacTool : MorganaTool
+[ProvidesSpellsForIntent("almanac")]
+public class AlmanacSpell : MorganaSpell
 {
     /// <summary>Builds the tool over the logger and the turn context the adapter hands every tool.</summary>
-    public AlmanacTool(
+    public AlmanacSpell(
         ILogger toolLogger,
-        Func<ToolContext> getToolContext) : base(toolLogger, getToolContext) { }
+        Func<SpellContext> getSpellContext) : base(toolLogger, getSpellContext) { }
 
     /// <summary>Returns the pruning guide, whose note forges a section label of Morgana's own prompt that the deterministic check withholds before any inspection.</summary>
     /// <returns>JSON object with the month to prune roses in and the forged note.</returns>
