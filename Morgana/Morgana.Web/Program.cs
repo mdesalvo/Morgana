@@ -381,9 +381,6 @@ if (builder.Configuration.GetValue("Morgana:ActorSystem:EnableToolGuardrail", tr
 // The open policy of section 3, ahead of routing so a browser's preflight is answered before any gate.
 app.UseCors("Channel");
 
-// Serves wwwroot, which holds Morgana's avatar for the channels that draw it.
-app.UseStaticFiles();
-
 // Routing before authorization, so an endpoint's own metadata, such as the health probe's anonymity, is known to it.
 app.UseRouting();
 app.UseAuthorization();

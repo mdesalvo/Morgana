@@ -28,7 +28,7 @@ public class ChatMessage
     /// <summary>The rich card drawn between the row's text and its quick replies; null when it carries none.</summary>
     public RichCard? RichCard { get; set; }
 
-    /// <summary>The agent that wrote the row, such as <c>Morgana</c> or <c>Morgana (Billing)</c>, which decides the avatar's colour.</summary>
+    /// <summary>The agent that wrote the row, such as <c>Morgana</c> or <c>Morgana (Billing)</c>, which decides the colour of its signature, of the ribbons and of the room's light.</summary>
     public string AgentName { get; set; } = ChatStateService.BaseAgentName;
 
     /// <summary>
@@ -69,7 +69,7 @@ public enum MessageType
     /// <summary>The visitor's own words, on the right.</summary>
     User,
 
-    /// <summary>A reply from Morgana or an agent, on the left beside the avatar.</summary>
+    /// <summary>A reply from Morgana or an agent, on her page on the left.</summary>
     Assistant,
 
     /// <summary>The local line marking where a failure broke the conversation.</summary>

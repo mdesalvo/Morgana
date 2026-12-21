@@ -333,7 +333,7 @@ div.card { background: none; }
 @keyframes fade-in { 0% { opacity: 0; } 60% { opacity: .1; } 100% { opacity: 1; } }
 .foot .pot { display: block; width: 24px; height: 28px; margin: 0 auto 8px; opacity: .8; }
 
-/* Cauldron's avatar while Morgana answers: glow, two expanding rings and six floating sparkles. */
+/* Morgana's medallion under the banner of the front page: glow, two expanding rings and six floating sparkles. */
 .aura { position: relative; width: 120px; height: 120px; display: grid; place-items: center; }
 .aura .face { display: block; position: relative; z-index: 2; width: 100px; height: 100px; border-radius: 50%; border: 3px solid var(--violet-strong); animation: avatarPulse 2.4s ease-in-out infinite; }
 /* Cauldron's animated face is taller than wide, so it is cropped to the circle around her face. */

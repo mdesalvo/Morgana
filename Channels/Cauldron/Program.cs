@@ -194,7 +194,7 @@ app.Use(async (context, next) =>
     await next();
 });
 
-// The stylesheets, the scripts, the avatars and the widget's files.
+// The stylesheets, the script, the paintings of the room and the book, the icons and the widget's files.
 app.UseStaticFiles();
 app.UseRouting();
 
