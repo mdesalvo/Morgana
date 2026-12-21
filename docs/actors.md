@@ -66,7 +66,7 @@ The guard and the diviner do quick, cheap work. They use the smallest of your th
 
 **The witch stays.** Once my accounts witch has the conversation, the customer's next messages go straight to her and the diviner rests. When she says her work is done, I add a short closing line of my own and the next message is divined again.
 
-{% include shot.html src="cauldron/agent-landing.jpg" caption="My accounts witch has the conversation. The header says who is speaking" %}
+{% include shot.html src="cauldron/agent-landing.jpg" caption="My accounts witch has the conversation. Her signature on my page says who is speaking" %}
 
 **A button needs no divining.** When the customer presses one of my own buttons, such as *Invoices* on my welcome, the choice is already clear. The message goes straight to that witch.
 

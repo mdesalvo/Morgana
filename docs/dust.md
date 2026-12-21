@@ -61,7 +61,7 @@ Checked against the vendor's prices directly: the same call costs US$ 0.0165. Th
 
 ## What the customer sees
 
-Cauldron and Grimoire show a gauge in their header that goes from 100 % down to 0.
+Cauldron shows an hourglass beside its New Conversation button and Grimoire a gauge in its header, both going from 100 % down to 0.
 
 | When | The customer reads |
 |---|---|

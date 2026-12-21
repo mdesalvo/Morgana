@@ -15,27 +15,27 @@ When a mirror opens a conversation, it tells me what it can show: cards or not, 
 My witches write one answer. Every mirror gets the version it can show.
 
 <div class="shots three">
-{% include shot.html src="cauldron/invoice-card.jpg" caption="Cauldron: the invoice as a card with buttons" %}
+{% include shot.html src="cauldron/invoice-card.jpg" caption="Cauldron: the invoice as a card with ribbons" %}
 {% include shot.html src="grimoire/invoices.jpg" caption="Grimoire: the same card drawn in a terminal" %}
 {% include shot.html src="rune/turn.jpg" caption="Rune: the same answer in plain words, within 500 characters" %}
 </div>
 
 ## Cauldron, my mirror in the browser {#cauldron}
 
-Cauldron is my home: a chat page with every enchantment switched on. Answers appear as they are written, buttons offer the likely next step and data arrives as tidy cards. A gauge in the header shows how much [magic dust]({{ '/dust/' | relative_url }}) the conversation has left. Closing the tab loses nothing: coming back opens the same conversation.
+Cauldron is my home: a conversation written in the open book on my table, with every enchantment switched on. The left page is mine: answers appear on it as they are written, signed by the witch who wrote them, in violet when it is me and in pink when it is one of my coven. The right page is the customer's: what they asked, then silk ribbons offering the likely next step or a quill on its line when I wait for their own words. Data arrives as tidy cards hanging beside me. An hourglass in the corner shows how much [magic dust]({{ '/dust/' | relative_url }}) the conversation has left. Closing the tab loses nothing: coming back opens the book where it was left.
 
 <div class="shots two">
-{% include shot.html src="cauldron/loader.jpg" caption="While I wake up, Cauldron shows one of my little spells" %}
-{% include shot.html src="cauldron/invoices.jpg" caption="Buttons offer the next step. The text box waits while they are shown" %}
-{% include shot.html src="cauldron/order.jpg" caption="An order is confirmed with the same card and buttons" %}
-{% include shot.html src="cauldron/agent-landing.jpg" caption="A witch takes the conversation. The header says who is speaking" %}
+{% include shot.html src="cauldron/loader.jpg" caption="While I wake up, Cauldron shows my glow and one of my little spells" %}
+{% include shot.html src="cauldron/invoices.jpg" caption="Ribbons offer the next step. While they are shown, the quill rests" %}
+{% include shot.html src="cauldron/order.jpg" caption="An order is confirmed with the same card and ribbons" %}
+{% include shot.html src="cauldron/agent-landing.jpg" caption="A witch takes the conversation. Her signature and her colour say who is speaking" %}
 </div>
 
 ### Hang my charm on your website
 
-You need not send customers to Cauldron's own page. Cauldron offers a **charm**, a widget in code: a small floating button that opens my real chat on top of any page. Hanging it takes one line in your site's HTML:
+You need not send customers to Cauldron's own page. Cauldron offers a **charm**, a widget in code: a small floating button that opens my real book on top of any page, as a booklet of its own. Hanging it takes one line in your site's HTML:
 
-{% include shot.html src="cauldron/widget.jpg" caption="My charm opened on a shop's page: my real chat, cards and dust gauge included" narrow=true %}
+{% include shot.html src="cauldron/widget.jpg" caption="My charm opened on a shop's page, with my welcome and its ribbons" narrow=true %}
 
 ```html
 <script src="https://your-cauldron-host/widget/morgana-widget.js" defer></script>

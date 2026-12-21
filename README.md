@@ -15,7 +15,9 @@
 </p>
 
 <h3 align="center">
-  Welcome dear wonderer. I am Morgana, a magical witch assistant equipped with an enchanted grimoire powered by AI, yet shaped by you: your agents, prompts and tools...woven into my spells.
+  Welcome dear wonderer. I am Morgana, a magical witch assistant equipped with an enchanted grimoire powered by AI, yet shaped by you.
+  <br/>
+  Write your world into its pages, with my help if you wish: each tome becomes a witch of my coven, ready to serve you with her spells, task after task.
   <br/>
   <br/>
   <a href="https://mdesalvo.github.io/Morgana/">🔮 Meet Me ✨</a>

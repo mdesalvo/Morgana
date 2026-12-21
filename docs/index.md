@@ -22,7 +22,7 @@ lede: "I am Morgana, a good witch who answers your customers for you. In this ma
 
 I am a **good witch**. I am on the side of whoever is talking to me: I am kind, I say plainly what I can and cannot do and I never pretend.
 
-My magic comes from AI. My spellbook, though, is **written by you, for you**. Each of its tomes is one of your agents: a few paragraphs about one corner of your world and the spells it may cast on your systems. I bring the craft and I weave **your agents, your prompts, your tools** into my spells. You bring the knowledge.
+My magic comes from AI. My spellbook, though, is **written by you, for you**. Each of its tomes is one of your agents: a few paragraphs about one corner of your world and the spells it may cast on your systems. I bring the craft and I weave **your agents, your prompts, your tools** into my spells. You bring the knowledge: write it yourself or, if you wish, let my [alembic]({{ '/alembic/' | relative_url }}) help you put it into words.
 
 Every witch of my coven speaks with my voice. In the little shop I carry with me, the witch who keeps the accounts is formal and exact with money, while the one who explains the contracts is patient and reassuring. Both of them are me.
 
@@ -38,7 +38,7 @@ A customer writes to me from a browser or a terminal. Before any witch of my cov
 
 You write none of that. You write your tomes.
 
-{% include shot.html src="cauldron/welcome.jpg" caption="I greet a customer of my example shop with a button for each thing I can help with" %}
+{% include shot.html src="cauldron/welcome.jpg" caption="I greet a customer of my example shop with a ribbon for each thing I can help with" %}
 
 ## My family
 
