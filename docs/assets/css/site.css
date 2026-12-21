@@ -439,6 +439,8 @@ div.card { background: none; }
   /* On a wide column the same turn on three mirrors sits side by side and a pair of terminal shots shares the row. */
   .shots { grid-template-columns: 1fr 1fr; }
   .shots.three { grid-template-columns: repeat(3, 1fr); }
+  /* Three shots of one turn sit in equal frames, as tall as the squarest of them: a wider picture is centred in its frame, never cropped. */
+  .shots.three .shot img { aspect-ratio: 1092 / 914; object-fit: contain; }
   .cards { grid-template-columns: repeat(3, 1fr); }
 }
 
