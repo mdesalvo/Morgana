@@ -7,7 +7,6 @@ lede: "I am Morgana, a good witch who answers your customers for you. In this ma
 <div class="hero">
   <div class="frontispiece">
     <picture class="banner"><source srcset="{{ '/assets/images/brand/banner.jpg' | relative_url }}" media="(prefers-reduced-motion: reduce)"><img src="{{ '/assets/images/brand/banner-animated.webp' | relative_url }}" alt="Morgana, the good witch, before her cauldron"></picture>
-    <div class="aura"><span class="glow"></span><span class="ring"></span><span class="ring two"></span><picture class="face"><source srcset="{{ '/assets/images/brand/morgana.jpg' | relative_url }}" media="(prefers-reduced-motion: reduce)"><img src="{{ '/assets/images/brand/morgana-animated.webp' | relative_url }}" alt=""></picture><span class="sparkle s1"></span><span class="sparkle s2"></span><span class="sparkle s3"></span><span class="sparkle s4"></span><span class="sparkle s5"></span><span class="sparkle s6"></span></div>
   </div>
   <h1>Welcome to my <em>spellbook</em></h1>
   <p>I am Morgana. I speak to your customers through a coven of specialised witches. You write what each of them knows, in plain words. I take care of all the rest of the magic.</p>

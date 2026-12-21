@@ -282,13 +282,12 @@ div.card { background: none; }
 .prose details[open] summary::before { transform: rotate(90deg); }
 .prose details > :last-child { margin-bottom: 18px; }
 
-/* Home: the banner is the frontispiece, Morgana's aura rises over its lower edge. */
+/* Home: the banner is the frontispiece. */
 .hero { margin-bottom: 8px; }
-.frontispiece { position: relative; margin: 0 0 64px; }
+.frontispiece { position: relative; margin: 0 0 28px; }
 /* On a wide column the banner would grow taller than the screen, so it is capped and cropped around Morgana and her book. */
 .frontispiece > .banner { display: block; }
 .frontispiece > .banner img { display: block; width: 100%; max-height: min(460px, 52vh); object-fit: cover; object-position: 50% 45%; border-radius: 10px; box-shadow: var(--shadow); }
-.frontispiece .aura { position: absolute; left: 22px; bottom: -54px; }
 .hero h1 em { font-style: italic; color: var(--violet); }
 .hero p { font-size: 19px; color: var(--soft); max-width: 80ch; margin: 0 0 22px; }
 .btns { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 34px; }
@@ -333,44 +332,6 @@ div.card { background: none; }
 @keyframes fade-in { 0% { opacity: 0; } 60% { opacity: .1; } 100% { opacity: 1; } }
 .foot .pot { display: block; width: 24px; height: 28px; margin: 0 auto 8px; opacity: .8; }
 
-/* Morgana's medallion under the banner of the front page: glow, two expanding rings and six floating sparkles. */
-.aura { position: relative; width: 120px; height: 120px; display: grid; place-items: center; }
-.aura .face { display: block; position: relative; z-index: 2; width: 100px; height: 100px; border-radius: 50%; border: 3px solid var(--violet-strong); animation: avatarPulse 2.4s ease-in-out infinite; }
-/* Cauldron's animated face is taller than wide, so it is cropped to the circle around her face. */
-.aura .face img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: 50% 20%; }
-.aura .glow { position: absolute; inset: 6px; border-radius: 50%; background: radial-gradient(circle, rgba(167, 139, 250, .55), transparent 70%); animation: glowPulse 2.4s ease-in-out infinite; }
-.aura .ring { position: absolute; top: 50%; left: 50%; width: 116px; height: 116px; transform: translate(-50%, -50%); opacity: 0; border: 2px solid rgba(167, 139, 250, .8); border-radius: 50%; animation: ringExpand 3s ease-out infinite; }
-.aura .ring.two { animation-delay: -1.5s; border-color: rgba(236, 72, 153, .7); }
-.aura .sparkle {
-  position: absolute; z-index: 3; width: 7px; height: 7px; border-radius: 50%; opacity: 0;
-  background: radial-gradient(circle, #fff 0%, #e9d5ff 50%, transparent 100%);
-  box-shadow: 0 0 8px rgba(255, 255, 255, .9), 0 0 12px rgba(167, 139, 250, .6);
-  animation: sparkleFloat 2.2s ease-out infinite;
-}
-.aura .s1 { top: 8%; left: 16%; animation-delay: 0s; }
-.aura .s2 { top: 12%; right: 12%; animation-delay: .35s; }
-.aura .s3 { bottom: 12%; left: 12%; animation-delay: .7s; }
-.aura .s4 { top: 2%; left: 46%; animation-delay: 1.05s; }
-.aura .s5 { bottom: 22%; right: 10%; animation-delay: 1.4s; }
-.aura .s6 { top: 40%; right: 2%; animation-delay: 1.75s; }
-@keyframes avatarPulse {
-  0%, 100% { transform: scale(1); box-shadow: 0 0 30px rgba(139, 92, 246, .6), 0 0 60px rgba(139, 92, 246, .3); }
-  50% { transform: scale(1.05); box-shadow: 0 0 46px rgba(167, 139, 250, .8), 0 0 90px rgba(167, 139, 250, .4); }
-}
-@keyframes glowPulse { 0%, 100% { transform: scale(1); opacity: .7; } 50% { transform: scale(1.5); opacity: 1; } }
-@keyframes ringExpand {
-  0% { transform: translate(-50%, -50%) scale(.8) rotate(0deg); opacity: 0; }
-  50% { opacity: .6; }
-  100% { transform: translate(-50%, -50%) scale(1.45) rotate(180deg); opacity: 0; }
-}
-@keyframes sparkleFloat {
-  0% { opacity: 0; transform: translate(0, 0) scale(0) rotate(0deg); }
-  20% { opacity: 1; transform: translate(0, 0) scale(1.2) rotate(90deg); }
-  40% { opacity: 1; transform: translate(0, -12px) scale(1) rotate(180deg); }
-  70% { opacity: .8; transform: translate(0, -28px) scale(.8) rotate(270deg); }
-  100% { opacity: 0; transform: translate(0, -40px) scale(.3) rotate(360deg); }
-}
-
 /* The brew: mystic smoke curling up from below and a few glowing motes rising through it, both faint enough
    never to compete with the words. The smoke is blurred once and only ever moved, which keeps it cheap to animate. */
 .brew { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
@@ -411,7 +372,6 @@ div.card { background: none; }
 @media (max-width: 639px) {
   .copy { display: none; }
   .brew { opacity: .5; }
-  .frontispiece .aura { left: 12px; bottom: -50px; transform: scale(.85); transform-origin: left bottom; }
 }
 
 @media (min-width: 640px) {
@@ -446,7 +406,6 @@ div.card { background: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .brew { display: none; }
-  .cauldron-svg .bubble, .aura *, .aura .face { animation: none !important; }
-  .aura .sparkle { opacity: .8; }
+  .cauldron-svg .bubble { animation: none !important; }
   .card, .side { transition: none; }
 }
