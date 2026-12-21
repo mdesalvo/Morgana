@@ -1,54 +1,59 @@
 /* ==============================================================================
-   FADING MESSAGE - notices, on the side of the room where nothing else hangs
+   FADING MESSAGE - Morgana's notes about the conversation itself, hung under the hourglass
    ============================================================================== */
 
-/* The card takes the left of the room and Morgana its middle */
 .temporary-messages-container {
     position: fixed;
     z-index: 8;
     top: 58px;
     right: 22px;
-    width: 27vw;
+    width: min(27vw, 380px);
 }
 
+/* A slip dyed in the colour of how grave it is, written in the type of the book's pages so it belongs to the room */
 .temporary-message-banner {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 8px;
+    margin-bottom: 10px;
     padding: 10px 16px;
-    border-left: 4px solid #ec4899;
-    border-radius: 12px;
-    background: rgba(13, 7, 28, .88);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, .4);
-    color: #efe8ff;
-    font: 14px/1.4 system-ui, 'Segoe UI', Roboto, sans-serif;
-    animation: slideIn .3s ease-out;
+    border: 1px solid rgba(255, 236, 200, .35);
+    border-radius: 14px;
+    background:
+        radial-gradient(130% 160% at 30% 20%, rgba(255, 255, 255, .16), transparent 60%),
+        linear-gradient(170deg, rgb(var(--dye)), rgb(var(--dye-deep)));
+    box-shadow: 0 8px 22px rgba(0, 0, 0, .55), 0 0 18px rgba(var(--dye), .45);
+    color: #fbf1dc;
+    font: 15px/1.4 'TeX Gyre Pagella', Georgia, serif;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, .35);
+    transform: rotate(-.5deg);
+    transform-origin: top right;
+    animation: unfurl .35s ease-out;
 }
 
-.temporary-message-banner.error { border-left-color: #ef4444; }
-
-/* Violet, never the red of an error: the conversation is spent and there is nothing to retry. This notice does not fade. */
-.temporary-message-banner.dust-exhausted { border-left-color: #8b5cf6; }
-
-.temporary-message-banner .banner-icon {
-    flex-shrink: 0;
-    font-size: 20px;
-}
+/* Amber for an advisory, a dark red for a failure, her violet for the end of the conversation */
+.temporary-message-banner.warning { --dye: 176, 112, 22; --dye-deep: 120, 70, 10; }
+.temporary-message-banner.error { --dye: 150, 32, 32; --dye-deep: 96, 16, 22; }
+.temporary-message-banner.dust-exhausted { --dye: 109, 40, 217; --dye-deep: 62, 18, 130; }
 
 /* Applied when the FadingMessage component sets isFading, two seconds before it goes */
 .temporary-message-banner.fading { animation: fadeOut 2s ease-out forwards; }
 
-@keyframes slideIn {
-    from { transform: translateX(30%); opacity: 0; }
+@keyframes unfurl {
+    from { transform: rotate(-.5deg) scaleY(.2); opacity: 0; }
 }
 
 @keyframes fadeOut {
-    to { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 0; transform: rotate(-.5deg) translateY(-12px); }
 }
 
-/* Morgana's face begins right under the state line's surroundings: the notice stays on the window above her hat */
+/* In the booklet the notes keep the corner under the hourglass, narrower so the hat and the face stay clear */
 @media (max-width: 800px) {
-    .temporary-messages-container { top: 50px; left: 12px; right: 12px; width: auto; }
-    .temporary-message-banner { padding: 6px 12px; font-size: 13px; }
+    .temporary-messages-container {
+        top: 50px;
+        right: 12px;
+        width: min(42vw, 300px);
+    }
+
+    .temporary-message-banner {
+        padding: 7px 11px;
+        font-size: 13px;
+    }
 }

@@ -101,7 +101,8 @@
                     <p class="said hand">@asked.Text</p>
                 }
 
-                @if (openSpread != null && GetOffering(openSpread) is { } offering)
+                @* A spent budget takes the ribbons off the open page, as it takes the quill: Morgana would refuse whatever they sent. *@
+                @if (openSpread != null && !(isLatestOpen && ChatStateService.IsConversationDeadFromDust()) && GetOffering(openSpread) is { } offering)
                 {
                     <PagedView @key="offering">
                         <QuickReplyButton Replies="@offering.QuickReplies"

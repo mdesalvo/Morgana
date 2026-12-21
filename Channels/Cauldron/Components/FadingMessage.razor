@@ -11,9 +11,6 @@
 @if (isVisible)
 {
     <div class="temporary-message-banner @(isFading ? "fading" : "") @GetBannerClass()">
-        <span class="banner-icon">
-            @GetIcon()
-        </span>
         <span class="banner-text">@Message.Text</span>
     </div>
 }
@@ -114,28 +111,17 @@
         }
     }
 
-    /// <summary>Returns the icon of the notice's reason.</summary>
-    private string GetIcon()
-    {
-        // A refusal for calling too often and a spent budget have icons of their own; any other notice wears the warning sign.
-        return Message.ErrorReason switch
-        {
-            ChannelErrorReasons.RateLimitExceeded => "✋",
-            ChannelErrorReasons.DustBudgetExhausted => "🪄",
-            _ => "⚠️"
-        };
-    }
-
     /// <summary>Returns the CSS class that colours the banner after the kind of notice.</summary>
     private string GetBannerClass()
     {
         // The terminal notice is matched first: it gets a calm purple of its own, never the
         // alarming red of an error, which would misread as something the user could retry past.
+        // Whatever is neither is an advisory the conversation goes on after, dust thresholds and rate limits alike.
         return (IsTerminal, IsError) switch
         {
             (true, _) => "dust-exhausted",
             (_, true) => "error",
-            _ => ""
+            _ => "warning"
         };
     }
 

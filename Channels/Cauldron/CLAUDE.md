@@ -182,8 +182,12 @@ hand. A card hangs beside her and leaves its name on her page, which calls it ba
   all fit: one is either whole or on the next screenful
 - **The wheel stays in the widget**: when another page frames the book, only the book scrolls and the
   host page stays where it is
-- **Quick reply gating**: while quick replies are unanswered, a turn is in flight or the dust is spent
-  the right page offers no writing hand. Offline, both the ribbons and the hand are shut
+- **Quick reply gating**: while quick replies are unanswered or a turn is in flight the right page offers no
+  writing hand. Offline, both the ribbons and the hand are shut. A spent budget takes both off the page:
+  nothing is left there to press or to write in
+- **Notices are Morgana's notes about the conversation**, hung under the hourglass at every size and dyed after
+  how grave they are: amber for an advisory, dark red for a failure, violet for the spent budget, the one that
+  never fades
 - **The right page always says whose turn it is**: either ribbons to press or the quill glowing on its line
   when Morgana waits for the visitor's own words. A blank page reads as a finished one
 - **Nothing is invented**: the line closing a specialist's engagement is a message Morgana sends, so
