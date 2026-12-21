@@ -57,7 +57,7 @@ You compile it and put the result in my `plugins/` folder. I find the witches by
 </li>
 <li markdown="1">
 
-**Write the spells,** where a witch must reach your systems. Every spell and every ingredient needs a description, because that is all the AI ever sees of it. A spell returns facts: what it found or what it did. It never tells the witch how to behave.
+**Write the spells,** where a witch must reach your systems. A class with `[ProvidesToolForIntent]`, as in [Agents]({{ '/agents/#spells-how-a-witch-acts' | relative_url }}): each of its public methods is a spell. Every spell and every ingredient needs a description, because that is all the AI ever sees of it. A spell returns facts: what it found or what it did. It never tells the witch how to behave.
 
 </li>
 <li markdown="1">
