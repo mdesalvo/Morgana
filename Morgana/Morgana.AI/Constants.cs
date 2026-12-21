@@ -269,7 +269,7 @@ public static class Constants
     internal static class MessageProperties
     {
         /// <summary>
-        /// Marks the last assistant message of a turn as the one the user read, written by <c>MorganaAgent</c> at the end of the turn.
+        /// Marks the last assistant message of a turn as the one the user read, written on an agent's answer and on Morgana's own alike.
         /// The transcript reads it to leave out the turn's intermediate tool-calling messages.
         /// </summary>
         public const string UserFacing = "morgana:user_facing";

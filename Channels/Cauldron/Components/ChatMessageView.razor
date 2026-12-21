@@ -3,70 +3,34 @@
 @inject IMarkdownRendererService MarkdownRenderer
 
 @*
-    One row of the conversation. The chat page repaints on every typewriter tick, so each row
-    repaints only when its own message changed: an untouched row costs nothing, instead of a
+    One reply on Morgana's page. The chat page repaints on every typewriter tick, so each reply
+    repaints only when its own message changed: an untouched one costs nothing, instead of a
     Markdown pass plus a sanitizer pass per message per tick.
 *@
 
-<div class="message @Message.Role"
-     aria-label="@(Message.Type == MessageType.User ? "You" : Message.AgentName)">
-    @* Only the assistant side gets an avatar; user messages sit bare on the right *@
-    @if (Message.Type != MessageType.User)
+<article class="message @Message.Role @ChatStateService.GetAgentClass(Message.AgentName) @(Message.IsStreaming ? "streaming" : "") @(Message.Type == MessageType.Error ? "error" : "")">
+    <h1 class="message-signature">@Message.AgentName</h1>
+
+    @* A typing row is a placeholder: it holds the spot the real answer will take. *@
+    @if (Message.IsTyping)
     {
-        <img src="images/morgana-avatar.jpg"
-             alt="@Message.AgentName"
-             class="message-avatar @ChatStateService.GetAgentClass(Message.AgentName)" />
+        <TypingIndicator AgentName="@Message.AgentName" />
     }
-    <div class="message-bubble @(Message.IsStreaming ? "streaming" : "")">
-        @* A typing row is a placeholder: it holds the spot the real answer
-           will take, so nothing jumps when the two are swapped. *@
-        @if (Message.IsTyping)
-        {
-            <div class="typing-indicator @(ChatStateService.IsSpecializedAgent(Message.AgentName) ? "specialized" : "base")"
-                 role="status"
-                 aria-label="@(Message.AgentName) is typing">
-                <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2l2.4 7.4h7.6l-6 4.6 2.3 7-6.3-4.6-6.3 4.6 2.3-7-6-4.6h7.6z"/></svg></span>
-                <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2l2.4 7.4h7.6l-6 4.6 2.3 7-6.3-4.6-6.3 4.6 2.3-7-6-4.6h7.6z"/></svg></span>
-                <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2l2.4 7.4h7.6l-6 4.6 2.3 7-6.3-4.6-6.3 4.6 2.3-7-6-4.6h7.6z"/></svg></span>
-            </div>
-        }
-        else
-        {
-            <div class="message-text">
-                @renderedHtml
-            </div>
-
-            @if (Message.RichCard != null)
-            {
-                <RichCard Card="@Message.RichCard" />
-            }
-
-            @* Withheld while streaming: buttons that appear mid-sentence invite
-               a click on a reply the user has not finished reading. *@
-            @if (Message is { QuickReplies.Count: > 0, IsStreaming: false })
-            {
-                <QuickReplyButton Replies="@Message.QuickReplies"
-                                  OnSelect="@OnQuickReplySelected"
-                                  IsDisabled="@(Message.SelectedQuickReplyId != null || Message.IsLastHistoryMessage == false)"
-                                  SelectedReplyId="@Message.SelectedQuickReplyId"/>
-            }
-
-            <div class="message-time">@Message.Timestamp.ToString("HH:mm")</div>
-        }
-    </div>
-</div>
+    else
+    {
+        <div class="message-text">
+            @renderedHtml
+        </div>
+    }
+</article>
 
 @code {
     /// <summary>
     /// The message to display.
-    /// Streaming and quick-reply selection mutate it in place, so the same instance arrives again with different content.
+    /// Streaming mutates it in place, so the same instance arrives again with different content.
     /// </summary>
     [Parameter, EditorRequired]
     public required ChatMessage Message { get; set; }
-
-    /// <summary>Raised with the reply the user picked on this message's quick replies.</summary>
-    [Parameter]
-    public EventCallback<QuickReply> OnQuickReplySelected { get; set; }
 
     /// <summary>
     /// The fields of the message that the markup reads.
@@ -77,10 +41,7 @@
         string AgentName,
         MessageType Type,
         bool IsTyping,
-        bool IsStreaming,
-        string? SelectedQuickReplyId,
-        List<QuickReply>? QuickReplies,
-        Morgana.Contracts.RichCard? RichCard);
+        bool IsStreaming);
 
     /// <summary>What the row showed at its last repaint.</summary>
     private DisplayedState displayedState;
@@ -133,8 +94,5 @@
         Message.AgentName,
         Message.Type,
         Message.IsTyping,
-        Message.IsStreaming,
-        Message.SelectedQuickReplyId,
-        Message.QuickReplies,
-        Message.RichCard);
+        Message.IsStreaming);
 }

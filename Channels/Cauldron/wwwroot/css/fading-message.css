@@ -1,123 +1,54 @@
-/* ============================================================ */
-/* FADINE MESSAGE                                               */
-/* ============================================================ */
+/* ==============================================================================
+   FADING MESSAGE - notices, on the side of the room where nothing else hangs
+   ============================================================================== */
 
-/* Container for all temporary messages (sticky positioning) */
+/* The card takes the left of the room and Morgana its middle */
 .temporary-messages-container {
-    position: sticky;
-    top: 0;
-    z-index: 100;
-    margin-bottom: 16px;
+    position: fixed;
+    z-index: 8;
+    top: 58px;
+    right: 22px;
+    width: 27vw;
 }
 
-/* Individual banner styling */
 .temporary-message-banner {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 12px 16px;
-    /* Warning gradient using Cauldron theme colors (default) */
-    background: linear-gradient(135deg, rgba(236, 72, 153, 0.15) 0%, rgba(239, 68, 68, 0.1) 100%);
-    border-left: 4px solid var(--secondary-color); /* Pink */
-    border-radius: 12px;
-    /* Match existing shadow from error-banner */
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-    /* Slide down animation on mount */
-    animation: slideDown 0.3s ease-out;
     margin-bottom: 8px;
-    backdrop-filter: blur(10px);
+    padding: 10px 16px;
+    border-left: 4px solid #ec4899;
+    border-radius: 12px;
+    background: rgba(13, 7, 28, .88);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .4);
+    color: #efe8ff;
+    font: 14px/1.4 system-ui, 'Segoe UI', Roboto, sans-serif;
+    animation: slideIn .3s ease-out;
 }
 
-/* Error variant - Red gradient for error messages */
-.temporary-message-banner.error {
-    /* Red gradient for errors */
-    background: linear-gradient(135deg, rgba(239, 68, 68, 0.2) 0%, rgba(220, 38, 38, 0.15) 100%);
-    border-left: 4px solid #ef4444; /* Red */
-}
+.temporary-message-banner.error { border-left-color: #ef4444; }
 
-/* Terminal dust-exhausted variant — purple, tied to the dust gauge identity.
-   Deliberately NOT the alarming red of .error nor the pink of a rate-limit
-   warning: the conversation is simply spent. This banner never fades (the
-   component does not start its dismiss timer for terminal notices), so it
-   stays as a calm, persistent "this conversation is done" marker. */
-.temporary-message-banner.dust-exhausted {
-    background: linear-gradient(135deg,
-        color-mix(in srgb, var(--primary-color) 22%, transparent) 0%,
-        color-mix(in srgb, var(--primary-dark) 16%, transparent) 100%);
-    border-left: 4px solid var(--primary-color);
-}
+/* Violet, never the red of an error: the conversation is spent and there is nothing to retry. This notice does not fade. */
+.temporary-message-banner.dust-exhausted { border-left-color: #8b5cf6; }
 
-.temporary-message-banner.dust-exhausted .banner-icon {
-    filter: drop-shadow(0 0 4px var(--primary-color));
-}
-
-/* Icon styling */
 .temporary-message-banner .banner-icon {
-    font-size: 20px;
     flex-shrink: 0;
-    /* Glow effect matching secondary color (default) */
-    filter: drop-shadow(0 0 4px var(--secondary-color));
+    font-size: 20px;
 }
 
-/* Icon glow for error variant */
-.temporary-message-banner.error .banner-icon {
-    filter: drop-shadow(0 0 4px #ef4444); /* Red glow */
-}
+/* Applied when the FadingMessage component sets isFading, two seconds before it goes */
+.temporary-message-banner.fading { animation: fadeOut 2s ease-out forwards; }
 
-/* Text styling */
-.temporary-message-banner .banner-text {
-    flex: 1;
-    /* Use existing text-primary variable */
-    color: var(--text-primary);
-    font-size: 14px;
-    line-height: 1.4;
-    font-weight: 500;
-}
-
-/* ============================================================ */
-/* ANIMATIONS                                                   */
-/* ============================================================ */
-
-/* Slide down animation (on mount) */
-@keyframes slideDown {
-    from {
-        transform: translateY(-100%);
-        opacity: 0;
-    }
-    to {
-        transform: translateY(0);
-        opacity: 1;
-    }
-}
-
-/* Fade out animation (last 2 seconds before dismissal) */
-/* Applied when FadingMessage component sets isFading=true */
-.temporary-message-banner.fading {
-    animation: fadeOut 2s ease-out forwards;
+@keyframes slideIn {
+    from { transform: translateX(30%); opacity: 0; }
 }
 
 @keyframes fadeOut {
-    from {
-        opacity: 1;
-        transform: translateY(0);
-    }
-    to {
-        opacity: 0;
-        transform: translateY(-20px); /* Slide up slightly while fading */
-    }
+    to { opacity: 0; transform: translateY(-20px); }
 }
 
-/* Smaller padding and font sizes on mobile */
-@media (max-width: 640px) {
-    .temporary-message-banner {
-        padding: 10px 12px;
-    }
-
-    .temporary-message-banner .banner-icon {
-        font-size: 18px;
-    }
-
-    .temporary-message-banner .banner-text {
-        font-size: 13px;
-    }
+/* Morgana's face begins right under the state line's surroundings: the notice stays on the window above her hat */
+@media (max-width: 800px) {
+    .temporary-messages-container { top: 50px; left: 12px; right: 12px; width: auto; }
+    .temporary-message-banner { padding: 6px 12px; font-size: 13px; }
 }

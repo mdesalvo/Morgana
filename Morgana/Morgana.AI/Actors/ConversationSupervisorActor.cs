@@ -295,10 +295,11 @@ public class ConversationSupervisorActor : MorganaActor
             // Dated once, so the record and the push agree and a returning client recognises the greeting it already has.
             DateTime presentationTimestamp = DateTime.UtcNow;
 
-            // The welcome is Morgana's first word, filed in her own row.
-            await conversationPersistenceService.AppendOrchestratorMessagesAsync(
-                conversationId,
-                [new ChatMessage(ChatRole.Assistant, ctx.Message) { CreatedAt = presentationTimestamp }]);
+            // The welcome is Morgana's first word, filed in her own row with the buttons it offers: a visitor who reloads
+            // the page before choosing finds them where they were.
+            ChatMessage presentationMessage = new(ChatRole.Assistant, ctx.Message) { CreatedAt = presentationTimestamp };
+            presentationMessage.StampDeliveredAnswer(ctx.Message, quickReplies, null);
+            await conversationPersistenceService.AppendOrchestratorMessagesAsync(conversationId, [presentationMessage]);
 
             // The adapting channel fits the welcome to the conversation's capabilities before the transport carries it.
             await channelService.SendMessageAsync(new ChannelMessage

@@ -18,10 +18,16 @@ public interface IStreamingService : IAsyncDisposable
     Task HandleChunkAsync(string chunkText);
 
     /// <summary>
-    /// Finalizes the current streaming session with the complete message metadata.
-    /// The server's text replaces the streamed one and whatever was still buffered is dropped.
+    /// Gives the current streaming session its complete message.
+    /// The server's text takes over what is left to reveal, which is typed out to its end before the buttons and the card appear.
     /// </summary>
     void FinalizeStreaming(ChannelMessage completeMessage);
+
+    /// <summary>
+    /// Completes once the response being typed out is whole on screen, at once when none is.
+    /// A reply that follows another waits for it, so neither cuts the other short.
+    /// </summary>
+    Task RevealCompletion { get; }
 
     /// <summary>
     /// True while text already received is still being revealed.

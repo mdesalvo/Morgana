@@ -200,10 +200,10 @@
     right: 20px;
     bottom: 104px;
 
-    width: 512px;
+    width: 560px;
     /* Never taller than the space left above the launcher, so the panel cannot run off
        the top of a short viewport (a laptop with browser chrome, a split window). */
-    height: min(682px, calc(100vh - 140px));
+    height: min(712px, calc(100vh - 124px));
 
     border: 1px solid rgba(139, 92, 246, 0.35);
     border-radius: 16px;
@@ -239,11 +239,11 @@
    ==========================================================================
    Below this width a floating panel would leave a useless sliver of host page around
    it, so the chat takes the screen instead and the launcher rides above it as the
-   only way back out. The number is tied to the panel: 512px of panel plus its 20px right
-   offset plus the same clearance on the left is 552, so anything under 560 has to go
+   only way back out. The number is tied to the panel: 560px of panel plus its 20px right
+   offset plus the same clearance on the left is 600, so anything under 608 has to go
    full-screen or the panel hangs off the left edge. Change the width, change this. */
 
-@media (max-width: 560px) {
+@media (max-width: 608px) {
     .panel {
         right: 0;
         bottom: 0;

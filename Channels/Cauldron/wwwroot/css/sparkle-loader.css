@@ -5,13 +5,14 @@
 .magical-loader {
     text-align: center;
     padding: 20px;
-    position: relative;
+    position: fixed;
+    inset: 0;
+    background: #110a1f;
+    font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    flex: 1;
-    min-height: 0;
 }
 
 /* Magic Sparkle Core - Main glowing center */

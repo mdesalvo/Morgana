@@ -1,6 +1,7 @@
-/* Morgana Chat Styles */
+/* ==============================================================================
+   SITE - fonts, palette, the painted room and the state line
+   ============================================================================== */
 
-/* Served from Cauldron itself (SIL OFL, licence beside the file) so the page calls no third-party host. */
 @font-face {
     font-family: 'Cinzel';
     src: url('../fonts/cinzel-latin-700-normal.woff2') format('woff2');
@@ -9,513 +10,266 @@
     font-display: swap;
 }
 
+@font-face {
+    font-family: 'TeX Gyre Pagella';
+    src: url('../fonts/tex-gyre-pagella-400-normal.woff2') format('woff2');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'TeX Gyre Pagella';
+    src: url('../fonts/tex-gyre-pagella-700-normal.woff2') format('woff2');
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'TeX Gyre Pagella';
+    src: url('../fonts/tex-gyre-pagella-400-italic.woff2') format('woff2');
+    font-weight: 400;
+    font-style: italic;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'TeX Gyre Chorus';
+    src: url('../fonts/tex-gyre-chorus-500-italic.woff2') format('woff2');
+    font-weight: 400 700;
+    font-style: normal;
+    font-display: swap;
+}
+
 :root {
-    --primary-color: #8b5cf6;
-    --primary-dark: #6d28d9;
-    --secondary-color: #ec4899;
-    --user-color: #e0b15a; /* candlelight gold: the visitor, apart from both speakers */
-    --bg-color: #110a1f;
-    --surface-color: #1a1230;
-    --surface-light: #2a2145;
-    --text-primary: #f1f5f9;
-    --text-secondary: #94a3b8;
-    --border-radius: 16px;
+    /* Morgana's violet: her ink, her silk, her light. A specialist's pink replaces it in .study.agent */
+    --speaker: #6d28d9;
+    --silk: #6d3bd1;
+    --glow: 139, 92, 246;
+    --ink: #2b1836;
+    --gold-ink: #6f3905;
+    --faded: #3f2a14;
+    --rule: #a6834f;
+    --candle: #e9cf9d;
+    --size: clamp(17px, 2.25vh, 25px);
+    --scene: max(100vw, 150vh);
+}
+
+/* A page may hold two hands, the agent's farewell and Morgana's closing line: each signs in its own colour */
+.message.morgana {
+    --speaker: #6d28d9;
+}
+
+.study.agent,
+.message.agent {
+    --speaker: #8d1f63;
+    --silk: #b8256f;
+    --glow: 236, 72, 153;
 }
 
 * {
-    margin: 0;
-    padding: 0;
     box-sizing: border-box;
+    margin: 0;
 }
 
 body {
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
-    -webkit-font-smoothing: antialiased;
-    background: var(--bg-color);
-    color: var(--text-primary);
     height: 100vh;
     overflow: hidden;
+    background: #0b0616;
+    color: var(--ink);
+    font: var(--size)/1.48 'TeX Gyre Pagella', 'Palatino Linotype', Palatino, Georgia, serif;
 }
 
-::selection {
-    background: color-mix(in srgb, var(--primary-color) 45%, transparent);
-    color: var(--text-primary);
+button {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    text-align: left;
 }
 
-.chat-container {
-    display: flex;
-    flex-direction: column;
-    height: 100vh;
-    max-width: 1200px;
-    margin: 0 auto;
-    background: var(--surface-color);
-    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+/* The router moves the focus to the first heading for screen readers: it is not a control */
+h1:focus {
+    outline: 0;
 }
 
-.chat-header {
-    background: var(--surface-color);
-    padding: 20px 24px;
-    border-bottom: 1px solid var(--surface-light);
+:focus-visible:not(h1) {
+    outline: 2px solid var(--speaker);
+    outline-offset: 3px;
+    border-radius: 4px;
 }
 
-.header-content {
+/* ----- The room -----
+   The whole window shows; only on very wide screens does it slide up, to keep Morgana's chin above the book. */
+.room {
+    position: fixed;
+    left: 50%;
+    top: min(0px, 41.5vh - var(--scene) * .2617);
+    width: var(--scene);
+    aspect-ratio: 3152/1536;
+    transform: translateX(-50%);
+}
+
+.room img {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+/* The trails redrawn as they waver are the painting itself, so they fade into the dark with it */
+.room img,
+.room #trail {
+    mask-image: linear-gradient(#000 80%, transparent);
+}
+
+.room canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.shade {
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(transparent 62%, rgba(8, 4, 16, .95) 84%);
+}
+
+/* The light of whoever speaks, rising behind the book and breathing while an answer is awaited */
+.aura {
+    position: fixed;
+    left: 50%;
+    bottom: 22vh;
+    width: min(1500px, 120vw);
+    height: 44vh;
+    transform: translateX(-50%);
+    background: radial-gradient(closest-side, rgba(var(--glow), .55), transparent);
+    opacity: .55;
+    pointer-events: none;
+}
+
+.study.waiting .aura {
+    animation: breathe 1.8s ease-in-out infinite;
+}
+
+@keyframes breathe {
+    50% { opacity: 1; }
+}
+
+/* ----- Waiting for Morgana: the glow alone, then the room and the book at once -----
+   .ready is the component's, once her first message has landed. .painted is book.js's, once the paintings are loaded. */
+.room,
+.shade,
+.study > .aura,
+.study > .table,
+.study > .sheet {
+    transition: opacity .9s ease;
+}
+
+body:not(.painted:has(.study.ready)) :is(.room, .shade, .study > .aura, .study > .table, .study > .sheet) {
+    opacity: 0;
+    visibility: hidden;
+}
+
+body.painted:has(.study.ready) .magical-loader {
+    display: none;
+}
+
+/* ----- The state line: the dust left and the way to start again once it is gone ----- */
+.state {
+    position: fixed;
+    z-index: 4;
+    top: 12px;
+    right: 22px;
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 18px;
+    color: var(--candle);
+    font-size: 16px;
+    font-style: italic;
+    text-shadow: 0 1px 4px #000, 0 0 10px #000;
 }
 
-.header-avatar-wrapper {
-    position: relative;
-    display: inline-block;
-    flex-shrink: 0;
-    width: 64px;
-    height: 64px;
+/* Every page load is offline for an instant: the word waits for the connection to be truly missing */
+.offline {
+    animation: fade-in .4s 1.5s both;
 }
 
-.header-avatar {
-    width: 64px;
-    height: 64px;
-    border-radius: 50%;
-    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
-    transition: border-color 0.3s ease, box-shadow 0.3s ease;
-    position: relative;
-    z-index: 2;
+/* Under the glow the connection is still being made and is often slower, so only one missing for long is told */
+body:not(.painted:has(.study.ready)) .offline {
+    animation-delay: 6s;
 }
 
-.header-avatar-wrapper.sending.morgana .header-avatar {
-    animation: avatarPulseMorgana 1.5s ease-in-out infinite;
+@keyframes fade-in {
+    from { opacity: 0; }
 }
 
-.header-avatar-wrapper.sending.agent .header-avatar {
-    animation: avatarPulseAgent 1.5s ease-in-out infinite;
+.new-conversation-btn {
+    padding: 6px 4px;
+    opacity: .75;
 }
 
-@keyframes avatarPulseMorgana {
-    0%, 100% {
-        transform: scale(1);
-        box-shadow:
-                0 0 40px rgba(139, 92, 246, 0.8),
-                0 0 80px rgba(139, 92, 246, 0.4);
-    }
-    50% {
-        transform: scale(1.08);
-        box-shadow:
-                0 0 60px rgba(167, 139, 250, 1),
-                0 0 120px rgba(167, 139, 250, 0.6);
-    }
-}
-
-@keyframes avatarPulseAgent {
-    0%, 100% {
-        transform: scale(1);
-        box-shadow:
-                0 0 40px rgba(236, 72, 153, 0.8),
-                0 0 80px rgba(236, 72, 153, 0.4);
-    }
-    50% {
-        transform: scale(1.08);
-        box-shadow:
-                0 0 60px rgba(244, 114, 182, 1),
-                0 0 120px rgba(244, 114, 182, 0.6);
-    }
-}
-
-.header-avatar-wrapper .magic-glow {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    width: 74px;
-    height: 74px;
-    border-radius: 50%;
-    z-index: 1;
-    opacity: 0;
-    transition: opacity 0.3s ease;
-    filter: blur(6px);
-    pointer-events: none;
-}
-
-.header-avatar-wrapper.sending.morgana .magic-glow {
-    background: radial-gradient(circle,
-    rgba(167, 139, 250, 0.6) 0%,
-    rgba(139, 92, 246, 0.4) 40%,
-    transparent 70%);
+.new-conversation-btn:hover {
     opacity: 1;
-    animation: glowPulseMorgana 1.5s ease-in-out infinite;
+    text-shadow: 0 0 12px rgba(var(--glow), 1), 0 1px 4px #000;
 }
 
-.header-avatar-wrapper.sending.agent .magic-glow {
-    background: radial-gradient(circle,
-    rgba(244, 114, 182, 0.6) 0%,
-    rgba(236, 72, 153, 0.4) 40%,
-    transparent 70%);
-    opacity: 1;
-    animation: glowPulseAgent 1.5s ease-in-out infinite;
+/* ----- Lost circuit: one line under the state line, never an overlay on Morgana ----- */
+#components-reconnect-modal {
+    display: none;
+    position: fixed;
+    z-index: 10;
+    top: 52px;
+    right: 26px;
+    color: var(--candle);
+    font-size: 16px;
+    font-style: italic;
+    text-shadow: 0 1px 4px #000, 0 0 10px #000;
 }
 
-@keyframes glowPulseMorgana {
-    0%, 100% {
-        transform: translate(-50%, -50%) scale(1);
-        opacity: 0.7;
-    }
-    50% {
-        transform: translate(-50%, -50%) scale(1.6);
-        opacity: 1;
-    }
+#components-reconnect-modal a {
+    color: #fff;
 }
 
-@keyframes glowPulseAgent {
-    0%, 100% {
-        transform: translate(-50%, -50%) scale(1);
-        opacity: 0.7;
-    }
-    50% {
-        transform: translate(-50%, -50%) scale(1.6);
-        opacity: 1;
-    }
+#components-reconnect-modal:is(
+    .components-reconnect-show, .components-reconnect-retrying, .components-reconnect-failed,
+    .components-reconnect-rejected, .components-reconnect-paused, .components-reconnect-resume-failed) {
+    display: block;
 }
 
-.header-avatar-wrapper .magic-ring {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    width: 84px;
-    height: 84px;
-    border: 2px solid transparent;
-    border-radius: 50%;
-    z-index: 0;
-    opacity: 0;
-    pointer-events: none;
+/* Blazor still tries in the first two states and has given up in the others */
+#components-reconnect-modal:not(.components-reconnect-show, .components-reconnect-retrying) .reconnecting,
+#components-reconnect-modal:is(.components-reconnect-show, .components-reconnect-retrying) .lost {
+    display: none;
 }
 
-.header-avatar-wrapper.sending.morgana .magic-ring {
-    opacity: 1;
-    animation: ringExpandMorgana 2s ease-out infinite;
+#blazor-error-ui {
+    position: fixed;
+    z-index: 11;
+    right: 22px;
+    bottom: 12px;
+    padding: 8px 16px;
+    border-radius: 10px;
+    background: rgba(13, 7, 28, .93);
+    color: #ffb3b3;
+    font-size: 16px;
 }
 
-.header-avatar-wrapper.sending.agent .magic-ring {
-    opacity: 1;
-    animation: ringExpandAgent 2s ease-out infinite;
+#blazor-error-ui a {
+    color: #fff;
+    cursor: pointer;
 }
 
-@keyframes ringExpandMorgana {
-    0% {
-        transform: translate(-50%, -50%) scale(0.8) rotate(0deg);
-        opacity: 0;
-        border-color: rgba(167, 139, 250, 0.8);
-    }
-    50% {
-        opacity: 0.6;
-        border-color: rgba(139, 92, 246, 0.6);
-    }
-    100% {
-        transform: translate(-50%, -50%) scale(1.4) rotate(180deg);
-        opacity: 0;
-        border-color: rgba(109, 40, 217, 0);
-    }
-}
-
-@keyframes ringExpandAgent {
-    0% {
-        transform: translate(-50%, -50%) scale(0.8) rotate(0deg);
-        opacity: 0;
-        border-color: rgba(244, 114, 182, 0.8);
-    }
-    50% {
-        opacity: 0.6;
-        border-color: rgba(236, 72, 153, 0.6);
-    }
-    100% {
-        transform: translate(-50%, -50%) scale(1.4) rotate(180deg);
-        opacity: 0;
-        border-color: rgba(219, 39, 119, 0);
-    }
-}
-
-.header-avatar-wrapper .sparkle {
-    position: absolute;
-    width: 6px;
-    height: 6px;
-    background: radial-gradient(circle, #ffffff 0%, #e9d5ff 50%, transparent 100%);
-    border-radius: 50%;
-    opacity: 0;
-    z-index: 3;
-    pointer-events: none;
-    box-shadow:
-            0 0 8px rgba(255, 255, 255, 0.9),
-            0 0 12px rgba(167, 139, 250, 0.6);
-}
-
-.header-avatar-wrapper .sparkle.s1 { top:  8%; left: 16%; }
-.header-avatar-wrapper .sparkle.s2 { top: 12%; right: 12%; }
-.header-avatar-wrapper .sparkle.s3 { bottom: 12%; left: 12%; }
-.header-avatar-wrapper .sparkle.s4 { top: 28%; left: 44%; }
-.header-avatar-wrapper .sparkle.s5 { bottom: 22%; right: 16%; }
-.header-avatar-wrapper .sparkle.s6 { top: 38%; right:  8%; }
-
-.header-avatar-wrapper.sending .sparkle    { animation: sparkleFloat 1.8s ease-out infinite; }
-.header-avatar-wrapper.sending .sparkle.s1 { animation-delay: 0.0s; }
-.header-avatar-wrapper.sending .sparkle.s2 { animation-delay: 0.3s; }
-.header-avatar-wrapper.sending .sparkle.s3 { animation-delay: 0.6s; }
-.header-avatar-wrapper.sending .sparkle.s4 { animation-delay: 0.9s; }
-.header-avatar-wrapper.sending .sparkle.s5 { animation-delay: 1.2s; }
-.header-avatar-wrapper.sending .sparkle.s6 { animation-delay: 1.5s; }
-
-@keyframes sparkleFloat {
-    0% {
-        opacity: 0;
-        transform: translate(0, 0) scale(0) rotate(0deg);
-    }
-    20% {
-        opacity: 1;
-        transform: translate(0, 0) scale(1.2) rotate(90deg);
-    }
-    40% {
-        opacity: 1;
-        transform: translate(0, -12px) scale(1) rotate(180deg);
-    }
-    70% {
-        opacity: 0.8;
-        transform: translate(0, -28px) scale(0.8) rotate(270deg);
-    }
-    100% {
-        opacity: 0;
-        transform: translate(0, -40px) scale(0.3) rotate(360deg);
-    }
-}
-
-.header-avatar-wrapper.morgana .header-avatar {
-    border: 3px solid var(--primary-color);
-}
-
-.header-avatar-wrapper.agent .header-avatar {
-    border: 3px solid var(--secondary-color);
-}
-
-.header-info h1.morgana {
-    color: var(--primary-color);
-}
-
-.header-info h1.agent {
-    color: var(--secondary-color);
-}
-
-.header-info h1 {
-    font-family: 'Cinzel', Georgia, serif;
-    letter-spacing: 0.04em;
-    font-size: 24px;
-    font-weight: 700;
-    margin: 0;
-    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-}
-
-/* FocusOnNavigate parks the focus here for screen readers: the heading is no control, so it shows no ring. */
-.header-info h1:focus {
-    outline: none;
-}
-
-.status {
-    font-size: 14px;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-.status::before {
-    content: '';
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-}
-.status.online {
-    color: #10b981;
-}
-.status.offline {
-    color: #ef4444;
-}
-.status.online::before {
-    background: #10b981;
-    box-shadow: 0 0 8px #10b981;
-}
-.status.offline::before {
-    background: #ef4444;
-    box-shadow: 0 0 8px #ef4444;
-}
-
-.messages-container {
-    flex: 1;
-    overflow-y: auto;
-    display: flex;
-    /* column-reverse is what keeps the view pinned to the newest message: the browser anchors
-       the scroll to what is, in this direction, the start of the box. No JS involved. The single
-       .messages-inner child below flips reading order back to normal. */
-    flex-direction: column-reverse;
-    /* The stars tile at two sizes that do not divide each other so no grid shows. The two nebulae
-       are the two speakers' colours. */
-    background-color: var(--bg-color);
-    background-image:
-        radial-gradient(1px 1px at 20px 30px, rgba(255, 255, 255, 0.55), transparent 60%),
-        radial-gradient(1px 1px at 120px 150px, rgba(233, 213, 255, 0.45), transparent 60%),
-        radial-gradient(1.5px 1.5px at 170px 60px, rgba(255, 255, 255, 0.35), transparent 60%),
-        radial-gradient(1px 1px at 60px 240px, rgba(255, 255, 255, 0.40), transparent 60%),
-        radial-gradient(1.5px 1.5px at 250px 110px, rgba(233, 213, 255, 0.30), transparent 60%),
-        radial-gradient(1px 1px at 200px 270px, rgba(255, 255, 255, 0.35), transparent 60%),
-        radial-gradient(ellipse 60% 45% at 85% 10%, color-mix(in srgb, var(--primary-color) 14%, transparent), transparent 70%),
-        radial-gradient(ellipse 50% 40% at 10% 95%, color-mix(in srgb, var(--secondary-color) 8%, transparent), transparent 70%);
-    background-size: 211px 211px, 211px 211px, 211px 211px, 307px 307px, 307px 307px, 307px 307px, 100% 100%, 100% 100%;
-    background-repeat: repeat, repeat, repeat, repeat, repeat, repeat, no-repeat, no-repeat;
-    scrollbar-width: thin;
-    scrollbar-color: color-mix(in srgb, var(--primary-color) 45%, transparent) transparent;
-}
-
-/* Holds the actual conversation in natural top-to-bottom order and carries the padding and gap
-   that used to sit on the scrolling container. It grows to fill the box so a short conversation
-   still starts at the top and never shrinks, so a long one stays scrollable. */
-.messages-inner {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    padding: 24px;
-    flex-grow: 1;
-    flex-shrink: 0;
-}
-
-.message {
-    display: flex;
-    gap: 12px;
-    animation: slideIn 0.3s ease-out;
-}
-
-@keyframes slideIn {
-    from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: translateY(0); }
-}
-
-.message.user {
-    flex-direction: row-reverse;
-}
-
-.message-avatar {
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    flex-shrink: 0;
-    transition: border-color 0.3s ease;
-}
-
-.message-avatar.morgana {
-    border: 2px solid var(--primary-color);
-}
-
-.message-avatar.agent {
-    border: 2px solid var(--secondary-color);
-}
-
-.message-bubble {
-    max-width: 50%;
-    padding: 12px 16px;
-    border-radius: var(--border-radius);
-}
-
-/* The visitor writes in candlelight: a colour neither speaker uses, so the three voices never share one. */
-.message.user .message-bubble {
-    background: linear-gradient(135deg, color-mix(in srgb, var(--user-color) 22%, var(--surface-light)), var(--surface-color) 80%);
-    border: 1px solid color-mix(in srgb, var(--user-color) 55%, transparent);
-    box-shadow: 0 0 16px color-mix(in srgb, var(--user-color) 18%, transparent);
-    color: #fdf6e3;
-}
-
-.message.assistant .message-bubble {
-    background: var(--surface-light);
-}
-
-/* The colour is read from the avatar's class on the same row, so the bubble follows exactly the
-   speaker the code already decided and no markup carries a second copy of that decision. */
-.message.assistant:has(> .message-avatar.morgana) > .message-bubble {
-    background: linear-gradient(160deg, color-mix(in srgb, var(--primary-color) 12%, var(--surface-light)), var(--surface-light) 70%);
-    border: 1px solid color-mix(in srgb, var(--primary-color) 35%, transparent);
-    box-shadow: 0 0 14px color-mix(in srgb, var(--primary-color) 12%, transparent);
-}
-
-.message.assistant:has(> .message-avatar.agent) > .message-bubble {
-    background: linear-gradient(160deg, color-mix(in srgb, var(--secondary-color) 12%, var(--surface-light)), var(--surface-light) 70%);
-    border: 1px solid color-mix(in srgb, var(--secondary-color) 35%, transparent);
-    box-shadow: 0 0 14px color-mix(in srgb, var(--secondary-color) 12%, transparent);
-}
-
-.typing-indicator {
-    display: flex;
-    gap: 6px;
-    padding: 8px 0;
-}
-
-.typing-indicator span {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    animation: bounce 1.4s infinite ease-in-out;
-}
-
-.typing-indicator span:nth-child(1) { animation-delay: -0.32s; }
-.typing-indicator span:nth-child(2) { animation-delay: -0.16s; }
-
-@keyframes bounce {
-    0%, 80%, 100% { transform: scale(0); opacity: 0.5; }
-    40% { transform: scale(1); opacity: 1; }
-}
-
-.input-container {
-    display: flex;
-    gap: 12px;
-    padding: 20px 24px;
-    background: var(--surface-color);
-}
-
-.message-input {
-    flex: 1;
-    padding: 18px 18px;
-    border: 2px solid var(--surface-light);
-    border-radius: 24px;
-    background: var(--bg-color);
-    color: var(--text-primary);
-    font-size: 15px;
-    resize: none;
-}
-
-.message-input.morgana:focus {
-    border-color: var(--primary-color);
-    outline: none;
-}
-
-.message-input.agent:focus {
-    border-color: var(--secondary-color);
-    outline: none;
-}
-
-.message-input.morgana { caret-color: var(--primary-color); }
-.message-input.agent   { caret-color: var(--secondary-color); }
-
-.message-time {
-    font-size: calc(1em - 4px);
-    opacity: 0.6;
-    margin-top: 8px;
-    text-align: right;
+@media (max-width: 800px) {
+    .room { top: -8vh; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .message.assistant .message-bubble.streaming {
-        animation: none;
-    }
-}
-
-/* The Widget's panel is a fixed 512px (morgana-widget.css), comfortably inside this breakpoint,
-   so this also covers any narrow phone tab open directly on Cauldron — a shared benefit, not a
-   conflict. Trimming message text and padding here is what keeps bubbles and their line-count from
-   stretching a conversation vertically in a space this narrow. .message-time inherits via calc(1em),
-   so it shrinks along with .message-bubble without a rule of its own. */
-@media (max-width: 600px) {
-    .message-bubble {
-        font-size: 14px;
-        padding: 10px 14px;
+    *,
+    *::before {
+        animation: none !important;
+        transition: none !important;
     }
 }

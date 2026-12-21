@@ -5,7 +5,7 @@ namespace Cauldron.Services;
 
 /// <summary>
 /// Fetches a conversation's message history over HTTP.
-/// Deliberately not SignalR: the caller needs the whole history in one awaited call, so it can hold the loader up until
+/// Deliberately not SignalR: the caller needs the whole history in one awaited call, so it can hold the glow up until
 /// the chat is ready to render. Every failure returns null and leaves the recovery decision to the caller.
 /// </summary>
 public class ConversationHistoryService : IConversationHistoryService

@@ -1,12 +1,28 @@
-/* Markdown rendering inside chat bubbles */
+/* Markdown rendering on Morgana's page */
 
 .message-text h1,
 .message-text h2,
 .message-text h3,
 .message-text h4 {
-    color: var(--text-primary);
-    font-weight: 600;
+    font-weight: 700;
     margin: 0.6em 0 0.3em;
+}
+
+/* A heading never closes a screenful. Firefox ignores "break-after", so the heading also claims the room of the lines it names */
+.message-text :is(h1, h2, h3, h4) {
+    break-after: avoid;
+    break-inside: avoid;
+}
+
+.message-text :is(h1, h2, h3, h4)::after {
+    content: "";
+    display: block;
+    height: 2.6em;
+    margin-bottom: -2.6em;
+}
+
+.message-text tr {
+    break-inside: avoid;
 }
 
 .message-text h1 { font-size: 1.3em; }
@@ -15,38 +31,30 @@
 .message-text h4 { font-size: 1em; }
 
 .message-text p {
-    margin: 0.4em 0;
-    line-height: 1.5;
+    margin: 0 0 0.45em;
 }
 
 .message-text strong {
-    color: var(--text-primary);
-    font-weight: 600;
+    font-weight: 700;
 }
 
 .message-text em {
     font-style: italic;
-    color: var(--text-secondary);
 }
 
 .message-text ol,
 .message-text ul {
-    margin: 0.4em 0;
-    padding-left: 1.4em;
+    margin: 0 0 0.45em;
+    padding-left: 1.1em;
 }
 
 .message-text li {
-    margin: 0.3em 0;
-    line-height: 1.5;
-}
-
-.message-text li + li {
-    margin-top: 0.25em;
+    margin: 0;
 }
 
 .message-text code {
     background: rgba(139, 92, 246, 0.15);
-    color: var(--primary-color);
+    color: var(--speaker);
     padding: 0.15em 0.4em;
     border-radius: 4px;
     font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
@@ -54,44 +62,43 @@
 }
 
 .message-text pre {
-    background: var(--bg-color);
-    border: 1px solid var(--surface-light);
+    background: rgba(139, 92, 246, 0.07);
+    border: 1px solid var(--rule);
     border-radius: 8px;
     padding: 0.8em 1em;
     margin: 0.5em 0;
-    overflow-x: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
 }
 
 .message-text pre code {
     background: none;
-    color: var(--text-primary);
     padding: 0;
     font-size: 0.85em;
 }
 
 .message-text blockquote {
-    border-left: 3px solid var(--primary-color);
+    border-left: 3px solid var(--speaker);
     margin: 0.5em 0;
     padding: 0.3em 0.8em;
-    color: var(--text-secondary);
     background: rgba(139, 92, 246, 0.05);
     border-radius: 0 6px 6px 0;
 }
 
 .message-text a {
-    color: var(--primary-color);
+    color: var(--speaker);
     text-decoration: none;
     transition: color 0.2s ease;
 }
 
 .message-text a:hover {
-    color: var(--secondary-color);
+    color: var(--speaker);
     text-decoration: underline;
 }
 
 .message-text hr {
     border: none;
-    border-top: 1px solid var(--surface-light);
+    border-top: 1px solid var(--rule);
     margin: 0.6em 0;
 }
 
@@ -104,7 +111,7 @@
 
 .message-text th,
 .message-text td {
-    border: 1px solid var(--surface-light);
+    border: 1px solid var(--rule);
     padding: 0.4em 0.6em;
     text-align: left;
 }
@@ -114,7 +121,7 @@
     font-weight: 600;
 }
 
-/* First and last element margin cleanup inside bubbles */
+/* First and last element margin cleanup on the page */
 .message-text > :first-child {
     margin-top: 0;
 }

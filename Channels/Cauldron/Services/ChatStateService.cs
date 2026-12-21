@@ -111,6 +111,39 @@ public class ChatStateService : IChatStateService
     }
 
     /// <inheritdoc />
+    public List<Spread> GetSpreads()
+    {
+        List<Spread> spreads = [];
+
+        // The conversation in the order it was spoken: Morgana opens it, so her welcome is the first pair of pages.
+        foreach (ChatMessage chatMessage in ChatMessages)
+        {
+            // The visitor's words are the answer to the pages they were written on and the question of the next ones.
+            if (chatMessage.Type == MessageType.User)
+            {
+                if (spreads.Count > 0)
+                    spreads[^1] = spreads[^1] with { Answer = chatMessage };
+                spreads.Add(new Spread(chatMessage, [], null, null));
+                continue;
+            }
+
+            // Morgana speaks before anyone asked her anything: her welcome opens the book.
+            if (spreads.Count == 0)
+                spreads.Add(new Spread(null, [], null, null));
+
+            // One exchange may hold several replies: an agent's last answer is followed by Morgana's own closing line.
+            spreads[^1].Replies.Add(chatMessage);
+
+            // A card belongs to the pages it was shown on and to no later ones: the conversation has moved on from it.
+            if (chatMessage.RichCard != null)
+                spreads[^1] = spreads[^1] with { Card = chatMessage.RichCard };
+        }
+
+        // The whole book, whose last pages are the live ones.
+        return spreads;
+    }
+
+    /// <inheritdoc />
     public void AddTypingIndicator()
     {
         // It lives in the message list rather than beside it, so it holds the spot the real answer will take and the

@@ -221,9 +221,13 @@ public class ConversationManagerActor : MorganaActor
         // Morgana said it, so it goes on her side of the conversation: otherwise a client rereading the history
         // finds its own question with no answer under it.
         if (response.RecordedTimestamp is null)
-            await conversationPersistenceService.AppendOrchestratorMessagesAsync(
-                conversationId,
-                [new ChatMessage(ChatRole.Assistant, response.Response) { CreatedAt = answerTimestamp }]);
+        {
+            // Recorded as an agent's answer is, with what the user can press: a disambiguation and a reintroduction are
+            // questions that only their buttons answer.
+            ChatMessage morganaMessage = new(ChatRole.Assistant, response.Response) { CreatedAt = answerTimestamp };
+            morganaMessage.StampDeliveredAnswer(response.Response, response.QuickReplies, response.RichCard);
+            await conversationPersistenceService.AppendOrchestratorMessagesAsync(conversationId, [morganaMessage]);
+        }
 
         try
         {
