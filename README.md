@@ -15,8 +15,8 @@
 </p>
 
 <h3 align="center">
-  Welcome dear wonderer. My name is Morgana. I am a magical witch equipped with an enchanted grimoire powered by AI, yet shaped by you.
-  <br/>
+  Welcome, dear wonderer.<br/><br/>
+  I am Morgana, a magical witch equipped with an enchanted grimoire powered by AI, yet shaped by you. <br/><br/>
   Write your world into its pages, with my help if you wish: each tome becomes a witch of my coven, ready to serve you with her spells, task after task.
   <br/>
   <br/>
