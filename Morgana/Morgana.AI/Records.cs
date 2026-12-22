@@ -743,10 +743,12 @@ public static class Records
     /// <param name="IsExitPress">Whether the user's message was the exit button, which makes the turn the farewell.</param>
     /// <param name="HasQuickReplies">Whether the model offered buttons of its own.</param>
     /// <param name="HasRichCard">Whether the model drew a card, which holds the agent in service.</param>
+    /// <param name="AwaitsWrittenValues">Whether the text asks for the values of a form that the channel cannot draw.</param>
     internal record TurnOffer(
         bool IsExitPress,
         bool HasQuickReplies,
-        bool HasRichCard);
+        bool HasRichCard,
+        bool AwaitsWrittenValues);
 
     // ==========================================================================
     // PEER CONSULTATION MODELS

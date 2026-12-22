@@ -18,7 +18,7 @@
             },
             {
               "Name": "QuickReplyDoctrine",
-              "Description": "This is the master quick-reply rule; every other quick-reply instruction is an instance of it. Quick replies are buttons that show the user their possible next steps.\n\nMake a button only for a step that one of your own tools performs and that is possible now.\n\nIf the user must type a value in their own words, ask for it in prose and emit no buttons.\nIf the user must pick one entry out of a long list of data, ask them to name it. Do not make one button per entry.\nIf you offer the user a choice of next steps, emit them as buttons. Then write one short line in your voice and do not list the choices in it.",
+              "Description": "This is the master quick-reply rule; every other quick-reply instruction is an instance of it. Quick replies are buttons that show the user their possible next steps.\n\nMake a button only for a step that one of your own tools performs and that is possible now.\n\nIf the next step needs one value that only the user can give, ask for it in prose and emit no buttons.\nIf a step needs two or more values that only the user can give, make its button with one field for each value. Do not ask for them in prose.\nIf the user must pick one entry out of a long list of data, ask them to name it. Do not make one button per entry.\nIf you offer the user a choice of next steps, emit them as buttons. Then write one short line in your voice and do not list the choices in it.",
               "Priority": 1
             },
             {

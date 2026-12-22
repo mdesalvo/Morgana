@@ -67,6 +67,21 @@
         </aside>
     }
 
+    @* The form hangs only while its reply can still be sent: a page turned, an answer given or a lost connection takes it away. *@
+    @if (formReply != null
+          && isLatestOpen
+          && ChatStateService.IsConnected
+          && !ChatStateService.IsConversationDeadFromDust()
+          && formOffering is { SelectedQuickReplyId: null }
+          && openSpread?.Replies.Contains(formOffering) == true)
+    {
+        <QuickReplyForm @key="formReply"
+                        Reply="@formReply"
+                        Values="@formValues"
+                        OnSubmit="@((reply) => SelectQuickReplyAsync(reply, formOffering))"
+                        OnClose="@(() => formReply = null)" />
+    }
+
     <div class="table">
         @* data-spread tells book.js which pages are open, so it turns a leaf when the number changes.
            It is -1 until the conversation is on screen: the glow is no page to turn. *@
@@ -178,6 +193,15 @@
     /// An unsubscription matches the very instance that was subscribed: a lambda written again would remove nothing.
     /// </summary>
     private Action? onStreamingStateChanged;
+
+    /// <summary>The quick reply whose form is open; null while none is.</summary>
+    private QuickReply? formReply;
+
+    /// <summary>The message that offered <see cref="formReply"/>.</summary>
+    private ChatMessage? formOffering;
+
+    /// <summary>What the visitor wrote on the forms of <see cref="formOffering"/>, by field.</summary>
+    private readonly Dictionary<string, string> formValues = [];
 
     /// <summary>Whether a repaint asked by the typewriter is still waiting to run.</summary>
     private bool isRepaintPending;
@@ -548,6 +572,19 @@
         if (message.SelectedQuickReplyId != null)
             return;
 
+        // A reply that needs values asks for them on its form, which comes back here with the sentence complete.
+        if (reply.Fields is { Count: > 0 })
+        {
+            // Another answer of Morgana's asks its own questions: what was written for the one before is not carried over.
+            if (!ReferenceEquals(formOffering, message))
+                formValues.Clear();
+
+            // The form takes the place of any other that this answer opened.
+            formOffering = message;
+            formReply = reply;
+            return;
+        }
+
         // Recorded on the message itself, which is what freezes the whole row and marks
         // the chosen button in the transcript.
         message.SelectedQuickReplyId = reply.Id;
@@ -657,6 +694,10 @@
     {
         // Withheld while streaming: buttons that appear mid-sentence invite a press on a reply not read to its end.
         ChatMessage? offering = spread.Replies.LastOrDefault(reply => reply is { QuickReplies.Count: > 0, IsStreaming: false });
+
+        // A sentence written through a form is shown as the visitor wrote it: the ribbon alone would hide their values.
+        if (spread.Answer != null && offering?.QuickReplies?.FirstOrDefault(reply => reply.Id == offering.SelectedQuickReplyId)?.Fields is { Count: > 0 })
+            return null;
 
         // An answer that matches no button was written by hand, so the page shows the visitor's words instead.
         return offering != null && spread.Answer != null && GetChosenReplyId(offering, spread.Answer) == null

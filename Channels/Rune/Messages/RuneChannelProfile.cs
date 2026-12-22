@@ -26,6 +26,7 @@ public static class RuneChannelProfile
             SupportsQuickReplies: false,
             SupportsStreaming: false,
             SupportsMarkdown: false,
+            SupportsForms: false,
             MaxMessageLength: configuration.GetValue<int?>("Rune:MaxMessageLength") ?? DefaultMaxMessageLength),
 
         // Rune offers no options to pick, so the newcomer is told to answer in words

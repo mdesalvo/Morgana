@@ -64,11 +64,11 @@ public class ChannelMetadataStore : IChannelMetadataStore
 
         logger.LogInformation(
             "Channel metadata registered for {ConversationId}: channel={ChannelName}, delivery={DeliveryMode}, " +
-            "rc={SupportsRichCards}, qr={SupportsQuickReplies}, str={SupportsStreaming}, md={SupportsMarkdown}, max={MaxMessageLength}",
+            "rc={SupportsRichCards}, qr={SupportsQuickReplies}, str={SupportsStreaming}, md={SupportsMarkdown}, forms={SupportsForms}, max={MaxMessageLength}",
             conversationId, channelMetadata.Coordinates.ChannelName, channelMetadata.Coordinates.DeliveryMode,
             channelMetadata.Capabilities.SupportsRichCards, channelMetadata.Capabilities.SupportsQuickReplies,
             channelMetadata.Capabilities.SupportsStreaming, channelMetadata.Capabilities.SupportsMarkdown,
-            channelMetadata.Capabilities.MaxMessageLength);
+            channelMetadata.Capabilities.SupportsForms, channelMetadata.Capabilities.MaxMessageLength);
 
         // The controller answers the channel with what Morgana will actually send it.
         return channelMetadata;
@@ -133,6 +133,10 @@ public class ChannelMetadataStore : IChannelMetadataStore
                 SupportsRichCards = false,
                 SupportsQuickReplies = false
             };
+
+        // A form opens from a button, so a channel without buttons has nothing to open one with.
+        if (!effectiveCapabilities.SupportsQuickReplies)
+            effectiveCapabilities = effectiveCapabilities with { SupportsForms = false };
 
         // Chunks bypass the adapter, so a channel whose final message gets rewritten would first show
         // the raw text and then watch it change under the user's eyes. It receives the final message alone.

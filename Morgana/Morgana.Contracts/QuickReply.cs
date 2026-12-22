@@ -10,11 +10,13 @@ namespace Morgana.Contracts;
 /// <param name="Label">The text shown on the button.</param>
 /// <param name="Value">The message text sent on the user's behalf when the button is clicked.</param>
 /// <param name="Termination">Reserved flag marking the button as an "exit to Morgana".</param>
+/// <param name="Fields">The values that the user gives on a form before the button sends: Value carries each field's id between braces where its value goes. Null when the button sends at once.</param>
 public record QuickReply(
     [property: JsonPropertyName("id")] string Id,
     [property: JsonPropertyName("label")] string Label,
     [property: JsonPropertyName("value")] string Value,
-    [property: JsonPropertyName("termination")] bool? Termination=false)
+    [property: JsonPropertyName("termination")] bool? Termination=false,
+    [property: JsonPropertyName("fields")] List<QuickReplyField>? Fields=null)
 {
     // The visual characters that the button frame adds around its label.
     private const int ButtonPadding = 4;
@@ -24,4 +26,9 @@ public record QuickReply(
     /// Only the visible label contributes because Id and Value are wire-only and never surface to the user.
     /// </summary>
     public int EstimateCost() => Label.Length + ButtonPadding;
+
+    /// <summary>The button for a channel that draws no form, which sends its label instead of a sentence with placeholders nobody can fill in.</summary>
+    public QuickReply WithoutFields() =>
+        // A button that asks for nothing already sends a whole sentence.
+        Fields is { Count: > 0 } ? this with { Value = Label, Fields = null } : this;
 }

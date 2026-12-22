@@ -19,6 +19,7 @@ public static class GrimoireChannelProfile
             SupportsQuickReplies: true,
             SupportsStreaming: true,
             SupportsMarkdown: true,
+            SupportsForms: false,
             MaxMessageLength: null),
 
         // The introduction tells a newcomer that replies stream in as they are written

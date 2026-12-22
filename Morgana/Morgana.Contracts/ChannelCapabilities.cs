@@ -9,10 +9,12 @@ namespace Morgana.Contracts;
 /// <param name="SupportsQuickReplies">True when the channel renders <see cref="QuickReply"/> buttons.</param>
 /// <param name="SupportsStreaming">True when the channel draws an answer as it is streamed.</param>
 /// <param name="SupportsMarkdown">True when the channel renders markdown in the message text.</param>
+/// <param name="SupportsForms">True when the channel opens the form of a <see cref="QuickReply"/> that carries fields; a channel that never declares it is sent none.</param>
 /// <param name="MaxMessageLength">Hard limit on message text length in characters; null means no limit.</param>
 public record ChannelCapabilities(
     bool SupportsRichCards,
     bool SupportsQuickReplies,
     bool SupportsStreaming,
     bool SupportsMarkdown,
+    bool SupportsForms,
     int? MaxMessageLength = null);

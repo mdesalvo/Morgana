@@ -17,7 +17,7 @@
                     style="animation-delay: @((position * 60).ToString(CultureInfo.InvariantCulture))ms"
                     disabled="@IsDisabled"
                     @onclick="() => OnReplyClick(reply)">
-                <span class="label">@reply.Label</span>
+                <span class="label">@reply.Label@(reply.Fields is { Count: > 0 } ? " …" : "")</span>
                 @if (IsReplySelected(reply.Id))
                 {
                     @* Marks the chosen reply once the row is frozen, so the transcript still

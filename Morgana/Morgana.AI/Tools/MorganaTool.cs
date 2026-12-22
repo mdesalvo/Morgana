@@ -161,17 +161,54 @@ public class MorganaTool
     // =========================================================================
 
     /// <summary>Attaches the buttons the channel draws below the turn's text.</summary>
-    /// <param name="quickReplies">The buttons, each with its id, label and value and the optional termination flag.</param>
-    /// <returns>The line confirming how many buttons the user will see.</returns>
-    [Description("Draws the interactive buttons the user can click. The payload is a JSON array; each button carries 'id' (unique identifier), 'label' (the display text, emoji encouraged) and 'value' (the complete natural message sent on the user's behalf when clicked), plus the optional 'termination' flag that only the exit button carries. Call this tool BEFORE writing your text response — the buttons render below the message. WHETHER a turn emits buttons at all and which ones is decided entirely by the Quick Reply Doctrine; this tool only draws what that rule has already settled.")]
+    /// <param name="quickReplies">The buttons, each with its id, label and value, the optional termination flag and the optional fields of its form.</param>
+    /// <returns>The line confirming how many buttons the user will see; otherwise the reason they were refused.</returns>
+    [Description("Draws the interactive buttons the user can click. The payload is a JSON array; each button carries 'id' (unique identifier), 'label' (the display text, emoji encouraged) and 'value' (the complete natural message sent on the user's behalf when clicked), plus the optional 'termination' flag that only the exit button carries and the optional 'fields': pressing a button with fields opens a form with one input per field and the user's answers complete 'value' before it is sent. Call this tool BEFORE writing your text response — the buttons render below the message. WHETHER a turn emits buttons at all and which ones is decided entirely by the Quick Reply Doctrine; this tool only draws what that rule has already settled.")]
     public async Task<object> SetQuickReplies(
-        [Description("Array of button definitions. Each button: 'id' (unique, e.g. 'invoice-001'), 'label' (display text, e.g. '📄 Invoice INV-001'), 'value' (the message sent on click, e.g. 'Show details for invoice INV-001') and optionally 'termination' (boolean, exit button only). Format: [{\"id\":\"option1\",\"label\":\"🔧 Option 1\",\"value\":\"User message for option 1\"}]. Labels are action-oriented; values read as something the user would actually type.")] List<QuickReply> quickReplies)
+        [Description("Array of button definitions. Each button: 'id' (unique, e.g. 'invoice-001'), 'label' (display text, e.g. '📄 Invoice INV-001'), 'value' (the message sent on click, e.g. 'Show details for invoice INV-001') and optionally 'termination' (boolean, exit button only) or 'fields'. Each field: 'id' (the name that 'value' carries between braces where the answer goes), 'label' (the question to the user, in the words they would use), 'input' ('text', 'number', 'date' or 'choice') and 'options' (array of strings, for 'choice' only). Format: [{\"id\":\"option1\",\"label\":\"🔧 Option 1\",\"value\":\"User message for option 1\"},{\"id\":\"option2\",\"label\":\"🔧 Option 2\",\"value\":\"User message for option 2 with {first} and {second}\",\"fields\":[{\"id\":\"first\",\"label\":\"Question for the first value\",\"input\":\"text\"},{\"id\":\"second\",\"label\":\"Question for the second value\",\"input\":\"text\"}]}]. Labels are action-oriented; values read as something the user would actually type.")] List<QuickReply> quickReplies)
     {
         // No buttons leaves the turn's context untouched: the model reads that nothing was set.
         if (quickReplies == null || quickReplies.Count == 0)
         {
             toolLogger.LogWarning("SetQuickReplies called with no quick replies");
             return "Warning: No quick replies were set (empty data).";
+        }
+
+        // A form that nobody can complete is refused whole: the user would press a button that sends a broken sentence.
+        foreach (QuickReply quickReply in quickReplies)
+        {
+            // The sentence with the place of every field taken out: a brace still standing is a placeholder without its field.
+            List<QuickReplyField> fields = quickReply.Fields ?? [];
+            string sentenceWithoutFields = fields.Aggregate(quickReply.Value,
+                (sentence, field) => sentence.Replace($"{{{field.Id}}}", string.Empty, StringComparison.Ordinal));
+
+            // The first fault found is the one that the model is told, a button at a time.
+            string? refusal = quickReply switch
+            {
+                // The exit must leave at the first press.
+                { Termination: true } when fields.Count > 0 => "the exit button carries no 'fields'",
+
+                // A field that the sentence never names would ask for a value and lose it.
+                _ when fields.Any(field => !quickReply.Value.Contains($"{{{field.Id}}}", StringComparison.Ordinal))
+                    => "every field's 'id' must appear between braces in 'value'",
+
+                // A placeholder without its field would reach the agent as it stands.
+                _ when sentenceWithoutFields.Contains('{') => "every placeholder in 'value' needs its field",
+
+                // A list with nothing in it could never be answered and the form never sent.
+                _ when fields.Any(field => field is { Input: QuickReplyFieldInput.Choice, Options: not { Count: > 0 } })
+                    => "a 'choice' field needs its 'options'",
+
+                // Any other button can be drawn and sent.
+                _ => null
+            };
+
+            // The model reads which button is at fault and that the user will see none.
+            if (refusal != null)
+            {
+                toolLogger.LogWarning("SetQuickReplies refused button '{ButtonId}': {Refusal}", quickReply.Id, refusal);
+                return $"Error: No quick replies were set. Button '{quickReply.Id}': {refusal}.";
+            }
         }
 
         // Kept in the turn's ephemeral context, where the agent reads them once the turn ends and attaches them to its answer.

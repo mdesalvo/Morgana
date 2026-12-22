@@ -112,7 +112,7 @@ public sealed class ChannelApiClient(MorganaHostFixture fixture)
                 ? new ChannelCoordinates { ChannelName = "harness", DeliveryMode = "signalr" }
                 : new ChannelCoordinates { ChannelName = "harness", DeliveryMode = "webhook", CallbackUrl = callbackUrl },
             Capabilities = new ChannelCapabilities(
-                SupportsRichCards: true, SupportsQuickReplies: true, SupportsStreaming: true, SupportsMarkdown: true, MaxMessageLength: null)
+                SupportsRichCards: true, SupportsQuickReplies: true, SupportsStreaming: true, SupportsMarkdown: true, SupportsForms: false, MaxMessageLength: null)
         });
 
         // A conversation Morgana is holding herself has no agent row.
