@@ -91,22 +91,7 @@
     }
 
     /// <summary>Hands over the reply with the visitor's values in its sentence.</summary>
-    private async Task SubmitAsync()
-    {
-        // The browser submits only a form with every field filled in, so no placeholder is left in the sentence.
-        string sentence = Reply.Value;
-        foreach (QuickReplyField field in Reply.Fields!)
-        {
-            // A date is spelled out: in digits, day and month could be read the wrong way round.
-            string value = Values.GetValueOrDefault(field.Id, string.Empty);
-            if (field.Input == QuickReplyFieldInput.Date && DateOnly.TryParse(value, CultureInfo.InvariantCulture, out DateOnly day))
-                value = day.ToString("d MMMM yyyy", CultureInfo.InvariantCulture);
-
-            // The placeholder is the field's id between braces, as the agent wrote it.
-            sentence = sentence.Replace($"{{{field.Id}}}", value, StringComparison.Ordinal);
-        }
-
-        // Without its fields the reply is an ordinary one: Morgana receives a sentence and never learns that a form wrote it.
-        await OnSubmit.InvokeAsync(Reply with { Value = sentence, Fields = null });
-    }
+    private Task SubmitAsync() =>
+        // The browser submits only a form with every field filled in.
+        OnSubmit.InvokeAsync(Reply.WithFieldValues(Values));
 }

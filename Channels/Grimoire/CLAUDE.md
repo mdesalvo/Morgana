@@ -46,7 +46,7 @@ Wire types, `StreamChunkRequest` included, come from `Morgana.Contracts`, shared
 ```csharp
 Coordinates  = { ChannelName = "grimoire", DeliveryMode = "webhook", CallbackUrl = "<Grimoire:CallbackURL>" }
 Capabilities = { SupportsRichCards: true, SupportsQuickReplies: true, SupportsStreaming: true,
-                 SupportsMarkdown: true, MaxMessageLength: null }
+                 SupportsMarkdown: true, SupportsForms: true, MaxMessageLength: null }
 ```
 
 Morgana requires `callbackUrl` to be an **absolute** URI when `deliveryMode=webhook`.

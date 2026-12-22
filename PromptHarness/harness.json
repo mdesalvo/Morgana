@@ -17,7 +17,7 @@
             },
             {
               "Name": "QuickReplyDoctrine",
-              "Description": "Buttons offer the user the next ACTION, never the value they must type in their own words. The framework settles how many appear, how they are worded and when a turn carries none. What an author is expected to say is which moment of THIS domain is a closed set of actions worth buttons — said in that agent's own Formatting, the way a hand-authored agent already does.",
+              "Description": "Buttons offer the user the next ACTION, never the value they must type in their own words. When the action needs two or more values that only the user can give, pressing its button asks for them, one field for each; a single missing value is asked for in words. The framework settles this, how many buttons appear, how they are worded and when a turn carries none. What an author is expected to say is which moment of THIS domain is a closed set of actions worth buttons — said in that agent's own Formatting, the way a hand-authored agent already does.",
               "Priority": 1
             },
             {

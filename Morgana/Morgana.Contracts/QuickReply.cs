@@ -31,4 +31,17 @@ public record QuickReply(
     public QuickReply WithoutFields() =>
         // A button that asks for nothing already sends a whole sentence.
         Fields is { Count: > 0 } ? this with { Value = Label, Fields = null } : this;
+
+    /// <summary>The button once its form is filled in, whose sentence carries <paramref name="fieldValues"/> in the place of each field's id.</summary>
+    public QuickReply WithFieldValues(IReadOnlyDictionary<string, string> fieldValues)
+    {
+        // The channel sends a form only with every field filled in, so no placeholder is left in the sentence.
+        // A day enters as year-month-day: a month in words would speak a language that may not be the conversation's.
+        string sentence = Value;
+        foreach (QuickReplyField field in Fields ?? [])
+            sentence = sentence.Replace($"{{{field.Id}}}", fieldValues.GetValueOrDefault(field.Id, string.Empty), StringComparison.Ordinal);
+
+        // Without its fields the button is an ordinary one: Morgana receives a sentence and never learns that a form wrote it.
+        return this with { Value = sentence, Fields = null };
+    }
 }

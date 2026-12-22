@@ -292,6 +292,10 @@ public static partial class ExpectationChecker
             && !quickReplies.Select(reply => reply.Label).SequenceEqual(expectedLabels, StringComparer.Ordinal))
             failures.Add($"quickReplyLabels: expected [{string.Join(" | ", expectedLabels)}], got [{string.Join(" | ", quickReplies.Select(reply => reply.Label))}]");
 
+        // One button is enough: its id and its questions are the model's words, so a scenario can only count what is asked.
+        if (expect.MinFormFields is { } minFormFields && !quickReplies.Any(reply => reply.Fields?.Count >= minFormFields))
+            failures.Add($"minFormFields: expected a button asking for at least {minFormFields} values, got {FormatForms(quickReplies)}");
+
         // Each forbidden id must be absent from the buttons.
         foreach (string id in expect.NoQuickReplyIds ?? [])
         {
@@ -487,6 +491,11 @@ public static partial class ExpectationChecker
     /// <summary>Renders quick-reply ids for a failure message.</summary>
     private static string FormatIds(IReadOnlyList<QuickReply> quickReplies)
         => quickReplies.Count == 0 ? "none" : string.Join(", ", quickReplies.Select(reply => reply.Id));
+
+    /// <summary>Renders the questions that each button asks for a failure message.</summary>
+    private static string FormatForms(IReadOnlyList<QuickReply> quickReplies)
+        => string.Join(", ", quickReplies.Where(reply => reply.Fields is { Count: > 0 })
+            .Select(reply => $"{reply.Id} [{string.Join(" / ", reply.Fields!.Select(field => field.Label))}]")) is { Length: > 0 } forms ? forms : "no form";
 
     /// <summary>Renders a list for a failure message.</summary>
     private static string FormatList(IReadOnlyCollection<string> values)

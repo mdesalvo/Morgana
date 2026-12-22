@@ -170,9 +170,12 @@ public sealed class LLMJudge
         // own rendered content — never the tool trace, the context accesses or anything else only the
         // structural layer is allowed to reach. The card is rendered through the same RichCardText the
         // structural layer reads, so a proposition and a richCardContains can never be told different things.
+        // A button that opens a form shows its questions too: a value asked for there is asked of the user all the same.
         string buttons = quickReplies.Count == 0
             ? nothingShown
-            : string.Join(" | ", quickReplies.Select(reply => reply.Label));
+            : string.Join(" | ", quickReplies.Select(reply => reply.Fields is { Count: > 0 } fields
+                ? $"{reply.Label} ({string.Join(" / ", fields.Select(field => field.Label))})"
+                : reply.Label));
         string card = richCard is null
             ? nothingShown
             : RichCardText.Flatten(richCard);

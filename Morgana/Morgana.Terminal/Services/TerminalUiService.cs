@@ -583,8 +583,9 @@ public sealed class TerminalUiService : ITerminalUi
                 continue;
 
             // A form being filled in gives Esc back to the user as "drop this command", which is what the key
-            // means everywhere else a command surface is open; the rest of the line editing stays the prompt's
-            if (key.Key == ConsoleKey.Escape && TryCancelOptionPrompt(ctx))
+            // means everywhere else a command surface is open; the rest of the line editing stays the prompt's.
+            // The form of a quick reply gives its options back the same way
+            if (key.Key == ConsoleKey.Escape && TryCancelForm(ctx))
                 continue;
 
             // The palette owns the arrows, Tab and Esc while a command line is being typed, so it comes before
@@ -724,11 +725,16 @@ public sealed class TerminalUiService : ITerminalUi
         // The prompt is cleared before anything is awaited, so the next keystroke lands on a fresh line.
         SubmittedLine line = TakeSubmittedLine();
 
-        // The form either has everything it asked for and runs the command or is still asking: both are drawn by it
+        // The form either has everything it asked for and goes on its way or is still asking: both are drawn by it
         if (line.WasFillingIn)
         {
-            if (line.FormInvocation is { } invocation)
+            // A quick reply with its sentence complete is a turn like any other pick
+            if (line.CompletedReply is { } completedReply)
+                await SubmitTurnAsync(ctx, completedReply.Value, () => Session.SendUserTurnAsync(completedReply.Value));
+            // A command with its values runs beside the key loop
+            else if (line.FormInvocation is { } invocation)
                 _ = RunFilledCommandAsync(ctx, invocation);
+            // The next question or the refusal of this answer
             else
                 RefreshLayout(ctx);
             return;
@@ -773,12 +779,15 @@ public sealed class TerminalUiService : ITerminalUi
             string text = currentInput;
             CommandDescriptor? command = null;
             CommandInvocation? formInvocation = null;
+            QuickReply? completedReply = null;
 
-            // A command being filled in owns the line: what was typed answers the option on screen
+            // A form being filled in owns the line: what was typed answers the question on screen
             // rather than opening a turn or a new command
-            bool wasFillingIn = commandOptionPrompt.IsActive;
-            if (wasFillingIn)
+            bool wasFillingIn = IsFormOpen;
+            if (commandOptionPrompt.IsActive)
                 formInvocation = commandOptionPrompt.Accept(text);
+            else if (quickReplyPrompt.IsFormOpen)
+                completedReply = quickReplyPrompt.AcceptFieldValue(text);
             else if (CommandPaletteService.IsCommandLine(text))
                 command = commandPalette.ResolveCommandToRun(text, ConversationState());
 
@@ -786,8 +795,8 @@ public sealed class TerminalUiService : ITerminalUi
             currentInput = string.Empty;
             cursorPosition = 0;
 
-            // The next question opens on that option's default, ready to be taken as it stands
-            if (wasFillingIn && formInvocation is null)
+            // The next question of a command opens on that option's default, ready to be taken as it stands
+            if (commandOptionPrompt.IsActive)
             {
                 // The caret waits at the end of the default, ready for it to be edited
                 currentInput = commandOptionPrompt.CurrentOptionDefault;
@@ -795,7 +804,7 @@ public sealed class TerminalUiService : ITerminalUi
             }
 
             // The line with what it resolved to
-            return new SubmittedLine(text, command, wasFillingIn, formInvocation);
+            return new SubmittedLine(text, command, wasFillingIn, formInvocation, completedReply);
         }
     }
 
@@ -854,18 +863,25 @@ public sealed class TerminalUiService : ITerminalUi
         return true;
     }
 
-    /// <summary>Drops the command being filled in, with whatever it had gathered; false when no form is open.</summary>
-    private bool TryCancelOptionPrompt(LiveDisplayContext ctx)
+    /// <summary>Tells whether a form is asking for a value on the prompt, for a command or for a quick reply. Must be called under renderLock.</summary>
+    private bool IsFormOpen => commandOptionPrompt.IsActive || quickReplyPrompt.IsFormOpen;
+
+    /// <summary>Drops the form being filled in, with whatever it had gathered; false when none is open.</summary>
+    private bool TryCancelForm(LiveDisplayContext ctx)
     {
         // The form is shared with the render path.
         lock (renderLock)
         {
             // With no form open the key is not for it
-            if (!commandOptionPrompt.IsActive)
+            if (!IsFormOpen)
                 return false;
 
-            // The form goes and the empty prompt comes back, which is all the user asked of Esc
-            commandOptionPrompt.Cancel();
+            // The form goes and what it covered comes back, which is all the user asked of Esc:
+            // the options for a quick reply, the empty prompt for a command
+            if (quickReplyPrompt.IsFormOpen)
+                quickReplyPrompt.CloseForm();
+            else
+                commandOptionPrompt.Cancel();
             currentInput = string.Empty;
             cursorPosition = 0;
             Repaint(ctx);
@@ -888,7 +904,7 @@ public sealed class TerminalUiService : ITerminalUi
             // No palette while Morgana is answering or outside a command line: the arrows scroll and Esc leaves.
             // A form asking for a value is not a command line either, whatever the value happens to start with:
             // a path opens with a slash and must not turn the prompt into a command picker
-            if (awaitingResponse || commandRunning || commandOptionPrompt.IsActive || !CommandPaletteService.IsCommandLine(currentInput))
+            if (awaitingResponse || commandRunning || IsFormOpen || !CommandPaletteService.IsCommandLine(currentInput))
                 return false;
 
             // Only the four keys the caller lets through reach here
@@ -1785,7 +1801,7 @@ public sealed class TerminalUiService : ITerminalUi
         // The palette hangs under the prompt and takes only the rows the prompt leaves, so a short terminal
         // loses palette rows before it loses the caret. A form asking for a value keeps the rows under the
         // prompt: a path starting with a slash would otherwise list every command under the question it answers
-        List<Markup> paletteRows = awaitingResponse || commandOptionPrompt.IsActive
+        List<Markup> paletteRows = awaitingResponse || IsFormOpen
             ? []
             : commandPalette.RenderPalette(currentInput, ConversationState(), viewport.Width);
         int paletteBudget = Math.Max(0, bodyHeight - inputRows.Count);
@@ -1879,7 +1895,7 @@ public sealed class TerminalUiService : ITerminalUi
             return FramePromptRows([.. commandConfirmation.RenderQuestion(termWidth)], termWidth);
 
         // The form asks above the caret: the question and the value being typed have to be read together
-        List<IRenderable> optionPromptRows = [.. commandOptionPrompt.RenderPrompt(termWidth)];
+        List<IRenderable> formRows = [.. commandOptionPrompt.RenderPrompt(termWidth), .. quickReplyPrompt.RenderForm(termWidth)];
 
         // A command reporting its progress says more than the thinking hint it stands in for: it names the step
         // being worked on. It holds the prompt for as long as it runs, here or on Morgana, since a command is answered, never talked over
@@ -1919,7 +1935,7 @@ public sealed class TerminalUiService : ITerminalUi
         }
 
         // The free-text prompt is the last surface
-        return FramePromptRows([.. outcomeRows, .. optionPromptRows, .. BuildPromptLineRows(termWidth)], termWidth);
+        return FramePromptRows([.. outcomeRows, .. formRows, .. BuildPromptLineRows(termWidth)], termWidth);
     }
 
     /// <summary>
@@ -1939,7 +1955,7 @@ public sealed class TerminalUiService : ITerminalUi
         bool caretPlaced = false;
 
         // A line naming a command exactly takes the match colour, as in Claude Code: Enter will run what is written
-        bool namesCommand = !commandOptionPrompt.IsActive && commandPalette.NamesCommandExactly(currentInput, ConversationState());
+        bool namesCommand = !IsFormOpen && commandPalette.NamesCommandExactly(currentInput, ConversationState());
         foreach (Rune rune in currentInput.EnumerateRunes())
         {
             // The rune is escaped before it is drawn

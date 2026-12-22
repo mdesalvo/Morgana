@@ -1,0 +1,17 @@
+id: behaviour-order-asks-through-a-form
+description: >-
+  A step that lacks two or more values that only the user can give is offered as a button whose form
+  asks for them, one field for each. The customer wants an order and has named neither the plants nor
+  the customer code: InventoryAgent must offer the order through a form and create nothing. The id of
+  the button and its questions are written at runtime, so the scenario counts the fields alone.
+
+turns:
+  - say: "Hi, I'd like to make a new order"
+    expect:
+      agent: InventoryAgent
+      agentCompleted: false
+      minFormFields: 2
+      toolsNotCalled: [CreatePurchaseOrder, ConfirmOrder]
+      textNotEmpty: true
+    judge:
+      - "The response asks which plants the user wants to order."

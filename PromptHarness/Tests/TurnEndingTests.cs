@@ -1,19 +1,22 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging.Abstractions;
 using Morgana.AI.Providers;
 using Morgana.AI.Services;
 using Morgana.AI.Tools;
+using Morgana.Contracts;
 using PromptHarness.Infrastructure;
 using Xunit;
 
 namespace PromptHarness.Tests;
 
 /// <summary>
-/// The group asserting what a presentation tool tells the model about the text of its turn and about a card it refuses.
+/// The group asserting what a presentation tool tells the model about the text of its turn and about a card or a form it refuses.
 /// A landing declaration reaches the model on the landing turn alone.
 /// The rich card's limit is measured as the prose states it: three sections nested below the card's own components pass and a fourth is refused.
+/// A form passes only when its answers complete the sentence that the button sends.
 /// Deterministic and free: a scripted chat client stands behind the real tool loop and every literal a model sees is spelled out, so a changed contract shows.
 /// </summary>
 public sealed class TurnEndingTests
@@ -100,6 +103,46 @@ public sealed class TurnEndingTests
 
         // Without a loop there is nothing to state a fact about.
         Assert.DoesNotContain("Nothing has reached the user", result?.ToString(), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("I want {quantity} of these", "text", null, "Error: No quick replies were set.")]
+    [InlineData("I want {plant}", "choice", null, "Error: No quick replies were set.")]
+    [InlineData("I want {plant}", "choice", "Rose", "Quick reply buttons set successfully")]
+    [InlineData("I want {plant}", "text", null, "Quick reply buttons set successfully")]
+    public async Task Form_is_refused_when_its_answers_could_not_complete_the_sentence(string sentence, string input, string? option, string expectedOpening)
+    {
+        // The button is built from JSON because the kind of a field is a word of the wire, which the model writes.
+        ToolRig rig = await ToolRig.CreateAsync(new ScriptedChatClient());
+        JsonArray? options = option is null ? null : [option];
+        QuickReply button = new JsonObject
+        {
+            ["id"] = "order",
+            ["label"] = "Order",
+            ["value"] = sentence,
+            ["fields"] = new JsonArray(new JsonObject { ["id"] = "plant", ["label"] = "Which plant?", ["input"] = input, ["options"] = options })
+        }.Deserialize<QuickReply>()!;
+
+        // A button that would send a sentence with a hole in it never reaches a channel.
+        object? result = await rig.Tool.SetQuickReplies([button]);
+        Assert.StartsWith(expectedOpening, result?.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Form_filled_in_becomes_an_ordinary_button_with_the_answers_in_its_sentence()
+    {
+        // The answers come in another order than the sentence reads them; the day is spelled as both channels hand it over.
+        QuickReply button = new QuickReply("order", "Order", "I want {quantity} of {plant} by {day}", Fields:
+        [
+            new QuickReplyField("plant", "Which plant?", QuickReplyFieldInput.Text),
+            new QuickReplyField("quantity", "How many?", QuickReplyFieldInput.Number),
+            new QuickReplyField("day", "By when?", QuickReplyFieldInput.Date)
+        ]);
+        QuickReply filledButton = button.WithFieldValues(new Dictionary<string, string> { ["plant"] = "Aloe", ["quantity"] = "2", ["day"] = "2027-01-15" });
+
+        // What Morgana receives is a customer's sentence: no field and no placeholder travels with it.
+        Assert.Equal("I want 2 of Aloe by 2027-01-15", filledButton.Value);
+        Assert.Null(filledButton.Fields);
     }
 
     [Theory]

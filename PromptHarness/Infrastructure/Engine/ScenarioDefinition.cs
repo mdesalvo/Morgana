@@ -78,6 +78,9 @@ public sealed class ExpectSpec
     /// <summary>Quick-reply ids that must all be absent.</summary>
     public List<string>? NoQuickReplyIds { get; init; }
 
+    /// <summary>The fewest fields that the form of at least one delivered button must carry.</summary>
+    public int? MinFormFields { get; init; }
+
     /// <summary>Rich card presence: <c>absent</c> or <c>present</c>.</summary>
     public string? RichCard { get; init; }
 

@@ -238,6 +238,7 @@ turns:
       quickReplies: none          # none | any | count:N | min:N
       quickReplyIds: [continue_agent]
       noQuickReplyIds: [exit_agent]
+      minFormFields: 2            # some button opens a form asking for at least that many values
       quickReplyLabels: ["🧾 Invoices", "📜 Care Plan"]   # the whole list, in order
       richCard: absent            # absent | present
       toolsCalled: [GetContextVariable]

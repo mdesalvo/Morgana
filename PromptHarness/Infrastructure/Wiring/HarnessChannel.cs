@@ -414,7 +414,7 @@ public sealed class HarnessChannel : IAsyncDisposable
             SupportsQuickReplies: true,
             SupportsStreaming: true,
             SupportsMarkdown: true,
-            SupportsForms: false,
+            SupportsForms: true,
             MaxMessageLength: null)
     };
 }

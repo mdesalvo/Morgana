@@ -23,6 +23,7 @@ public sealed class BehaviourTests
     [InlineData("behaviour-conversation-closure")]
     [InlineData("behaviour-exit-press-closes-agent")]
     [InlineData("behaviour-rich-card")]
+    [InlineData("behaviour-order-asks-through-a-form")]
     [InlineData("behaviour-order-confirmation-bills-invoice")]
     [InlineData("behaviour-order-cart-is-one-order")]
     [InlineData("behaviour-order-unknown-plant-creates-nothing")]
