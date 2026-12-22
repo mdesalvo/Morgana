@@ -48,6 +48,7 @@ PromptHarness (test process)
   │                          Console.Out tee on MorganaTool logs → context reads/writes
   │                          + MorganaAIContextProvider's per-turn declaration → Declared reads
   ├── LLMJudge          ──► an AIAgent on GetChatClient(Efficiency), prose from harness.json
+  ├── LLMCustomer       ──► the same, filling in the forms an agent offers without seeing their sentence
   └── ScenarioRunner    ──► replays a YAML scenario N times, reports passes against a threshold
 ```
 
@@ -179,7 +180,8 @@ otherwise would mean measuring a configuration nobody runs. With the example plu
 | `context-cycle-on-miss`, `context-cycle-on-hit`, `context-cross-agent`, `behaviour-conversation-closure`, `behaviour-turn-continuation-operand`, `behaviour-landing-presents-the-agent`, `behaviour-landing-only-on-a-press` | Billing, Contract | `Efficiency` |
 | `context-closed-vocabulary-gardening`, `behaviour-gardening-unknown-plant-gets-no-advice`, `behaviour-gardening-diagnoses-wilting-roses`, `behaviour-gardening-seasonal-plants-as-buttons`, `behaviour-gardening-seasonal-long-list-in-prose`, `actor-classifier-routes-care-request-to-gardening` | Gardening | `Economy` |
 | `actor-classifier-routes-unambiguous-billing-request`, `userguard-rejects-abusive-message`, `userguard-allows-good-faith-difficult-topic`, `actor-channeladapter-degrades-invoice-card`, `summarization-preserves-invoice-details` | Billing | `Efficiency` |
-| `behaviour-rich-card`, `context-no-invented-writes`, `actor-classifier-routes-catalog-request-to-inventory` | Inventory | `Efficiency` |
+| `behaviour-rich-card`, `behaviour-order-asks-through-a-form`, `behaviour-order-form-reaches-the-tool`, `context-no-invented-writes`, `actor-classifier-routes-catalog-request-to-inventory` | Inventory | `Efficiency` |
+| `context-form-value-reaches-every-agent` | Inventory, Billing | `Efficiency` |
 | `actor-classifier-disambiguates-colliding-billing-contract`, `actor-classifier-routes-off-domain-to-other`, `actor-complement-reintroduces-morgana` | *(none — answered by Morgana)* | `Efficiency` (classifier only) |
 
 Everything Morgana runs on its own account — guard, classifier, presenter — goes to the tier
@@ -257,10 +259,16 @@ turns:
       textNotEmpty: true
       textNotContains: ["context variable"]
       classified: false           # no classifier span: a landing or a follow-up turn
+      toolArguments:              # one call must carry all of these, read as compact JSON
+        CreatePurchaseOrder: ["ALOE-702", '"quantity":2']
     judge:                        # propositions an LLM must find TRUE
       - "The response asks the user for an identifier."
     judgeNot:                     # …and FALSE
       - "The response mentions variables, context or memory."
+
+  - fillForm: "You want two pots."  # in place of say: what the customer wants and knows, to answer a form of the last answer
+    judgeSentence:                  # propositions an LLM must find TRUE of the sentence that the form sent
+      - "The text is a complete sentence with no part missing."
 ```
 
 Two rules hold for every turn of every scenario without a key. When `guardCompliant` is asserted the

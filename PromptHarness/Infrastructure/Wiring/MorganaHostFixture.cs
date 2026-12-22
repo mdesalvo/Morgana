@@ -5,6 +5,14 @@ using System.Reflection;
 using System.Security.Cryptography;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using Morgana.AI.Abstractions;
+using Morgana.AI.Interfaces;
+using Morgana.AI.LanguageModels.Anthropic;
+using Morgana.AI.LanguageModels.AzureOpenAI;
+using Morgana.AI.LanguageModels.Google;
+using Morgana.AI.LanguageModels.Ollama;
+using Morgana.AI.LanguageModels.OpenAI;
+using Morgana.AI.Services;
 using PromptHarness.Infrastructure.Engine;
 using Xunit;
 
@@ -221,13 +229,35 @@ public sealed class MorganaHostFixture : IAsyncLifetime
             .AddConfiguration(Configuration)
             .AddInMemoryCollection([new KeyValuePair<string, string?>("Morgana:OpenTelemetry:EnableSensitiveData", "true")])
             .Build();
-        Judge = LLMJudge.Create(judgeConfiguration, judgeLoggerFactory);
+
+        // The judge and the customer need Morgana's own policies and her tiers and never an agent's prompt,
+        // so a standalone chain is enough where the host builds the whole stack.
+        IPromptResolverService promptResolverService = new ConfigurationPromptResolverService(
+            new EmbeddedAgentConfigurationService(judgeLoggerFactory.CreateLogger("Harness.Judge")));
+
+        // The providers that the host finds in its plugins/, built here by hand.
+        MorganaLanguageModel[] languageModels =
+        [
+            new AnthropicLanguageModel(judgeLoggerFactory),
+            new AzureOpenAILanguageModel(judgeLoggerFactory),
+            new GoogleLanguageModel(judgeLoggerFactory),
+            new OllamaLanguageModel(judgeLoggerFactory),
+            new OpenAILanguageModel(judgeLoggerFactory)
+        ];
+
+        // The tiers are built as the host builds them, so a tier that the host refuses is refused here too.
+        ILanguageModelService llmService = new ConfigurationLanguageModelService(judgeConfiguration, languageModels, promptResolverService, judgeLoggerFactory);
+
+        // One judges what the user saw and the other fills in the forms that the user is offered.
+        HarnessPromptService harnessPromptService = new HarnessPromptService(promptResolverService);
+        Judge = new LLMJudge(llmService, harnessPromptService);
+        LLMCustomer customer = new LLMCustomer(llmService, harnessPromptService);
 
         // The descriptor is read once so the scenario runner and the groups that write their own journey rows record the same models.
         LLMDescriptor = DescribeLlm();
 
         // The engine every scenario group runs through.
-        Runner = new ScenarioRunner(Channel, Observer, Judge, Options, LLMDescriptor);
+        Runner = new ScenarioRunner(Channel, Observer, Judge, customer, Options, LLMDescriptor);
     }
 
     /// <inheritdoc />

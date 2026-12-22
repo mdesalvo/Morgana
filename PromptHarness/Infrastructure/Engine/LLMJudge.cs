@@ -1,16 +1,7 @@
 using System.Text.Json;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging;
-using Morgana.AI.Abstractions;
 using Morgana.AI.Interfaces;
-using Morgana.AI.LanguageModels.Anthropic;
-using Morgana.AI.LanguageModels.AzureOpenAI;
-using Morgana.AI.LanguageModels.Google;
-using Morgana.AI.LanguageModels.Ollama;
-using Morgana.AI.LanguageModels.OpenAI;
-using Morgana.AI.Services;
 using Morgana.Contracts;
 using PromptHarness.Infrastructure.Wiring;
 
@@ -39,43 +30,13 @@ public sealed class LLMJudge
 
     /// <summary>Holds the judge to be composed over the tiers of the deployment under test beside the prose it reads each judged turn from.</summary>
     /// <exception cref="InvalidOperationException">Thrown, on the first judgement, when the Efficiency tier is not configured.</exception>
-    private LLMJudge(ILanguageModelService llmService, HarnessPromptService harnessPromptService)
+    public LLMJudge(ILanguageModelService llmService, HarnessPromptService harnessPromptService)
     {
         // The prose of every judged turn, read at each judgement.
         this.harnessPromptService = harnessPromptService;
 
         // The instructions are read from morgana.json asynchronously, so the agent is composed at the first judgement.
         judgeAgent = new Lazy<Task<AIAgent>>(() => ComposeJudgeAgentAsync(llmService));
-    }
-
-    /// <summary>Builds a judge over the same tiers and credentials the instance under test uses, on the five providers Morgana ships.</summary>
-    /// <exception cref="InvalidOperationException">Thrown when a tier is configured in a way the host would refuse.</exception>
-    public static LLMJudge Create(IConfiguration configuration, ILoggerFactory loggerFactory)
-    {
-        // The resolver gives the judge Morgana's own policies and the tiers their framework prompts; the judge never
-        // resolves an agent's prompt, so a standalone chain is enough where the host builds the whole stack.
-        IAgentConfigurationService agentConfigurationService =
-            new EmbeddedAgentConfigurationService(loggerFactory.CreateLogger("Harness.Judge"));
-        IPromptResolverService promptResolverService =
-            new ConfigurationPromptResolverService(agentConfigurationService);
-
-        // The providers the host finds in its plugins/, built here by hand: the judge reads the same tiers.
-        MorganaLanguageModel[] languageModels =
-        [
-            new AnthropicLanguageModel(loggerFactory),
-            new AzureOpenAILanguageModel(loggerFactory),
-            new GoogleLanguageModel(loggerFactory),
-            new OllamaLanguageModel(loggerFactory),
-            new OpenAILanguageModel(loggerFactory)
-        ];
-        // The tiers of the deployment under test, built as the host builds them, so a tier the host refuses is refused here too.
-        ILanguageModelService llmService = new ConfigurationLanguageModelService(configuration, languageModels, promptResolverService, loggerFactory);
-
-        // The judge's prose is composed over the same resolver that gives it Morgana's own policies.
-        HarnessPromptService harnessPromptService = new HarnessPromptService(promptResolverService);
-
-        // The agent itself is composed at the first judgement, when morgana.json is read.
-        return new LLMJudge(llmService, harnessPromptService);
     }
 
     /// <summary>Composes the judge agent on the Efficiency client with the primer and the judge's own prose as instructions.</summary>
