@@ -34,7 +34,7 @@ public class AnthropicLanguageModel(ILoggerFactory? loggerFactory = null) : Morg
 
     /// <summary>
     /// Builds the tier's client: the SDK adapter inside <see cref="MorganaAnthropicClient"/>.
-    /// The decorator ends every request on a role that Claude accepts and marks the leading system prompt for caching.
+    /// The decorator keeps every request within what Claude accepts and marks the leading system prompt for caching.
     /// </summary>
     protected override IChatClient CreateChatClient(AnthropicTierConnection connection, Records.ModelOptions options)
     {

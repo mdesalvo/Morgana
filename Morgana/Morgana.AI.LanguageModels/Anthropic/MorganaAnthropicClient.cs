@@ -7,7 +7,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Morgana.AI.LanguageModels.Anthropic;
 
 /// <summary>
-/// Decorator over the Anthropic <see cref="IChatClient"/> that ends every request on a role Claude accepts and marks the system prompt for caching.
+/// Decorator over the Anthropic <see cref="IChatClient"/> that ends every request on a role Claude accepts, sends back the reasoning of the open turn alone
+/// and marks the system prompt for caching.
 /// Since Claude 4.6 a request may not end on an assistant message (no prefill): a trailing system or assistant message with text is kept as a user one,
 /// the way the SDK already sends a tool result, while a trailing assistant message without text is dropped.
 /// </summary>
@@ -32,8 +33,8 @@ internal sealed class MorganaAnthropicClient : DelegatingChatClient
         ChatOptions? chatOptions = null,
         CancellationToken cancellationToken = default)
     {
-        // The request Claude receives ends on a role it accepts and carries the cache marker on its stable prefix.
-        List<ChatMessage> normalizedChatMessages = NormalizeForAnthropic(chatMessages);
+        // The request Claude receives ends on a role it accepts, with no reasoning it would refuse and the cache marker on its stable prefix.
+        List<ChatMessage> normalizedChatMessages = RemoveReasoningOfPastTurns(NormalizeForAnthropic(chatMessages));
         (normalizedChatMessages, chatOptions) = MarkLeadingSystemForCache(normalizedChatMessages, chatOptions);
 
         // The whole usage arrives with the answer, so the cache writes it reports can tag the span of this call.
@@ -49,7 +50,7 @@ internal sealed class MorganaAnthropicClient : DelegatingChatClient
         CancellationToken cancellationToken = default)
     {
         // The same repairs as an answer that is not streamed, applied before the first chunk is asked for.
-        List<ChatMessage> normalizedChatMessages = NormalizeForAnthropic(chatMessages);
+        List<ChatMessage> normalizedChatMessages = RemoveReasoningOfPastTurns(NormalizeForAnthropic(chatMessages));
         (normalizedChatMessages, chatOptions) = MarkLeadingSystemForCache(normalizedChatMessages, chatOptions);
 
         // The chunks pass untouched: a stream has no single final usage to read the cache writes from, while
@@ -164,6 +165,43 @@ internal sealed class MorganaAnthropicClient : DelegatingChatClient
 
         // The request as Claude will accept it.
         return chatMessagesList;
+    }
+
+    /// <summary>Returns the messages without the reasoning written before the last user message, leaving the agent's history as it is.</summary>
+    private static List<ChatMessage> RemoveReasoningOfPastTurns(List<ChatMessage> chatMessages)
+    {
+        // Since Claude 5.5 a reasoning block is bound to the system prompt and the messages that preceded it, all of which Morgana
+        // rewrites between turns: the held context, the landing, a consultation taken out, a history summarized. Sent back after
+        // such a change it fails the whole request. Within the open turn nothing changes and Claude needs it to go on after a tool.
+        int openTurnIndex = chatMessages.FindLastIndex(chatMessage => chatMessage.Role == ChatRole.User);
+
+        // The request as Claude will accept it, a message at a time.
+        List<ChatMessage> acceptedChatMessages = [];
+        for (int messageIndex = 0; messageIndex < chatMessages.Count; messageIndex++)
+        {
+            // The open turn goes back whole, as does a past message that holds no reasoning.
+            ChatMessage chatMessage = chatMessages[messageIndex];
+            if (messageIndex >= openTurnIndex || !chatMessage.Contents.Any(content => content is TextReasoningContent))
+            {
+                acceptedChatMessages.Add(chatMessage);
+                continue;
+            }
+
+            // What the turn said and did stays: the answer and the tool calls are still what Claude reads of its past.
+            List<AIContent> contentsWithoutReasoning = [.. chatMessage.Contents.Where(content => content is not TextReasoningContent)];
+
+            // A message that was reasoning alone would reach Claude empty, which it refuses.
+            if (contentsWithoutReasoning.Count == 0)
+                continue;
+
+            // A clone, since the original message belongs to the history that is saved.
+            ChatMessage messageWithoutReasoning = chatMessage.Clone();
+            messageWithoutReasoning.Contents = contentsWithoutReasoning;
+            acceptedChatMessages.Add(messageWithoutReasoning);
+        }
+
+        // The conversation with the reasoning of the open turn alone.
+        return acceptedChatMessages;
     }
 
     /// <summary>
