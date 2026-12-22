@@ -10,7 +10,7 @@ lede: A channel is a mirror through which a customer sees me. Three mirrors come
 
 A web page can show buttons, cards and an answer that appears word by word. A text message or a plain terminal cannot. My witches never have to care about the difference.
 
-When a mirror opens a conversation, it tells me what it can show: cards or not, buttons or not, live writing or not and the longest message it accepts. From then on I shape every answer to fit. What a mirror cannot show I turn into plain words, so nothing is lost and nothing breaks. When an answer is too long, I rewrite it shorter.
+When a mirror opens a conversation, it tells me what it can show: cards or not, buttons or not, forms or not, live writing or not and the longest message it accepts. From then on I shape every answer to fit. What a mirror cannot show I turn into plain words, so nothing is lost and nothing breaks. When an answer is too long, I rewrite it shorter.
 
 My witches write one answer. Every mirror gets the version it can show.
 
@@ -20,9 +20,28 @@ My witches write one answer. Every mirror gets the version it can show.
 {% include shot.html src="rune/turn.jpg" caption="Rune: the same answer in plain words, within 500 characters" %}
 </div>
 
+## A button that asks first {#forms}
+
+Some steps need values that only the customer can give. To order a plant my stock witch must know which plant and how many. Asking for them one message at a time is slow, so she puts the questions inside the button.
+
+Such a button ends with three dots. Pressing it opens a small **form** with one question for each value. The answers complete the sentence that the button sends, so what reaches me is an ordinary message from the customer:
+
+| The button | The customer answers | I receive |
+|---|---|---|
+| 🌱 Make a new order … | *Aloe Vera Pot* and *2* | *"I'd like to order 2 of Aloe Vera Pot"* |
+
+An answer can be a text, a whole number, a day or one choice from a list. All of them are needed before the form can be sent. When only one value is missing there is usually no need for a form: my witch asks for it in words.
+
+You write nothing for this in a witch's tome. My own rules tell her when a button needs a form. A mirror that cannot draw one loses nothing either, because there the same questions come in words.
+
+<div class="shots two">
+{% include shot.html src="cauldron/form.jpg" caption="Cauldron: the form opens on the right, opposite the side where cards hang" %}
+{% include shot.html src="grimoire/form.jpg" caption="Grimoire: the same questions, one at a time at the prompt" %}
+</div>
+
 ## Cauldron, my mirror in the browser {#cauldron}
 
-Cauldron is my home: a conversation written in the open book on my table, with every enchantment switched on. The left page is mine: answers appear on it as they are written, signed by the witch who wrote them, in violet when it is me and in pink when it is one of my coven. The right page is the customer's: what they asked, then silk ribbons offering the likely next step or a quill on its line when I wait for their own words. Data arrives as tidy cards hanging beside me. An hourglass in the corner shows how much [magic dust]({{ '/dust/' | relative_url }}) the conversation has left. Closing the tab loses nothing: coming back opens the book where it was left.
+Cauldron is my home: a conversation written in the open book on my table, with every enchantment switched on. The left page is mine: answers appear on it as they are written, signed by the witch who wrote them, in violet when it is me and in pink when it is one of my coven. The right page is the customer's: what they asked, then silk ribbons offering the likely next step or a quill on its line when I wait for their own words. Data arrives as tidy cards hanging on the left of the room and [forms](#forms) open on the right. An hourglass in the corner shows how much [magic dust]({{ '/dust/' | relative_url }}) the conversation has left. Closing the tab loses nothing: coming back opens the book where it was left.
 
 <div class="shots two">
 {% include shot.html src="cauldron/loader.jpg" caption="While I wake up, Cauldron shows my glow and one of my little spells" %}
@@ -49,7 +68,7 @@ Cauldron__Widget__AllowedEmbedOrigins__0=https://www.example.com
 
 ## Grimoire, my mirror in a terminal {#grimoire}
 
-Grimoire is the whole Cauldron experience inside a terminal window. Cards are drawn as boxes, buttons become a list you walk with the arrow keys and answers appear as they are written.
+Grimoire is the whole Cauldron experience inside a terminal window. Cards are drawn as boxes, buttons become a list you walk with the arrow keys and answers appear as they are written. A [form](#forms) asks its questions one at a time where you type: Enter accepts an answer and Esc brings the buttons back.
 
 <div class="shots">
 {% include shot.html src="grimoire/welcome.jpg" caption="My welcome. The arrow keys and Enter choose a button" %}
@@ -81,6 +100,7 @@ Rune knows the same commands as Grimoire.
 | Live writing | ✅ | ✅ | ❌ |
 | Cards | ✅ | ✅ as boxes | ❌ |
 | Buttons | ✅ | ✅ arrow keys | ❌ |
+| Forms | ✅ | ✅ one question at a time | ❌ |
 | Message limit | none | none | 500 characters |
 | Address | `localhost:5002` | `localhost:5004` | `localhost:5003` |
 
@@ -94,6 +114,26 @@ Slack, WhatsApp, a kiosk in a shop: any surface can become one of my mirrors. A 
 4. shows what I send back, received either live over SignalR or as calls to a web address of its own, which my settings name in advance
 
 Everything it needs is in one small package with no dependencies, `Morgana.Contracts`, the same one my three mirrors use. A mirror knows no magic of its own: it only shows what I send. I admit each mirror with one entry in my settings, described in [Your choices]({{ '/install/#my-mirrors' | relative_url }}).
+
+### Drawing a form
+
+A mirror that says it can draw forms, with `supportsForms` in its opening call, receives some buttons with a list of `fields`:
+
+```json
+{
+  "id": "new-order",
+  "label": "🌱 Make a new order",
+  "value": "I'd like to order {quantity} of {plant}",
+  "fields": [
+    { "id": "plant", "label": "Which plant?", "input": "text" },
+    { "id": "quantity", "label": "How many?", "input": "number" }
+  ]
+}
+```
+
+`input` is `text`, `number`, `date` or `choice`. A `choice` also carries its `options`. The mirror asks every question, puts each answer in place of its `{id}` in `value` and sends me the sentence as the customer's message. A day is written as year-month-day, such as `2027-01-15`. In .NET, `WithFieldValues` of `Morgana.Contracts` completes the sentence for you.
+
+A mirror that does not name `supportsForms` never receives a button with `fields`.
 
 ### Knowing that a call is mine
 

@@ -75,7 +75,7 @@ The descriptions are all the AI ever sees of a spell, so they deserve care. The 
 | `Context` | Keep it in this witch's memory and ask only if it is not known yet |
 | `SharedContext` | The same, but my whole coven can see it. The customer code is shared, so no witch asks for it twice. See [Context]({{ '/context/' | relative_url }}) |
 
-Every witch also knows a few spells of mine: she can remember a value, show buttons, show a card and tell me her work is done.
+Every witch also knows a few spells of mine: she can remember a value, show buttons, show a card and tell me her work is done. A button can even [ask the customer for the values it needs]({{ '/channels/#forms' | relative_url }}).
 
 ## Spells from outside: MCP
 

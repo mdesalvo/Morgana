@@ -61,7 +61,7 @@ That is why my accounts witch can be formal and my contracts witch patient while
 My tome carries nine **global policies**, rules I wrote once for my whole coven. They are why your tomes can stay short. In plain words, they make every witch:
 
 1. look in what she already knows before asking the customer anything
-2. use buttons in one way, always with a way out
+2. use buttons in one way, always with a way out and with a [form]({{ '/channels/#forms' | relative_url }}) when a step needs two or more values
 3. say clearly when she is done and hand the conversation back
 4. stay in the conversation until then
 5. cast her spells properly
