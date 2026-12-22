@@ -121,8 +121,8 @@ cache-write column of that whole file changes with it and so do those remarks.
 3. Compare the two and sort every difference into one of four groups:
    - **new**: a qualifying model missing from the file;
    - **repriced**: a catalogued model whose price or ceiling changed, including a promotion that ended;
-   - **leaving**: a catalogued model that the vendor has retired, has scheduled for retirement or
-     no longer lists;
+   - **leaving**: a catalogued model that the vendor has retired, no longer lists or retires within
+     the next 15 days. A later retirement date is not reported;
    - **not catalogued**: a model seen on the sources but excluded by the rules above, with the rule.
 4. Apply **new** and **repriced** to the files, keeping the vendor's family order. Set `LastUpdate`
    to the current UTC time in every file that was compared with its sources, whether or not its

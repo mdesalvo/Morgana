@@ -213,27 +213,29 @@ After changing a price, have a few conversations with me and compare two measure
 
 | Vendor | Models in the list | What you give |
 |---|---|---|
-| **Anthropic** | 13 | Nothing for a listed model. A newer one needs four prices and `MaxOutputTokens` |
+| **Anthropic** | 15 | Nothing for a listed model. A newer one needs four prices and `MaxOutputTokens` |
 | **OpenAI** | 21 | Nothing for a listed model. A newer one needs four prices |
-| **Google** | 7 | Nothing for a listed model. A newer one needs four prices |
+| **Google** | 8 | Nothing for a listed model. A newer one needs four prices |
 | **Azure OpenAI** | none, on purpose | Four prices on every level |
 | **Ollama** | 25 cloud models | Nothing for a cloud model. Zeros for a local one |
 
 Below is what each list holds in this release, in US dollars per million tokens. The list inside each connector is the reference and it is refreshed before every release.
 
 <details markdown="1">
-<summary>Anthropic · 13 models · lineup checked 2026-12-17</summary>
+<summary>Anthropic · 15 models · lineup checked 2026-12-22</summary>
 
 | ModelId | Max output | Input | Output | Cache read | Cache write |
 |---|---|---|---|---|---|
 | `claude-fable-5-2` | 128 000 | 8.00 | 40.00 | 0.20 | 16.00 |
 | `claude-fable-5-1` | 128 000 | 10.00 | 50.00 | 0.25 | 20.00 |
 | `claude-fable-5` | 128 000 | 10.00 | 50.00 | 1.00 | 20.00 |
+| `claude-opus-5-6` | 128 000 | 4.00 | 20.00 | 0.20 | 8.00 |
 | `claude-opus-5-5` | 128 000 | 4.00 | 20.00 | 0.20 | 8.00 |
 | `claude-opus-5` | 128 000 | 5.00 | 25.00 | 0.50 | 10.00 |
 | `claude-opus-4-8` | 128 000 | 5.00 | 25.00 | 0.50 | 10.00 |
 | `claude-opus-4-7` | 128 000 | 5.00 | 25.00 | 0.50 | 10.00 |
 | `claude-opus-4-6` | 128 000 | 5.00 | 25.00 | 0.50 | 10.00 |
+| `claude-sonnet-5-6` | 128 000 | 2.00 | 10.00 | 0.10 | 4.00 |
 | `claude-sonnet-5-5` | 128 000 | 2.00 | 10.00 | 0.10 | 4.00 |
 | `claude-sonnet-5` | 128 000 | 2.00 | 10.00 | 0.20 | 4.00 |
 | `claude-sonnet-4-6` | 128 000 | 3.00 | 15.00 | 0.30 | 6.00 |
@@ -243,7 +245,7 @@ Below is what each list holds in this release, in US dollars per million tokens.
 </details>
 
 <details markdown="1">
-<summary>OpenAI · 21 models · lineup checked 2026-12-17</summary>
+<summary>OpenAI · 21 models · lineup checked 2026-12-22</summary>
 
 | ModelId | Max output | Input | Output | Cache read | Cache write |
 |---|---|---|---|---|---|
@@ -272,12 +274,13 @@ Below is what each list holds in this release, in US dollars per million tokens.
 </details>
 
 <details markdown="1">
-<summary>Google · 7 models · lineup checked 2026-12-17</summary>
+<summary>Google · 8 models · lineup checked 2026-12-22</summary>
 
 | ModelId | Max output | Input | Output | Cache read | Cache write |
 |---|---|---|---|---|---|
 | `gemini-4-carbon` | 32 768 | 4.00 | 20.00 | 0.20 | 4.00 |
 | `gemini-4-neon` | 65 536 | 3.00 | 15.00 | 0.15 | 3.00 |
+| `gemini-helium` | 65 536 | 1.50 | 7.50 | 0.075 | 1.50 |
 | `gemini-4-hydrogen` | 65 536 | 1.50 | 7.50 | 0.075 | 1.50 |
 | `gemini-3.8-flash` | 65 536 | 1.50 | 7.50 | 0.15 | 1.50 |
 | `gemini-3.6-flash` | 65 536 | 1.50 | 7.50 | 0.15 | 1.50 |
@@ -287,7 +290,7 @@ Below is what each list holds in this release, in US dollars per million tokens.
 </details>
 
 <details markdown="1">
-<summary>Ollama · 25 cloud models · lineup checked 2026-12-17</summary>
+<summary>Ollama · 25 cloud models · lineup checked 2026-12-22</summary>
 
 | ModelId | Max output | Input | Output | Cache read | Cache write |
 |---|---|---|---|---|---|

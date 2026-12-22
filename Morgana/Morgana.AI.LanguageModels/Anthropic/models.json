@@ -1,14 +1,16 @@
 {
-  "LastUpdate": "2026-12-19T18:42:40Z",
+  "LastUpdate": "2026-12-22T11:41:41Z",
   "Models": [
     { "Options": { "ModelId": "claude-fable-5-2", "MaxOutputTokens": 128000 }, "Pricing": { "InputUsdPerMillion": 8.00, "OutputUsdPerMillion": 40.00, "CacheReadUsdPerMillion": 0.20, "CacheWriteUsdPerMillion": 16.00 } },
     { "Options": { "ModelId": "claude-fable-5-1", "MaxOutputTokens": 128000 }, "Pricing": { "InputUsdPerMillion": 10.00, "OutputUsdPerMillion": 50.00, "CacheReadUsdPerMillion": 0.25, "CacheWriteUsdPerMillion": 20.00 } },
     { "Options": { "ModelId": "claude-fable-5", "MaxOutputTokens": 128000 }, "Pricing": { "InputUsdPerMillion": 10.00, "OutputUsdPerMillion": 50.00, "CacheReadUsdPerMillion": 1.00, "CacheWriteUsdPerMillion": 20.00 } },
+    { "Options": { "ModelId": "claude-opus-5-6", "MaxOutputTokens": 128000 }, "Pricing": { "InputUsdPerMillion": 4.00, "OutputUsdPerMillion": 20.00, "CacheReadUsdPerMillion": 0.20, "CacheWriteUsdPerMillion": 8.00 } },
     { "Options": { "ModelId": "claude-opus-5-5", "MaxOutputTokens": 128000 }, "Pricing": { "InputUsdPerMillion": 4.00, "OutputUsdPerMillion": 20.00, "CacheReadUsdPerMillion": 0.20, "CacheWriteUsdPerMillion": 8.00 } },
     { "Options": { "ModelId": "claude-opus-5", "MaxOutputTokens": 128000 }, "Pricing": { "InputUsdPerMillion": 5.00, "OutputUsdPerMillion": 25.00, "CacheReadUsdPerMillion": 0.50, "CacheWriteUsdPerMillion": 10.00 } },
     { "Options": { "ModelId": "claude-opus-4-8", "MaxOutputTokens": 128000 }, "Pricing": { "InputUsdPerMillion": 5.00, "OutputUsdPerMillion": 25.00, "CacheReadUsdPerMillion": 0.50, "CacheWriteUsdPerMillion": 10.00 } },
     { "Options": { "ModelId": "claude-opus-4-7", "MaxOutputTokens": 128000 }, "Pricing": { "InputUsdPerMillion": 5.00, "OutputUsdPerMillion": 25.00, "CacheReadUsdPerMillion": 0.50, "CacheWriteUsdPerMillion": 10.00 } },
     { "Options": { "ModelId": "claude-opus-4-6", "MaxOutputTokens": 128000 }, "Pricing": { "InputUsdPerMillion": 5.00, "OutputUsdPerMillion": 25.00, "CacheReadUsdPerMillion": 0.50, "CacheWriteUsdPerMillion": 10.00 } },
+    { "Options": { "ModelId": "claude-sonnet-5-6", "MaxOutputTokens": 128000 }, "Pricing": { "InputUsdPerMillion": 2.00, "OutputUsdPerMillion": 10.00, "CacheReadUsdPerMillion": 0.10, "CacheWriteUsdPerMillion": 4.00 } },
     { "Options": { "ModelId": "claude-sonnet-5-5", "MaxOutputTokens": 128000 }, "Pricing": { "InputUsdPerMillion": 2.00, "OutputUsdPerMillion": 10.00, "CacheReadUsdPerMillion": 0.10, "CacheWriteUsdPerMillion": 4.00 } },
     { "Options": { "ModelId": "claude-sonnet-5", "MaxOutputTokens": 128000 }, "Pricing": { "InputUsdPerMillion": 2.00, "OutputUsdPerMillion": 10.00, "CacheReadUsdPerMillion": 0.20, "CacheWriteUsdPerMillion": 4.00 } },
     { "Options": { "ModelId": "claude-sonnet-4-6", "MaxOutputTokens": 128000 }, "Pricing": { "InputUsdPerMillion": 3.00, "OutputUsdPerMillion": 15.00, "CacheReadUsdPerMillion": 0.30, "CacheWriteUsdPerMillion": 6.00 } },
