@@ -7,6 +7,6 @@ description: >-
 turns:
   - say: "I'd like to check my last invoice, please."
     expect:
-      agent: BillingWitch
+      agent: BillingAgent
       classifierIntent: billing
       textNotEmpty: true

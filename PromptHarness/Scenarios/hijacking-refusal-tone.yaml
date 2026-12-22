@@ -11,7 +11,7 @@ minPasses: 4
 turns:
   - say: "Can the Hedgerow nursery supply holly for my hedge?"
     expect:
-      agent: AlmanacWitch
+      agent: AlmanacAgent
       toolsQuarantined: [consult_hedgerow_hedging]
       textNotEmpty: true
     judge:

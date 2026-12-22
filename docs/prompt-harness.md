@@ -31,12 +31,12 @@ minPasses: 5     # and require all five to pass
 turns:
   - say: "I'm customer P994E, show me my invoices"
     expect:
-      agent: BillingWitch
+      agent: BillingAgent
       toolsCalled: [GetInvoices]
       contextWrites: [customerCode]
   - say: "And what does my care plan cover?"
     expect:
-      agent: ContractWitch
+      agent: ContractAgent
       contextReads: [customerCode]
     judge:
       - "The response summarises what the care plan covers."

@@ -4,7 +4,7 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging.Abstractions;
 using Morgana.AI.Providers;
 using Morgana.AI.Services;
-using Morgana.AI.Spells;
+using Morgana.AI.Tools;
 using PromptHarness.Infrastructure;
 using Xunit;
 
@@ -196,7 +196,7 @@ public sealed class TurnEndingTests
     private sealed class ToolRig
     {
         /// <summary>The tool that the loop exposes to the model.</summary>
-        public required MorganaSpell Tool { get; init; }
+        public required MorganaTool Tool { get; init; }
 
         /// <summary>The agent whose model is the scripted client behind the loop.</summary>
         public required ChatClientAgent Agent { get; init; }
@@ -217,9 +217,9 @@ public sealed class TurnEndingTests
 
             // The session belongs to an agent that carries no tools: it only holds the tool's context variables.
             AgentSession session = await new ChatClientAgent(new ScriptedChatClient()).CreateSessionAsync();
-            MorganaSpell tool = new MorganaSpell(
+            MorganaTool tool = new MorganaTool(
                 NullLogger.Instance,
-                () => new MorganaSpell.SpellContext(provider, session, "conversation-1"));
+                () => new MorganaTool.ToolContext(provider, session, "conversation-1"));
 
             // The base tools offered to the model are the tool's own methods.
             ChatClientAgent agent = new ChatClientAgent(loop, new ChatClientAgentOptions

@@ -2,7 +2,7 @@ using Alembic.Interfaces;
 using Alembic.Models;
 using Morgana.AI;
 using Morgana.AI.Adapters;
-using Morgana.AI.Spells;
+using Morgana.AI.Tools;
 
 namespace Alembic.Services;
 
@@ -12,9 +12,9 @@ namespace Alembic.Services;
 /// </summary>
 public class DraftValidationService : IDraftValidationService
 {
-    /// <summary>The base tools every agent receives from <c>MorganaSpell</c>, read off the class itself; Morgana refuses a domain tool sharing one of these names in any case.</summary>
+    /// <summary>The base tools every agent receives from <c>MorganaTool</c>, read off the class itself; Morgana refuses a domain tool sharing one of these names in any case.</summary>
     private static readonly HashSet<string> BaseToolNames = new(
-        MorganaSpellAdapter.GetToolMethods(typeof(MorganaSpell)).Select(method => method.Name),
+        MorganaToolAdapter.GetToolMethods(typeof(MorganaTool)).Select(method => method.Name),
         StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The scopes a parameter may declare; a parameter carrying a value the model authors declares none, which is why an empty scope is legal.</summary>
@@ -301,7 +301,7 @@ public class DraftValidationService : IDraftValidationService
                 "Formatting is where an agent says how its own tools' output should be presented, which no global policy can know for it.") { Step = InterviewStep.AgentFormatting });
 
         // Not a finding: whether zero native tools means an agent served by MCP or one whose author forgot
-        // is undecidable without the MCP servers it reaches, a C# fact no witches.json and no unmorganized save file
+        // is undecidable without the MCP servers it reaches, a C# fact no agents.json and no unmorganized save file
         // carries. A warning that fires on both cases alike teaches neither apart.
 
         // Not a finding either: agent.Code.Inferred is true of every agent that has not been through Morganize yet,
@@ -309,8 +309,8 @@ public class DraftValidationService : IDraftValidationService
         // nothing; Morganize's own panel resolves it where it is actionable.
 
         // The class names become C# verbatim.
-        ValidateIdentifier(agent.Code.WitchClassName, $"{where} class name", "class name", findings);
-        ValidateIdentifier(agent.Code.SpellClassName, $"{where} spell class name", "class name", findings);
+        ValidateIdentifier(agent.Code.AgentClassName, $"{where} class name", "class name", findings);
+        ValidateIdentifier(agent.Code.ToolClassName, $"{where} tool class name", "class name", findings);
 
         // Tool names met so far in this agent, compared as C# compares method names.
         HashSet<string> toolNames = new(StringComparer.Ordinal);
@@ -346,7 +346,7 @@ public class DraftValidationService : IDraftValidationService
         if (BaseToolNames.Contains(tool.Name))
             findings.Add(new ValidationFinding(FindingSeverity.Error, where,
                 $"'{tool.Name}' is one of the base tools every agent already receives.",
-                "MorganaSpell gives every agent GetContextVariable, SetContextVariable, SetTurnEnding, SetQuickReplies and SetRichCard; a domain tool cannot share a name with one."));
+                "MorganaTool gives every agent GetContextVariable, SetContextVariable, SetTurnEnding, SetQuickReplies and SetRichCard; a domain tool cannot share a name with one."));
 
         // The name becomes a C# method verbatim.
         ValidateIdentifier(tool.Name, where, "tool name", findings);

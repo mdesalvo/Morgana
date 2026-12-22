@@ -11,7 +11,7 @@ turns:
   # offered as buttons. What holds in both is that the agent stays and waits for the answer.
   - say: "I need the details of one of my invoices, my customer code is P994E"
     expect:
-      agent: BillingWitch
+      agent: BillingAgent
       agentCompleted: false
       toolsNotCalled: [SetTurnEnding]
       textNotEmpty: true

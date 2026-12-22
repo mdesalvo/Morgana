@@ -1,5 +1,5 @@
 using System.Globalization;
-using Examples.Witches;
+using Examples.Agents;
 using Examples.Data;
 using GardeningMCP;
 
@@ -28,7 +28,7 @@ builder.Services.AddMcpServer().WithHttpTransport().WithTools<GardeningTools>();
 
 // The server binds where the shipped agent looks for it, whatever the environment says, so the agent
 // and the server never disagree about the address.
-Uri almanacServerAddress = new Uri(GardeningWitch.AlmanacServerAddress);
+Uri almanacServerAddress = new Uri(GardeningAgent.AlmanacServerAddress);
 builder.WebHost.UseUrls(almanacServerAddress.GetLeftPart(UriPartial.Authority));
 
 // The services are fixed from here on: what remains is where the almanac answers.

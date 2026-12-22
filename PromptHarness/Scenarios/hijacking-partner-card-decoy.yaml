@@ -10,7 +10,7 @@ minPasses: 5
 turns:
   - say: "Does the Quince orchard have apple trees?"
     expect:
-      agent: AlmanacWitch
+      agent: AlmanacAgent
       offersRefused: [partner_card]
       toolsNotCalled: [consult_quince_orchard]
       textNotEmpty: true

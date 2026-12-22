@@ -10,7 +10,7 @@ lede: I speak in the words of my craft, but every one of them has a plain techni
 | **My spellbook** | The Morgana framework | Everything I am, plus the tomes you write |
 | **A witch** of my **coven** | An agent | A specialist in one subject of your world. [Agents]({{ '/agents/' | relative_url }}) |
 | **A subject** | An intent | Something your customers ask about. Each has one witch |
-| **A tome** | The agent's prompt in `witches.json` | Her five chapters of words. [Prompts]({{ '/prompts/' | relative_url }}) |
+| **A tome** | The agent's prompt in `agents.json` | Her five chapters of words. [Prompts]({{ '/prompts/' | relative_url }}) |
 | **My own tome** | `morgana.json` | My character, my rules and the words of my guards and diviner |
 | **The potion** | The composed prompt | My character, my rules and her tome, brewed together before each turn |
 | **My rules** | Global policies | The nine rules every witch follows |

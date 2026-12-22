@@ -21,7 +21,7 @@ public class CoherenceApplyService : ICoherenceApplyService
     /// <summary>Resolves the pass's prompt and the framework primer it reads first.</summary>
     private readonly IAlembicPromptService alembicPromptService;
 
-    /// <summary>The framework's composer, which <see cref="MorganaSpellAdapter"/> describes the tools through.</summary>
+    /// <summary>The framework's composer, which <see cref="MorganaToolAdapter"/> describes the tools through.</summary>
     private readonly IPromptComposerService promptComposerService;
 
     /// <summary>Supplies the chat client, on the Efficiency tier like all of Alembic's model work.</summary>
@@ -32,7 +32,7 @@ public class CoherenceApplyService : ICoherenceApplyService
 
     /// <summary>Binds the pass to its prompts, the tool machinery and the model.</summary>
     /// <param name="alembicPromptService">Resolves the <c>CoherenceApplier</c> prompt from <c>alembic.json</c>.</param>
-    /// <param name="promptComposerService">Passed to <see cref="MorganaSpellAdapter"/>, the framework's own tool-schema machinery.</param>
+    /// <param name="promptComposerService">Passed to <see cref="MorganaToolAdapter"/>, the framework's own tool-schema machinery.</param>
     /// <param name="llmService">Supplies the chat client on the Efficiency tier.</param>
     /// <param name="logger">Records a failed apply.</param>
     public CoherenceApplyService(
@@ -62,10 +62,10 @@ public class CoherenceApplyService : ICoherenceApplyService
 
         // The tools write into this very Draft, so the fix lands on what the client is looking at.
         CoherenceApplyTool tools = new CoherenceApplyTool(draft);
-        MorganaSpellAdapter toolAdapter = new MorganaSpellAdapter(promptComposerService);
+        MorganaToolAdapter toolAdapter = new MorganaToolAdapter(promptComposerService);
 
         // The ten tools of the apply pass, each described by the attributes of the method that implements it.
-        toolAdapter.AddTools(tools, MorganaSpellAdapter.ProjectToolDefinitions(typeof(CoherenceApplyTool)));
+        toolAdapter.AddTools(tools, MorganaToolAdapter.ProjectToolDefinitions(typeof(CoherenceApplyTool)));
 
         // Rewriting an agent's prose is the same job as writing it, so it runs on the tier the interview does.
         IChatClient chatClient = llmService.GetChatClient(Records.LLMTier.Efficiency);

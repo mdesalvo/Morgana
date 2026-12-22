@@ -15,7 +15,7 @@ public class MorganaActor : ReceiveActor
     /// <summary>The language models, on the tier each caller is served by.</summary>
     protected readonly ILanguageModelService llmService;
 
-    /// <summary>Resolves the prompts of morgana.json and witches.json by id.</summary>
+    /// <summary>Resolves the prompts of morgana.json and agents.json by id.</summary>
     protected readonly IPromptResolverService promptResolverService;
 
     /// <summary>The actor's logger, which stamps its path on every line.</summary>

@@ -15,14 +15,14 @@ public class AssetPackageService : IAssetPackageService
 {
     /// <summary>
     /// The one entry of the archive that says Alembic built it, which Import trusts to tell its own archive from a zipped configuration.
-    /// Anyone can zip an <c>witches.json</c>, while no other zip has a reason to carry this entry; what matters is that it exists, never what it says.
+    /// Anyone can zip an <c>agents.json</c>, while no other zip has a reason to carry this entry; what matters is that it exists, never what it says.
     /// </summary>
     public const string MarkerFileName = "alembic-emit.marker";
 
     /// <summary>The prompt in <c>alembic.json</c> that governs writing a mock, which words the refusal of the provider.</summary>
     private const string CodeMockerPromptId = "CodeMocker";
 
-    /// <summary>Writes the Draft back out as <c>witches.json</c>.</summary>
+    /// <summary>Writes the Draft back out as <c>agents.json</c>.</summary>
     private readonly IDraftExportService draftExportService;
 
     /// <summary>Writes the Draft's own save file, so a re-upload of the archive resumes the interview.</summary>
@@ -53,7 +53,7 @@ public class AssetPackageService : IAssetPackageService
     private readonly ILogger logger;
 
     /// <summary>Binds the packager to the emitters and the report it assembles.</summary>
-    /// <param name="draftExportService">Writes the Draft back out as <c>witches.json</c>.</param>
+    /// <param name="draftExportService">Writes the Draft back out as <c>agents.json</c>.</param>
     /// <param name="draftSerializationService">Writes the Draft's own save file, <c>alembic-draft.json</c>.</param>
     /// <param name="solutionEmitService">Writes the project and solution files the generated sources live in.</param>
     /// <param name="codeEmitService">Writes the deterministic <c>.g.cs</c> half of each agent and tool class.</param>
@@ -114,7 +114,7 @@ public class AssetPackageService : IAssetPackageService
                 progress, cancellationToken);
 
             // The configuration, the save file that resumes the interview, the report and the convention, none of which needs a model.
-            await WriteAsync(archive, "witches.json", Encoding.UTF8.GetString(draftExportService.Export(draft)), progress, cancellationToken);
+            await WriteAsync(archive, "agents.json", Encoding.UTF8.GetString(draftExportService.Export(draft)), progress, cancellationToken);
             await WriteAsync(archive, "alembic-draft.json", Encoding.UTF8.GetString(draftSerializationService.Serialize(draft)), progress, cancellationToken);
             await WriteAsync(archive, "MIGRATION.md", migrationReportService.Build(draft).Markdown, progress, cancellationToken);
             await WriteAsync(archive, "README.md", Readme, progress, cancellationToken);
@@ -135,7 +135,7 @@ public class AssetPackageService : IAssetPackageService
                     await WriteAsync(archive, file.Path, file.Content, progress, cancellationToken);
 
                     // The tool class is the file the mock completes, so its text is what the mock is judged against.
-                    if (file.Path.Contains("/Spells/", StringComparison.Ordinal) || file.Path.StartsWith("Spells/", StringComparison.Ordinal))
+                    if (file.Path.Contains("/Tools/", StringComparison.Ordinal) || file.Path.StartsWith("Tools/", StringComparison.Ordinal))
                         contract = file.Content;
                 }
 
@@ -148,13 +148,13 @@ public class AssetPackageService : IAssetPackageService
                 // the signatures and the report, minus one mock body, has everything that matters.
                 // A guard that cannot judge is not caught here: a mock nobody could read never ships,
                 // so that failure ends the whole build.
-                string spellClass = agent.Code.SpellClassName ?? $"{char.ToUpperInvariant(agent.ID![0])}{agent.ID[1..]}Spell";
+                string toolClass = agent.Code.ToolClassName ?? $"{char.ToUpperInvariant(agent.ID![0])}{agent.ID[1..]}Tool";
 
                 // Where the client's half lands: the name every progress report about it carries.
-                string mockPath = $"Spells/{spellClass}.cs";
+                string mockPath = $"Tools/{toolClass}.cs";
 
                 // The first writing of the client's half; none comes back where the model failed or refused.
-                string? mock = await AuthorOrRecordFailureAsync(archive, agent, spellClass, null);
+                string? mock = await AuthorOrRecordFailureAsync(archive, agent, toolClass, null);
 
                 // Either the sibling note or the refusal already stands where the mock would have been.
                 if (mock is null)
@@ -168,7 +168,7 @@ public class AssetPackageService : IAssetPackageService
                 if (!verdict.IsCompliant)
                 {
                     progress?.Report(new ArchiveProgress(mockPath, ArchiveProgressKind.Rewriting, verdict.Violation));
-                    mock = await AuthorOrRecordFailureAsync(archive, agent, spellClass, verdict.Violation);
+                    mock = await AuthorOrRecordFailureAsync(archive, agent, toolClass, verdict.Violation);
 
                     // The second writing failed like a first one would have: either the sibling note or the refusal already stands and there is nothing to judge.
                     if (mock is null)
@@ -202,7 +202,7 @@ public class AssetPackageService : IAssetPackageService
         #region Utilities
 
         // Writes the client's half of one agent's tool class or the sibling note saying why it could not be written.
-        async Task<string?> AuthorOrRecordFailureAsync(ZipArchive archive, AgentDraft agent, string spellClass, string? refusal)
+        async Task<string?> AuthorOrRecordFailureAsync(ZipArchive archive, AgentDraft agent, string toolClass, string? refusal)
         {
             try
             {
@@ -211,7 +211,7 @@ public class AssetPackageService : IAssetPackageService
             }
             catch (Exception ex) when (ex is not OperationCanceledException && llmService.GetLanguageModel(Records.LLMTier.Efficiency).IsContentFilterRefusal(ex))
             {
-                logger.LogWarning(ex, "The provider refused to write the mock for {WitchId}", agent.ID);
+                logger.LogWarning(ex, "The provider refused to write the mock for {AgentId}", agent.ID);
 
                 // The sentence that the CodeMocker prompt words for this refusal, since the model wrote nothing the CodeGuard could read.
                 string? refusalText = alembicPromptService.Resolve(CodeMockerPromptId)
@@ -223,7 +223,7 @@ public class AssetPackageService : IAssetPackageService
                         $"The {CodeMockerPromptId} prompt declares no {Constants.PromptProperties.ContentFilteredMessage} property: the refusal of the provider cannot be worded.");
 
                 // The client reads the refusal on the page like one of the CodeGuard's.
-                progress?.Report(new ArchiveProgress($"Spells/{spellClass}.cs", ArchiveProgressKind.Refused, refusalText));
+                progress?.Report(new ArchiveProgress($"Tools/{toolClass}.cs", ArchiveProgressKind.Refused, refusalText));
 
                 // The build ends on the refused agents once every one has been tried, exactly as for a mock the CodeGuard refused.
                 refusedAgentIds.Add(agent.ID!);
@@ -234,14 +234,14 @@ public class AssetPackageService : IAssetPackageService
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                logger.LogError(ex, "Could not author the mock for {WitchId}", agent.ID);
+                logger.LogError(ex, "Could not author the mock for {AgentId}", agent.ID);
 
                 // A sibling file rather than a silently missing one: the client sees exactly
                 // which class has no body yet and what to do about it, in the same folder they
                 // would have looked in for the mock itself.
-                await WriteAsync(archive, $"Spells/{spellClass}.cs.FAILED.txt",
+                await WriteAsync(archive, $"Tools/{toolClass}.cs.FAILED.txt",
                     $"Alembic could not write this mock: {ex.Message}\n\n"
-                    + $"Everything else in the archive is complete. Implement the partial methods declared in {spellClass}.g.cs by hand,\n"
+                    + $"Everything else in the archive is complete. Implement the partial methods declared in {toolClass}.g.cs by hand,\n"
                     + "or morganize it again.",
                     progress, cancellationToken);
 
@@ -283,10 +283,10 @@ public class AssetPackageService : IAssetPackageService
         | Path | Yours or Alembic's |
         |---|---|
         | `*.csproj` / `*.slnx` | Alembic's. A ready project referencing the `Morgana.AI` package, named after your namespace |
-        | `witches.json` | the configuration Morgana loads — intents and agent prose |
-        | `Witches/*.g.cs` | Alembic's. Regenerated in full every time |
-        | `Spells/*.g.cs` | Alembic's. Attributes, constructor and one `partial` signature per tool |
-        | `Spells/*.cs` | **yours.** Written once as a working mock, never written again |
+        | `agents.json` | the configuration Morgana loads — intents and agent prose |
+        | `Agents/*.g.cs` | Alembic's. Regenerated in full every time |
+        | `Tools/*.g.cs` | Alembic's. Attributes, constructor and one `partial` signature per tool |
+        | `Tools/*.cs` | **yours.** Written once as a working mock, never written again |
         | `MIGRATION.md` | what this differs from, if anything was uploaded |
         | `alembic-draft.json` | the interview's save file — upload it to carry on |
         | `alembic-emit.marker` | Alembic's own — lets a re-upload of this archive be recognised as one, nothing else |
@@ -309,7 +309,7 @@ public class AssetPackageService : IAssetPackageService
 
         Unzip and open the `.slnx` or run `dotnet build` from this folder: the project is already
         wired to `Morgana.AI` (pinned to the version this archive was built against) and already
-        embeds `witches.json`. This assumes your machine can resolve that package from whatever NuGet
+        embeds `agents.json`. This assumes your machine can resolve that package from whatever NuGet
         feed you deploy Morgana from; if it can't yet, the archive travels intact to one that can.
 
         1. `dotnet build`.

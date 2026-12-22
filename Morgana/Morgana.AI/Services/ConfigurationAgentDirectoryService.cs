@@ -43,7 +43,7 @@ public class ConfigurationAgentDirectoryService : IAgentDirectoryService, IDispo
     private readonly IPromptResolverService promptResolverService;
 
     /// <summary>Finds the tool class of an intent, whose tools become the card's skills.</summary>
-    private readonly ISpellRegistryService toolRegistryService;
+    private readonly IToolRegistryService toolRegistryService;
 
     /// <summary>The configuration, read for the partners this installation federates with.</summary>
     private readonly IConfiguration configuration;
@@ -98,7 +98,7 @@ public class ConfigurationAgentDirectoryService : IAgentDirectoryService, IDispo
     public ConfigurationAgentDirectoryService(
         IAgentConfigurationService agentConfigurationService,
         IPromptResolverService promptResolverService,
-        ISpellRegistryService toolRegistryService,
+        IToolRegistryService toolRegistryService,
         IConfiguration configuration,
         IHostAddressService hostAddressService,
         PeerRingKeyService peerRingKeyService,
@@ -182,7 +182,7 @@ public class ConfigurationAgentDirectoryService : IAgentDirectoryService, IDispo
         // The one line telling an operator where this instance actually answers for this agent, which
         // nothing in configuration states: it was decided by whatever the server bound.
         logger.LogInformation(
-            "Witch '{Intent}' of this instance publishes its A2A interface at {InterfaceUrl}", intent, publishedInterface.Url);
+            "Agent '{Intent}' of this instance publishes its A2A interface at {InterfaceUrl}", intent, publishedInterface.Url);
 
         // The card now names where to reach the agent, for every later ask too.
         return card;
@@ -266,7 +266,7 @@ public class ConfigurationAgentDirectoryService : IAgentDirectoryService, IDispo
             // One line per colleague per conversation: the trace an operator reads to see the ring is
             // actually up and the only place the resolved address of a peer is ever recorded.
             logger.LogInformation(
-                "Resolved peer witch '{Intent}' at '{BaseAddress}' for '{CallerIntent}' from its published A2A card",
+                "Resolved peer agent '{Intent}' at '{BaseAddress}' for '{CallerIntent}' from its published A2A card",
                 peer.Intent, baseAddress, callerIntent);
 
             // The card travels back beside the agent: a colleague published elsewhere has no local
@@ -277,7 +277,7 @@ public class ConfigurationAgentDirectoryService : IAgentDirectoryService, IDispo
         {
             // A peer that is down, slow or serving an unparseable card costs this colleague and no
             // more: the agent is built without it. Startup already refused what is genuinely wrong.
-            logger.LogError(ex, "Could not resolve peer witch '{Intent}' at '{BaseAddress}' from its published A2A card", peer.Intent, baseAddress);
+            logger.LogError(ex, "Could not resolve peer agent '{Intent}' at '{BaseAddress}' from its published A2A card", peer.Intent, baseAddress);
             return null;
         }
     }
@@ -643,7 +643,7 @@ public class ConfigurationAgentDirectoryService : IAgentDirectoryService, IDispo
         // Nothing to bind to: this one never said where it answers at all.
         if (card.SupportedInterfaces is not { Count: > 0 } declaredInterfaces)
         {
-            logger.LogError("Witch '{Intent}' at '{BaseAddress}' publishes a card advertising no interface", peer.Intent, baseAddress);
+            logger.LogError("Agent '{Intent}' at '{BaseAddress}' publishes a card advertising no interface", peer.Intent, baseAddress);
             return false;
         }
 
@@ -654,7 +654,7 @@ public class ConfigurationAgentDirectoryService : IAgentDirectoryService, IDispo
             if (!Uri.TryCreate(declaredInterface.Url, UriKind.Absolute, out Uri? declaredUrl) || !IsSameOrigin(trustedOrigin, declaredUrl))
             {
                 logger.LogError(
-                    "Witch '{Intent}' at '{BaseAddress}' publishes a card advertising the interface '{DeclaredUrl}', which is not where the card itself was served; it will not be consulted",
+                    "Agent '{Intent}' at '{BaseAddress}' publishes a card advertising the interface '{DeclaredUrl}', which is not where the card itself was served; it will not be consulted",
                     peer.Intent, baseAddress, declaredInterface.Url);
                 return false;
             }
@@ -757,7 +757,7 @@ public class ConfigurationAgentDirectoryService : IAgentDirectoryService, IDispo
         }
 
         logger.LogError(
-            "Witch '{Intent}' requires security scheme(s) '{SchemeNames}', none of which this installation can satisfy",
+            "Agent '{Intent}' requires security scheme(s) '{SchemeNames}', none of which this installation can satisfy",
             peer.Intent, string.Join(", ", requiredSchemeNames));
 
         // No requirement could be met, so the colleague is not called.
@@ -846,14 +846,14 @@ public class ConfigurationAgentDirectoryService : IAgentDirectoryService, IDispo
     private List<A2A.AgentSkill> ProjectSkills(string intent)
     {
         // The tool class the intent declares; an agent with none advertises no skills.
-        Type? toolType = toolRegistryService.FindSpellTypeForIntent(intent);
+        Type? toolType = toolRegistryService.FindToolTypeForIntent(intent);
         if (toolType is null)
             return [];
 
         // One skill per tool the class declares.
         return
         [
-            .. MorganaSpellAdapter.ProjectToolDefinitions(toolType)
+            .. MorganaToolAdapter.ProjectToolDefinitions(toolType)
                 .Select(tool => new A2A.AgentSkill
                 {
                     Id = tool.Name,

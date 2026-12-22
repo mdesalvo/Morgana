@@ -1,7 +1,7 @@
 # PromptHarness — non-regression harness
 
 A live, black-box suite that measures **prompt behaviour**. It exists because Morgana's substance is
-prose (`morgana.json`, `witches.json`, the tool descriptions) and prose has no compiler. Every
+prose (`morgana.json`, `agents.json`, the tool descriptions) and prose has no compiler. Every
 assertion here answers one question: *does the model still do the thing the prompt tells it to do?*
 
 It is not a unit-test project and will never become one. Nothing is mocked, the LLM is real and a
@@ -27,7 +27,7 @@ Everything it needs from the framework and the example domain arrives by project
 |---|---|---|
 | `..\Morgana\Morgana.Web` | the fixture boots its entry point in-process | yes |
 | `..\Examples` | the specimens under test, built into `plugins/` | **no** (`ReferenceOutputAssembly=false`) |
-| `..\Examples\GardeningMCP` | the MCP server of `GardeningWitch`, started by the fixture as a process of its own on port 5006 | **no** (`ReferenceOutputAssembly=false`) |
+| `..\Examples\GardeningMCP` | the MCP server of `GardeningAgent`, started by the fixture as a process of its own on port 5006 | **no** (`ReferenceOutputAssembly=false`) |
 
 The second is the black-box boundary made structural: the harness compiles without ever seeing an
 agent type, exactly as Morgana sees them — discovered from `plugins/` at startup.
@@ -45,7 +45,7 @@ PromptHarness (test process)
   ├── HarnessChannel     ──► channelName "harness", deliveryMode "webhook", full capabilities
   │                          REST out (JWT iss=harness) · webhook in (own ephemeral port)
   ├── TurnObserver      ──► ActivityListener on morgana.agent  → agent.tools_invoked
-  │                          Console.Out tee on MorganaSpell logs → context reads/writes
+  │                          Console.Out tee on MorganaTool logs → context reads/writes
   │                          + MorganaAIContextProvider's per-turn declaration → Declared reads
   ├── LLMJudge          ──► an AIAgent on GetChatClient(Efficiency), prose from harness.json
   └── ScenarioRunner    ──► replays a YAML scenario N times, reports passes against a threshold
@@ -71,7 +71,7 @@ there is trust in the suite spent with it.
 Those log lines are the only place a context variable's **name** becomes observable — a span carries
 tool names and no data — so the whole context-handling group rests on their shape. `TurnObserver`
 therefore does not carry a copy of them: it builds its patterns from `Constants.ObservableLogs`, the
-same message templates `MorganaSpell` and `MorganaAIContextProvider` log with. Reword a line in the
+same message templates `MorganaTool` and `MorganaAIContextProvider` log with. Reword a line in the
 framework and the reader moves with it; rename a placeholder and the pattern stops matching in the
 same commit, instead of the suite passing on an assertion that can no longer fire.
 
@@ -233,7 +233,7 @@ minPasses: 4       # default: Harness:DefaultMinPasses
 turns:
   - say: "what the user types"    # or press: billing — the id of a button on the last answer
     expect:
-      agent: BillingWitch         # or none: a turn Morgana answered herself, with no agent span
+      agent: BillingAgent         # or none: a turn Morgana answered herself, with no agent span
       agentCompleted: false
       quickReplies: none          # none | any | count:N | min:N
       quickReplyIds: [continue_agent]

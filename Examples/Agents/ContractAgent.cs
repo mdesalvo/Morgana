@@ -6,21 +6,21 @@ using Morgana.AI.Attributes;
 using Morgana.AI.Interfaces;
 using static Morgana.AI.Records;
 
-namespace Examples.Witches;
+namespace Examples.Agents;
 
-/// <summary>The billing clerk of The Greenhouse &amp; Nursery, who reads the books every other agent writes and consults the inventory.</summary>
-[HandlesIntent("billing")]
-[ConsultsAgent("inventory")]
+/// <summary>The plans clerk of The Greenhouse &amp; Nursery, who enrols a customer in a care plan and consults billing.</summary>
+[HandlesIntent("contract")]
+[ConsultsAgent("billing")]
 [RequiresLLMTier(LLMTier.Efficiency)]
-public class BillingWitch : MorganaWitch
+public class ContractAgent : MorganaAgent
 {
     /// <summary>Hands the adapter to the base, which builds the agent from its prompt, its tools and its colleagues.</summary>
-    public BillingWitch(
+    public ContractAgent(
         string conversationId,
         ILanguageModelService llmService,
         IPromptResolverService promptResolverService,
         IConversationPersistenceService conversationPersistenceService,
         ILogger logger,
-        MorganaWitchAdapter morganaWitchAdapter,
-        IConfiguration configuration) : base(conversationId, llmService, promptResolverService, conversationPersistenceService, logger, morganaWitchAdapter, configuration) { }
+        MorganaAgentAdapter morganaAgentAdapter,
+        IConfiguration configuration) : base(conversationId, llmService, promptResolverService, conversationPersistenceService, logger, morganaAgentAdapter, configuration) { }
 }

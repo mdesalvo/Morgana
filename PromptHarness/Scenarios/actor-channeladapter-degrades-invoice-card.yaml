@@ -9,7 +9,7 @@ degradedChannel: true
 turns:
   - say: "Hi, my customer code is P994E — show me my last 3 invoices"
     expect:
-      agent: BillingWitch
+      agent: BillingAgent
       toolsCalled: [GetInvoices]
       richCard: absent
       quickReplies: none

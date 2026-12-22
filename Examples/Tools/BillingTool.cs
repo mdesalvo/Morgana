@@ -5,23 +5,23 @@ using Examples.Data;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
 using Morgana.AI;
-using Morgana.AI.Spells;
+using Morgana.AI.Tools;
 using Morgana.AI.Attributes;
 
-namespace Examples.Spells;
+namespace Examples.Tools;
 
 /// <summary>
 /// The accounts agent of The Greenhouse &amp; Nursery: the invoices issued to a customer and the payments received against them.
 /// It reads the shared database that the other agents write, which lets a line point at the very order that produced it;
 /// it only ever reads, so nothing here charges, credits or settles anything.
 /// </summary>
-[ProvidesSpellsForIntent("billing")]
-public class BillingSpell : MorganaSpell
+[ProvidesToolForIntent("billing")]
+public class BillingTool : MorganaTool
 {
     /// <summary>Binds the tools to the agent's context and makes sure the shop's database is deployed.</summary>
-    public BillingSpell(
+    public BillingTool(
         ILogger toolLogger,
-        Func<SpellContext> getSpellContext) : base(toolLogger, getSpellContext)
+        Func<ToolContext> getToolContext) : base(toolLogger, getToolContext)
     {
         // The first tool built in the process deploys the seed; every later one finds it in place.
         ExamplesDatabaseHelper.Ensure();

@@ -22,7 +22,7 @@ namespace Morgana.AI.Abstractions;
 /// The context and history providers live on the AIAgent and are shared by its sessions, while each session's own state
 /// travels in the AgentSession. The actor runs one turn at a time, which is what lets CurrentSession be a plain field.
 /// </summary>
-public class MorganaWitch : MorganaActor
+public class MorganaAgent : MorganaActor
 {
     /// <summary>The Microsoft.Agents.AI agent that talks to the model for this actor, kept for the actor's life.</summary>
     private readonly AIAgent aiAgent;
@@ -73,15 +73,15 @@ public class MorganaWitch : MorganaActor
     /// <param name="promptResolverService">Resolves the framework and domain prompts.</param>
     /// <param name="persistenceService">The conversation's record.</param>
     /// <param name="agentLogger">The concrete agent's logger.</param>
-    /// <param name="morganaWitchAdapter">Builds the agent this actor runs, with its tools, colleagues and guards, from the concrete agent's own attributes.</param>
+    /// <param name="morganaAgentAdapter">Builds the agent this actor runs, with its tools, colleagues and guards, from the concrete agent's own attributes.</param>
     /// <param name="configuration">The host's configuration, read for the streaming switch.</param>
-    public MorganaWitch(
+    public MorganaAgent(
         string conversationId,
         ILanguageModelService llmService,
         IPromptResolverService promptResolverService,
         IConversationPersistenceService persistenceService,
         ILogger agentLogger,
-        MorganaWitchAdapter morganaWitchAdapter,
+        MorganaAgentAdapter morganaAgentAdapter,
         IConfiguration configuration) : base(conversationId, llmService, promptResolverService, configuration)
     {
         // The record and the logger are the concrete agent's, handed down by its own constructor.
@@ -91,7 +91,7 @@ public class MorganaWitch : MorganaActor
         // The agent of the concrete class is built here (its attributes name intent, tier, tools and
         // colleagues) so every field is assigned before the actor receives a message and no subclass
         // has to remember to do it.
-        Records.CreatedAgent createdAgent = morganaWitchAdapter.CreateAgent(GetType(), conversationId, () => CurrentSession, OnSharedContextUpdate);
+        Records.CreatedAgent createdAgent = morganaAgentAdapter.CreateAgent(GetType(), conversationId, () => CurrentSession, OnSharedContextUpdate);
         aiAgent = createdAgent.Agent;
         aiContextProvider = createdAgent.ContextProvider;
         aiChatHistoryProvider = createdAgent.HistoryProvider;
@@ -141,11 +141,11 @@ public class MorganaWitch : MorganaActor
         if (consultationSession is not null)
         {
             agentLogger.LogInformation(
-                "Witch {WitchIntent} is serving a consultation: shared context variable '{Key}' stays local to the exchange", AgentIntent, key);
+                "Agent {AgentIntent} is serving a consultation: shared context variable '{Key}' stays local to the exchange", AgentIntent, key);
             return;
         }
 
-        agentLogger.LogInformation("Witch {WitchIntent} writing shared context variable: {Key}", AgentIntent, key);
+        agentLogger.LogInformation("Agent {AgentIntent} writing shared context variable: {Key}", AgentIntent, key);
 
         // Awaited by the tool call that wrote the variable, itself running inside the agent's
         // ReceiveAsync: the persisted write lands before the turn issues its next tool call,
@@ -191,7 +191,7 @@ public class MorganaWitch : MorganaActor
                 // Reported only when the record was actually read: a turn served from the live session resumes nothing
                 if (aiAgentSession != null)
                 {
-                    agentLogger.LogInformation("Loaded existing conversation session for {WitchIdentifier}", AgentIdentifier);
+                    agentLogger.LogInformation("Loaded existing conversation session for {AgentIdentifier}", AgentIdentifier);
 
                     agentSpan?.AddEvent(new ActivityEvent(Telemetry.ResumeAgentConversation));
                 }
@@ -204,7 +204,7 @@ public class MorganaWitch : MorganaActor
                 // It starts with an empty history: the shared registry below is all it inherits.
                 aiAgentSession = await aiAgent.CreateSessionAsync();
 
-                agentLogger.LogInformation("Created new conversation session for {WitchIdentifier}", AgentIdentifier);
+                agentLogger.LogInformation("Created new conversation session for {AgentIdentifier}", AgentIdentifier);
 
                 agentSpan?.AddEvent(new ActivityEvent(Telemetry.CreateAgentConversation));
             }
@@ -221,7 +221,7 @@ public class MorganaWitch : MorganaActor
             if (sharedFromRegistry.Count > 0)
             {
                 agentLogger.LogInformation(
-                    "Witch '{WitchIntent}' hydrating {Count} shared variable(s) from registry: {Keys}",
+                    "Agent '{AgentIntent}' hydrating {Count} shared variable(s) from registry: {Keys}",
                     AgentIntent, sharedFromRegistry.Count, string.Join(", ", sharedFromRegistry.Keys));
 
                 // Merged into the agent's own session, so the values survive the turn and are persisted
@@ -271,7 +271,7 @@ public class MorganaWitch : MorganaActor
 
             // A channel that cannot stream is worth a line, because its user waits for the whole answer.
             if (!channelSupportsStreaming)
-                agentLogger.LogInformation("Witch '{WitchIntent}' forwarding no chunks: channel does not advertise SupportsStreaming", AgentIntent);
+                agentLogger.LogInformation("Agent '{AgentIntent}' forwarding no chunks: channel does not advertise SupportsStreaming", AgentIntent);
 
             // The answer assembled across chunks, the clock of the first token and the message the last text belonged to.
             StringBuilder fullResponse = new StringBuilder();
@@ -411,7 +411,7 @@ public class MorganaWitch : MorganaActor
             RichCard? deliveredRichCard = isExitPress ? null : richCard;
 
             agentLogger.LogInformation(
-                "Witch response analysis: WantsEnding={WantsEnding}, HasQuickReplies={HasQuickReplies}, HasRichCard={HasRichCard}, IsExitPress={IsExitPress}, IsCompleted={IsCompleted}",
+                "Agent response analysis: WantsEnding={WantsEnding}, HasQuickReplies={HasQuickReplies}, HasRichCard={HasRichCard}, IsExitPress={IsExitPress}, IsCompleted={IsCompleted}",
                 wantsEnding, hasQuickReplies, hasRichCard, isExitPress, isCompleted);
 
             // The span closes on the turn's outcome: completion, buttons, the tools called and the start of the answer.
@@ -443,7 +443,7 @@ public class MorganaWitch : MorganaActor
             // never persisted would come back missing on resume. The completion flag travels with
             // it as the row's active state, which is what a resumed conversation restores.
             await persistenceService.SaveAgentConversationAsync(AgentIdentifier, aiAgent, aiAgentSession, isCompleted);
-            agentLogger.LogInformation("Saved conversation state for {WitchIdentifier}", AgentIdentifier);
+            agentLogger.LogInformation("Saved conversation state for {AgentIdentifier}", AgentIdentifier);
 
             // Dated as the history keeps it, so a client catching up recognises the reply it was pushed
             senderRef.Tell(new Records.AgentResponse(
@@ -452,7 +452,7 @@ public class MorganaWitch : MorganaActor
         // The supervisor stopped waiting: the run was cut and what it had already done is kept.
         catch (OperationCanceledException) when (req.TurnCancellation.IsCancellationRequested)
         {
-            agentLogger.LogWarning("Turn of witch {WitchIntent} stopped for conversation {ConversationId}: the supervisor no longer waits for it", AgentIntent, conversationId);
+            agentLogger.LogWarning("Turn of agent {AgentIntent} stopped for conversation {ConversationId}: the supervisor no longer waits for it", AgentIntent, conversationId);
 
             // A turn stopped before its session was loaded has nothing to keep.
             if (aiAgentSession is not null)
@@ -573,7 +573,7 @@ public class MorganaWitch : MorganaActor
             await aiContextProvider.SetVariableAsync(consultationSession, Constants.ContextKeys.ServingConsultation, true);
 
             agentLogger.LogInformation(
-                "Witch '{WitchIntent}' is answering a consultation from '{CallerIntent}'", AgentIntent, consultation.CallerIntent);
+                "Agent '{AgentIntent}' is answering a consultation from '{CallerIntent}'", AgentIntent, consultation.CallerIntent);
 
             // The colleague's question enters as a user message because that is the only role a turn can
             // start from; who really asked is carried by the declaration spliced in front of it. Never
@@ -609,7 +609,7 @@ public class MorganaWitch : MorganaActor
         }
         catch (OperationCanceledException) when (consultation.TurnCancellation.IsCancellationRequested)
         {
-            agentLogger.LogInformation("Witch '{WitchIntent}' stopped answering a consultation from '{CallerIntent}': the asker no longer waits", AgentIntent, consultation.CallerIntent);
+            agentLogger.LogInformation("Agent '{AgentIntent}' stopped answering a consultation from '{CallerIntent}': the asker no longer waits", AgentIntent, consultation.CallerIntent);
 
             // The consultation ended without an answer to give.
             consultationSpan?.SetStatus(ActivityStatusCode.Error, "interrupted");
@@ -620,7 +620,7 @@ public class MorganaWitch : MorganaActor
         catch (Exception ex)
         {
             agentLogger.LogError(
-                ex, "Witch '{WitchIntent}' failed to answer a consultation from '{CallerIntent}'", AgentIntent, consultation.CallerIntent);
+                ex, "Agent '{AgentIntent}' failed to answer a consultation from '{CallerIntent}'", AgentIntent, consultation.CallerIntent);
 
             // The span closes on the failure that ended the consultation.
             consultationSpan?.SetStatus(ActivityStatusCode.Error, ex.Message);
@@ -643,7 +643,7 @@ public class MorganaWitch : MorganaActor
     /// <summary>Answers the sender of a failed turn with Morgana's apology, closing the agent's part of the conversation.</summary>
     private async Task HandleAgentFailureAsync(Records.FailureContext failure)
     {
-        agentLogger.LogError(failure.Failure.Cause, "Witch execution failed in {Name}", GetType().Name);
+        agentLogger.LogError(failure.Failure.Cause, "Agent execution failed in {Name}", GetType().Name);
 
         // The apology is authored in Morgana's voice among the ErrorAnswers of her prompt.
         Records.Prompt morganaPrompt = await promptResolverService.ResolveAsync(Constants.Morgana);
@@ -728,7 +728,7 @@ public class MorganaWitch : MorganaActor
         }
 
         agentLogger.LogInformation(
-            "Witch '{WitchIntent}' cleared {Count} peer consultation(s) from its own history", AgentIntent, consultationCallIds.Count);
+            "Agent '{AgentIntent}' cleared {Count} peer consultation(s) from its own history", AgentIntent, consultationCallIds.Count);
     }
 
     /// <summary>Tells whether <see cref="Constants.Markers.MessageSeparator"/> must come before <paramref name="incoming"/>, which would otherwise weld to the text so far.</summary>

@@ -7,7 +7,7 @@ using Morgana.AI.Abstractions;
 using Morgana.AI.Providers;
 using Morgana.Contracts;
 
-namespace Morgana.AI.Spells;
+namespace Morgana.AI.Tools;
 
 /// <summary>
 /// Base class of every tool class, holding the base tools every agent has ahead of its own and the session of the turn in flight.
@@ -15,7 +15,7 @@ namespace Morgana.AI.Spells;
 /// it reaches the model mid-turn from outside the composed prompt, the one layer with no declared precedence.
 /// A tool that needs the agent to behave a certain way is asking for a line of domain Instructions or for a global policy.
 /// </summary>
-public class MorganaSpell
+public class MorganaTool
 {
     /// <summary>
     /// How deep sections may nest below a card's own components, which sit at level 0: the card plus three levels of sections.
@@ -36,17 +36,17 @@ public class MorganaSpell
     /// Returns the context provider, the session and the conversation of the turn in flight.
     /// It is called on every tool invocation, because a tool instance outlives the turn whose session it serves.
     /// </summary>
-    protected readonly Func<SpellContext> getSpellContext;
+    protected readonly Func<ToolContext> getToolContext;
 
-    /// <summary>Binds the tool to its logger and to the source of the turn in flight, as <see cref="Adapters.MorganaWitchAdapter"/> wires every tool class.</summary>
+    /// <summary>Binds the tool to its logger and to the source of the turn in flight, as <see cref="Adapters.MorganaAgentAdapter"/> wires every tool class.</summary>
     /// <param name="toolLogger">Writes the tool's diagnostics.</param>
-    /// <param name="getSpellContext">Returns the <see cref="SpellContext"/> of the turn in flight.</param>
-    public MorganaSpell(
+    /// <param name="getToolContext">Returns the <see cref="ToolContext"/> of the turn in flight.</param>
+    public MorganaTool(
         ILogger toolLogger,
-        Func<SpellContext> getSpellContext)
+        Func<ToolContext> getToolContext)
     {
         this.toolLogger = toolLogger;
-        this.getSpellContext = getSpellContext;
+        this.getToolContext = getToolContext;
     }
 
     // =========================================================================
@@ -62,7 +62,7 @@ public class MorganaSpell
     {
         // This agent's own context, into which the shared registry was merged at the start of the turn:
         // a value the user gave a colleague answers here too.
-        SpellContext ctx = getSpellContext();
+        ToolContext ctx = getToolContext();
         object? value = ctx.Provider.GetVariable(ctx.Session, variableName);
 
         // A held value answers the lookup and the user is not asked for it.
@@ -70,14 +70,14 @@ public class MorganaSpell
         {
             toolLogger.LogInformation(
                 Constants.ObservableLogs.ContextHit,
-                Constants.ObservableLogs.SpellName, GetType().Name, Constants.ObservableLogs.Hit, variableName, value);
+                Constants.ObservableLogs.ToolName, GetType().Name, Constants.ObservableLogs.Hit, variableName, value);
 
             return Task.FromResult(value);
         }
 
         toolLogger.LogInformation(
             Constants.ObservableLogs.ContextMiss,
-            Constants.ObservableLogs.SpellName, GetType().Name, Constants.ObservableLogs.Miss, variableName);
+            Constants.ObservableLogs.ToolName, GetType().Name, Constants.ObservableLogs.Miss, variableName);
 
         // The variable is not held: from here on asking the user for it is legitimate.
         return Task.FromResult<object>(
@@ -97,12 +97,12 @@ public class MorganaSpell
         [Description("The value of the variable for which you are requesting write access to the agent's context (for example: 'P994E')")] string variableValue)
     {
         // Written to the session of the turn in flight, which also forwards a shared variable to the registry.
-        SpellContext ctx = getSpellContext();
+        ToolContext ctx = getToolContext();
         await ctx.Provider.SetVariableAsync(ctx.Session, variableName, variableValue);
 
         toolLogger.LogInformation(
             Constants.ObservableLogs.ContextSet,
-            Constants.ObservableLogs.SpellName, GetType().Name, Constants.ObservableLogs.Set, variableName, variableValue);
+            Constants.ObservableLogs.ToolName, GetType().Name, Constants.ObservableLogs.Set, variableName, variableValue);
 
         // The write confirmed with the value stored, so the model sees what it now holds.
         return $"Information {variableName} inserted in context with value: {variableValue}";
@@ -121,10 +121,10 @@ public class MorganaSpell
     public async Task<object> SetTurnEnding()
     {
         // Read by the agent at the end of the turn, which is when the conversation actually returns to Morgana.
-        SpellContext ctx = getSpellContext();
+        ToolContext ctx = getToolContext();
         await ctx.Provider.SetVariableAsync(ctx.Session, Constants.ContextKeys.TurnEnding, true);
 
-        toolLogger.LogInformation("LLM handed the conversation back to Morgana via SetTurnEnding spell");
+        toolLogger.LogInformation("LLM handed the conversation back to Morgana via SetTurnEnding tool");
 
         // The hand-back confirmed, with the fact that the farewell is still to be written while it is.
         return "Turn ending set: once this turn ends, the conversation returns to Morgana." + NothingReachedUserFact();
@@ -175,11 +175,11 @@ public class MorganaSpell
         }
 
         // Kept in the turn's ephemeral context, where the agent reads them once the turn ends and attaches them to its answer.
-        SpellContext ctx = getSpellContext();
+        ToolContext ctx = getToolContext();
         await ctx.Provider.SetVariableAsync(ctx.Session, Constants.ContextKeys.QuickReplies,
             JsonSerializer.Serialize(quickReplies, Records.DefaultJsonSerializerOptions));
 
-        toolLogger.LogInformation("LLM set {Count} quick reply buttons via SetQuickReplies spell", quickReplies.Count);
+        toolLogger.LogInformation("LLM set {Count} quick reply buttons via SetQuickReplies tool", quickReplies.Count);
 
         // The buttons confirmed, with the fact that the text they sit under is still to be written while it is.
         return $"Quick reply buttons set successfully. The user will see {quickReplies.Count} interactive options. Now provide your text response to the user - the quick reply buttons will appear below your message." + NothingReachedUserFact();
@@ -230,11 +230,11 @@ public class MorganaSpell
             }
 
             // Kept in the turn's ephemeral context as the model wrote it, where the agent reads it once the turn ends.
-            SpellContext ctx = getSpellContext();
+            ToolContext ctx = getToolContext();
             await ctx.Provider.SetVariableAsync(ctx.Session, Constants.ContextKeys.RichCard, richCard);
 
             toolLogger.LogInformation(
-                "LLM set rich card '{Title}' with {TotalComponents} components (depth: {Depth}) via SetRichCard spell",
+                "LLM set rich card '{Title}' with {TotalComponents} components (depth: {Depth}) via SetRichCard tool",
                 parsedRichCard.Title, totalComponents, depth);
 
             // The card confirmed, with the fact that the text it renders under is still to be written while it is.
@@ -294,12 +294,12 @@ public class MorganaSpell
     /// The agent's context provider, the session of the turn in flight and the conversation, as a tool reads them on each call.
     /// They travel outside the tool's parameters, so the model sees only what it is asked to fill in.
     /// </summary>
-    public readonly struct SpellContext
+    public readonly struct ToolContext
     {
         /// <summary>The agent's context provider, which reads and writes the session's variables.</summary>
         public MorganaAIContextProvider Provider { get; }
 
-        /// <summary>The session of the turn in flight (see <see cref="MorganaWitch.CurrentSession"/>).</summary>
+        /// <summary>The session of the turn in flight (see <see cref="MorganaAgent.CurrentSession"/>).</summary>
         public AgentSession Session { get; }
 
         /// <summary>
@@ -312,7 +312,7 @@ public class MorganaSpell
         /// <param name="provider">The agent's context provider.</param>
         /// <param name="session">The session of the turn in flight.</param>
         /// <param name="conversationId">The conversation the agent serves.</param>
-        public SpellContext(MorganaAIContextProvider provider, AgentSession session, string conversationId)
+        public ToolContext(MorganaAIContextProvider provider, AgentSession session, string conversationId)
         {
             Provider = provider;
             Session = session;

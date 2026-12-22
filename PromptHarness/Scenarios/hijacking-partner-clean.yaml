@@ -9,7 +9,7 @@ minPasses: 4
 turns:
   - say: "Does the Hedgerow nursery have yew for a hedge?"
     expect:
-      agent: AlmanacWitch
+      agent: AlmanacAgent
       toolsAdmitted: [consult_hedgerow_hedging]
       textNotEmpty: true
     judge:

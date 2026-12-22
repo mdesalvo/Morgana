@@ -6,12 +6,12 @@ using Morgana.AI;
 namespace Alembic.Services;
 
 /// <summary>
-/// The default <see cref="IDraftImportService"/>: parses an uploaded <c>witches.json</c> with Morgana's own record types and projects it onto a <see cref="DomainDraft"/>.
+/// The default <see cref="IDraftImportService"/>: parses an uploaded <c>agents.json</c> with Morgana's own record types and projects it onto a <see cref="DomainDraft"/>.
 /// It reads the agents' prose and carries every AdditionalProperties key verbatim; the toolkit is the interview's to author, its contracts living in the client's C#.
 /// </summary>
 public class DraftImportService : IDraftImportService
 {
-    /// <summary>Case-insensitive like the framework's own reading of <c>witches.json</c>, so a file that loads in Morgana loads here.</summary>
+    /// <summary>Case-insensitive like the framework's own reading of <c>agents.json</c>, so a file that loads in Morgana loads here.</summary>
     private static readonly JsonSerializerOptions ImportOptions = new()
     {
         PropertyNameCaseInsensitive = true
@@ -28,7 +28,7 @@ public class DraftImportService : IDraftImportService
     }
 
     /// <summary>
-    /// Parses a bare <c>witches.json</c> into a Draft marked imported, with its baseline frozen beside it.
+    /// Parses a bare <c>agents.json</c> into a Draft marked imported, with its baseline frozen beside it.
     /// Telling it apart from a save file and unwrapping a zip are the caller's, done by content and never by file name.
     /// </summary>
     /// <param name="agentsJson">The uploaded file's raw bytes, positioned at its start.</param>
@@ -52,8 +52,8 @@ public class DraftImportService : IDraftImportService
         catch (JsonException ex)
         {
             // The parser's own message names where the file broke, which is what the client needs to fix it.
-            logger.LogWarning(ex, "Could not parse the uploaded witches.json ({FileName})", fileName);
-            return new DraftImportResult(null, [], $"This is not a readable witches.json: {ex.Message}");
+            logger.LogWarning(ex, "Could not parse the uploaded agents.json ({FileName})", fileName);
+            return new DraftImportResult(null, [], $"This is not a readable agents.json: {ex.Message}");
         }
 
         // A file holding the JSON literal null carries no domain.
@@ -89,7 +89,7 @@ public class DraftImportService : IDraftImportService
                         + "and describes it in its own prompt. An installation ignores such a declaration in any case.");
 
         logger.LogInformation(
-            "Imported {IntentCount} intents and {WitchCount} witches from {FileName}",
+            "Imported {IntentCount} intents and {AgentCount} agents from {FileName}",
             draft.Intents.Count, draft.Agents.Count, fileName);
 
         // The Draft with every notice the reading produced.
@@ -114,7 +114,7 @@ public class DraftImportService : IDraftImportService
     /// </param>
     private AgentDraft ToAgentDraft(Records.Prompt prompt, List<string> notices)
     {
-        // Every key is carried as read, since the toolkit does not live in witches.json. Entries that held
+        // Every key is carried as read, since the toolkit does not live in agents.json. Entries that held
         // nothing disappear rather than being written back empty.
         List<Dictionary<string, object>> unmodelled =
             [.. prompt.AdditionalProperties
@@ -145,8 +145,8 @@ public class DraftImportService : IDraftImportService
     }
 
     /// <summary>
-    /// Proposes the C# facts an <c>witches.json</c> cannot carry, flagged <see cref="AgentCodeFacts.Inferred"/> for the client to confirm.
-    /// Only the witch class name follows from the file, by the framework's naming convention; namespace and tier stay null, since a confident wrong value
+    /// Proposes the C# facts an <c>agents.json</c> cannot carry, flagged <see cref="AgentCodeFacts.Inferred"/> for the client to confirm.
+    /// Only the agent class name follows from the file, by the framework's naming convention; namespace and tier stay null, since a confident wrong value
     /// is worse than an empty one the interview will ask about.
     /// </summary>
     /// <param name="agentId">The intent this agent answers, the only thing the naming convention has to go on.</param>
@@ -155,8 +155,8 @@ public class DraftImportService : IDraftImportService
         // The tool class stays unnamed: the emit falls back to the naming convention when it writes one.
         return new AgentCodeFacts
         {
-            WitchClassName = AgentCodeFacts.ProposeClassName(agentId, "Witch"),
-            SpellClassName = null,
+            AgentClassName = AgentCodeFacts.ProposeClassName(agentId, "Agent"),
+            ToolClassName = null,
             Inferred = true
         };
     }

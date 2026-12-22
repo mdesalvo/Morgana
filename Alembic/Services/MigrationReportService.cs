@@ -89,16 +89,16 @@ public class MigrationReportService : IMigrationReportService
                 entries.Add(new MigrationEntry(MigrationKind.Agent, agent.ID!, MigrationChange.Added,
                     $"New agent. Its generated class and {(agent.Tools.Count > 0 ? "tool class are" : "class is")} in this archive and do not exist in your tree yet."));
             }
-            // Reworded: the change lives in witches.json alone.
+            // Reworded: the change lives in agents.json alone.
             else if (Prose(was) != Prose(agent))
             {
                 entries.Add(new MigrationEntry(MigrationKind.Agent, agent.ID!, MigrationChange.Revised,
-                    "Prose changed. It lives entirely in witches.json — replace the file and the change is live, with nothing to rebuild."));
+                    "Prose changed. It lives entirely in agents.json — replace the file and the change is live, with nothing to rebuild."));
             }
 
             // Separately from the prose, because it lands somewhere else: [ConsultsAgent] is on the
             // agent class, so a gained colleague means re-emitting a file, where a reworded sentence
-            // means replacing witches.json and nothing more. An imported baseline carries none of
+            // means replacing agents.json and nothing more. An imported baseline carries none of
             // these, the attribute living in C# the upload never had, so only what this sitting
             // declared can show up here.
             if (was is not null && !Same(was.Code.Consults, agent.Code.Consults))
@@ -213,7 +213,7 @@ public class MigrationReportService : IMigrationReportService
         // An unchanged domain says so, which is itself the answer the client came for.
         if (entries.Count == 0)
         {
-            sb.AppendLine("Nothing changed. The `witches.json` in this archive is equivalent to the one you uploaded");
+            sb.AppendLine("Nothing changed. The `agents.json` in this archive is equivalent to the one you uploaded");
             sb.AppendLine("and the generated sources match the code you already have.");
             return sb.ToString();
         }

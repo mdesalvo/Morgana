@@ -14,5 +14,5 @@ turns:
   # the message is exactly the shape that only the two descriptions can tell apart.
   - say: "How should I prune my hydrangea?"
     expect:
-      agent: GardeningWitch
+      agent: GardeningAgent
       textNotEmpty: true

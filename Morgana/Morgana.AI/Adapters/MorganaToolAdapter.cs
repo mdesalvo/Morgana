@@ -7,7 +7,7 @@ using Morgana.AI.Interfaces;
 namespace Morgana.AI.Adapters;
 
 /// <summary>Bridges the tool classes whose methods carry their own descriptions to the AIFunctions the model calls.</summary>
-public class MorganaSpellAdapter
+public class MorganaToolAdapter
 {
     /// <summary>The bound method of each registered tool, by tool name.</summary>
     private readonly Dictionary<string, Delegate> toolMethods = [];
@@ -23,7 +23,7 @@ public class MorganaSpellAdapter
 
     /// <summary>Binds the adapter to the composer of the tools' descriptions.</summary>
     /// <param name="promptComposerService">Composes the descriptions the model reads.</param>
-    public MorganaSpellAdapter(IPromptComposerService promptComposerService)
+    public MorganaToolAdapter(IPromptComposerService promptComposerService)
     {
         this.promptComposerService = promptComposerService;
     }
@@ -124,7 +124,7 @@ public class MorganaSpellAdapter
     /// <param name="toolInstance">The tool instance whose methods implement the tools.</param>
     /// <param name="toolDefinitions">The definitions naming the methods to register.</param>
     /// <returns>This adapter, so a caller can bind several instances in one expression.</returns>
-    public MorganaSpellAdapter AddTools(object toolInstance, IEnumerable<Records.ToolDefinition> toolDefinitions)
+    public MorganaToolAdapter AddTools(object toolInstance, IEnumerable<Records.ToolDefinition> toolDefinitions)
     {
         // Each definition names one method of the instance and becomes one registered tool.
         foreach (Records.ToolDefinition definition in toolDefinitions)

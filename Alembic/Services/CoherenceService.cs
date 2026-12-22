@@ -191,7 +191,7 @@ public class CoherenceService : ICoherenceService
         sb.AppendLine();
 
         // Every agent below is described by its native tools alone. A Morgana agent may also reach MCP tools
-        // at runtime, a C# fact (AgentCodeFacts.MCPServers) that witches.json never carries, so a capability
+        // at runtime, a C# fact (AgentCodeFacts.MCPServers) that agents.json never carries, so a capability
         // promised with no native tool listed for it is not on its own a promise without its tool.
         sb.AppendLine("Native tools only, below: an agent may also reach further capability through MCP servers this description cannot see, whether or not it lists any native tools of its own.");
 

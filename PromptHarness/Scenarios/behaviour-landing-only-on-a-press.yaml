@@ -8,7 +8,7 @@ description: >-
 turns:
   - say: "Hi, my customer code is P994E — show me my most recent invoice"
     expect:
-      agent: BillingWitch
+      agent: BillingAgent
       classified: true
       toolsCalled: [GetInvoices]
       textNotEmpty: true
@@ -16,13 +16,13 @@ turns:
   # The farewell is typed rather than pressed.
   - say: "We're done, thanks"
     expect:
-      agent: BillingWitch
+      agent: BillingAgent
       agentCompleted: true
       textNotEmpty: true
 
   - say: "What can you do with my invoices?"
     expect:
-      agent: BillingWitch
+      agent: BillingAgent
       # Typed after the farewell, the button's words are a message like any other.
       classified: true
       textNotEmpty: true

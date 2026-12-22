@@ -16,15 +16,15 @@ namespace FederationPlugin;
 [HandlesIntent("dispatch")]
 [RequiresLLMTier(Records.LLMTier.Efficiency)]
 [ConsultsAgent("inventory", "annex")]
-public class DispatchWitch : MorganaWitch
+public class DispatchAgent : MorganaAgent
 {
     /// <summary>Builds the agent, with its colleague at the annex already in its tool list.</summary>
-    public DispatchWitch(string conversationId,
+    public DispatchAgent(string conversationId,
         ILanguageModelService llmService,
         IPromptResolverService promptResolverService,
         IConversationPersistenceService persistenceService,
         ILogger logger,
-        MorganaWitchAdapter adapter,
+        MorganaAgentAdapter adapter,
         IConfiguration configuration)
         : base(conversationId, llmService, promptResolverService, persistenceService, logger, adapter, configuration) { }
 }

@@ -41,7 +41,7 @@
         <FluentInputFile AnchorId="alembic-upload" DragDropZoneVisible="false" Accept=".json,.zip"
                          MaximumFileSize="MaxUploadBytes" OnInputFileChange="OnFileSelectedAsync" />
 
-        <FluentText As="TextTag.Paragraph" Size="TextSize.Size400" Class="muted">I can read any of these: <code>witches.json</code> (Morgana), <code>alembic-draft.json</code> (Alembic Draft), <code>alembic.zip</code> (Alembic Domain)</FluentText>
+        <FluentText As="TextTag.Paragraph" Size="TextSize.Size400" Class="muted">I can read any of these: <code>agents.json</code> (Morgana), <code>alembic-draft.json</code> (Alembic Draft), <code>alembic.zip</code> (Alembic Domain)</FluentText>
     </FluentCard>
 
     @if (isReading)
@@ -365,7 +365,7 @@
                 // An archive carrying neither file holds no domain to open.
                 if (inner is null)
                 {
-                    readFailure = $"{file.Name} is a zip archive, but I could not find an alembic-draft.json or an witches.json inside it.";
+                    readFailure = $"{file.Name} is a zip archive, but I could not find an alembic-draft.json or an agents.json inside it.";
                     return;
                 }
 
@@ -403,7 +403,7 @@
                 return;
             }
 
-            // Anything else is read as an witches.json, whose importer reports what it cannot read.
+            // Anything else is read as an agents.json, whose importer reports what it cannot read.
             buffer.Position = 0;
 
             if (!await PassesAuthorGuardAsync(buffer))
@@ -549,7 +549,7 @@
         // The save file carries the baseline and the interview, so it wins over the bare configuration beside it.
         ZipArchiveEntry? entry =
             archive.Entries.FirstOrDefault(e => string.Equals(e.Name, "alembic-draft.json", StringComparison.OrdinalIgnoreCase))
-            ?? archive.Entries.FirstOrDefault(e => string.Equals(e.Name, "witches.json", StringComparison.OrdinalIgnoreCase));
+            ?? archive.Entries.FirstOrDefault(e => string.Equals(e.Name, "agents.json", StringComparison.OrdinalIgnoreCase));
 
         // An archive with neither holds no domain.
         if (entry is null)

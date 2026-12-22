@@ -26,9 +26,9 @@ public class DraftExportService : IDraftExportService
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
     };
 
-    /// <summary>Renders the Draft as the <c>witches.json</c> the client downloads.</summary>
+    /// <summary>Renders the Draft as the <c>agents.json</c> the client downloads.</summary>
     /// <param name="draft">The domain to serialize, every intent and agent projected into the framework's own record types.</param>
-    /// <returns>The whole <c>witches.json</c>, UTF-8 encoded and indented, ready to write to an archive entry as is.</returns>
+    /// <returns>The whole <c>agents.json</c>, UTF-8 encoded and indented, ready to write to an archive entry as is.</returns>
     public byte[] Export(DomainDraft draft)
     {
         // The file Morgana loads: its intents and its agents' prompts, in the Draft's own order.

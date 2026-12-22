@@ -5,7 +5,7 @@ using Morgana.AI.Abstractions;
 using Morgana.AI.Adapters;
 using Morgana.AI.Attributes;
 using Morgana.AI.Interfaces;
-using Morgana.AI.Spells;
+using Morgana.AI.Tools;
 
 namespace Morgana.AI.Services;
 
@@ -19,7 +19,7 @@ public class HandlesIntentAgentRegistryService : IAgentRegistryService
     private readonly IAgentConfigurationService agentConfigService;
 
     /// <summary>Source of the tool classes, whose tools and parameters the startup check weighs.</summary>
-    private readonly ISpellRegistryService toolRegistryService;
+    private readonly IToolRegistryService toolRegistryService;
 
     /// <summary>
     /// The configuration, read for the partners a consultation may name.
@@ -33,7 +33,7 @@ public class HandlesIntentAgentRegistryService : IAgentRegistryService
     /// <summary>Defers the scan and its validation until the first lookup, which the host makes at startup.</summary>
     public HandlesIntentAgentRegistryService(
         IAgentConfigurationService agentConfigService,
-        ISpellRegistryService toolRegistryService,
+        IToolRegistryService toolRegistryService,
         IConfiguration configuration)
     {
         this.agentConfigService = agentConfigService;
@@ -61,11 +61,11 @@ public class HandlesIntentAgentRegistryService : IAgentRegistryService
         return registry;
     }
 
-    /// <summary>Finds every public concrete <see cref="MorganaWitch"/> of the loaded assemblies that declares an intent, with that intent.</summary>
+    /// <summary>Finds every public concrete <see cref="MorganaAgent"/> of the loaded assemblies that declares an intent, with that intent.</summary>
     private static List<(string Intent, Type AgentType)> FindIntentAgents()
     {
         // Every assembly in the process, since a domain arrives as a plugin DLL loaded before this runs.
-        IEnumerable<Type> morganaWitchTypes = AppDomain.CurrentDomain.GetAssemblies()
+        IEnumerable<Type> morganaAgentTypes = AppDomain.CurrentDomain.GetAssemblies()
             // A runtime-generated assembly holds no agent an author wrote.
             .Where(assembly => !assembly.IsDynamic)
             .SelectMany(assembly =>
@@ -83,17 +83,17 @@ public class HandlesIntentAgentRegistryService : IAgentRegistryService
             })
             // Concrete agents only. An abstract base is scaffolding a domain author shares between
             // agents, never an agent that answers.
-            .Where(type => type is { IsClass: true, IsAbstract: false } && type.IsSubclassOf(typeof(MorganaWitch)))
+            .Where(type => type is { IsClass: true, IsAbstract: false } && type.IsSubclassOf(typeof(MorganaAgent)))
             // Published agents only: a plugin offers its agents as public classes.
             .Where(type => type.IsVisible);
 
         // An agent without [HandlesIntent] answers for nothing and is passed over in silence.
         return
         [
-            .. from morganaWitchType in morganaWitchTypes
-               let handlesIntentAttribute = morganaWitchType.GetCustomAttribute<HandlesIntentAttribute>()
+            .. from morganaAgentType in morganaAgentTypes
+               let handlesIntentAttribute = morganaAgentType.GetCustomAttribute<HandlesIntentAttribute>()
                where handlesIntentAttribute != null
-               select (handlesIntentAttribute.Intent, morganaWitchType)
+               select (handlesIntentAttribute.Intent, morganaAgentType)
         ];
     }
 
@@ -148,7 +148,7 @@ public class HandlesIntentAgentRegistryService : IAgentRegistryService
     /// An intent nobody handles reaches the classifier then routes nowhere; an agent nobody declared is never reached at all.
     /// </summary>
     /// <param name="registry">The discovered intent-to-type map.</param>
-    /// <param name="configuredIntents">The intents declared in <c>witches.json</c>.</param>
+    /// <param name="configuredIntents">The intents declared in <c>agents.json</c>.</param>
     /// <returns>One message per direction that does not hold, empty when both do.</returns>
     private static List<string> ValidateIntentCoverage(
         Dictionary<string, Type> registry,
@@ -227,7 +227,7 @@ public class HandlesIntentAgentRegistryService : IAgentRegistryService
                 // produced it: systems are named by people ("Newco Finance") while a function name is
                 // constrained, so two distinct declarations can sanitize to one function. Derived by the
                 // very method the adapter will use, so the check and the tool list cannot disagree.
-                string peerFunctionName = MorganaWitchAdapter.ToFunctionName(
+                string peerFunctionName = MorganaAgentAdapter.ToFunctionName(
                     new Records.PeerReference(consultsAgent.Intent, consultsAgent.Instance));
 
                 // How the colleague is named back to whoever has to fix the declaration.
@@ -272,14 +272,14 @@ public class HandlesIntentAgentRegistryService : IAgentRegistryService
 
         // The names a domain tool may not take: the base tools sit ahead of every agent's own.
         HashSet<string> baseToolNames = new HashSet<string>(
-            MorganaSpellAdapter.GetToolMethods(typeof(MorganaSpell)).Select(method => method.Name),
+            MorganaToolAdapter.GetToolMethods(typeof(MorganaTool)).Select(method => method.Name),
             StringComparer.OrdinalIgnoreCase);
 
         // The base tools are weighed like any tool class: a tool lost there is a tool no agent can call.
-        ValidateToolClass(typeof(MorganaSpell), "the base tools", baseToolNames, false, errors);
+        ValidateToolClass(typeof(MorganaTool), "the base tools", baseToolNames, false, errors);
 
         // Every registered tool class is weighed under the intent it serves.
-        foreach ((string toolIntent, Type toolType) in toolRegistryService.GetAllRegisteredSpells())
+        foreach ((string toolIntent, Type toolType) in toolRegistryService.GetAllRegisteredTools())
             ValidateToolClass(toolType, $"intent '{toolIntent}'", baseToolNames, true, errors);
 
         // The faults of every tool class, joined by the caller with those of the agents.
@@ -295,7 +295,7 @@ public class HandlesIntentAgentRegistryService : IAgentRegistryService
     private static void ValidateToolClass(Type toolType, string owner, HashSet<string> baseToolNames, bool isDomainClass, List<string> errors)
     {
         // The same methods the agent adapter projects, so what is weighed here is what the model reads.
-        IReadOnlyList<MethodInfo> toolMethods = MorganaSpellAdapter.GetToolMethods(toolType);
+        IReadOnlyList<MethodInfo> toolMethods = MorganaToolAdapter.GetToolMethods(toolType);
 
         // The model addresses a tool by its name: two methods folding to one name would reach the provider as a duplicate.
         errors.AddRange(

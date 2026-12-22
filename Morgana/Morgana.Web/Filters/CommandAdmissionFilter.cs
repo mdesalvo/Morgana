@@ -35,7 +35,7 @@ public sealed class CommandAdmissionFilter(
         if (command.Descriptor.RequiresActiveAgent
             && await conversationPersistenceService.GetMostRecentActiveAgentAsync(conversationId) is not { Length: > 0 })
         {
-            logger.LogWarning("Command '{CommandName}' needs a witch carrying conversation {ConversationId}, which none is",
+            logger.LogWarning("Command '{CommandName}' needs an agent carrying conversation {ConversationId}, which none is",
                 command.Descriptor.Name, conversationId);
             context.Result = new BadRequestObjectResult(new { error = "Command requires an agent carrying the conversation", name = command.Descriptor.Name });
             return;

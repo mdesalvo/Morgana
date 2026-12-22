@@ -94,7 +94,7 @@
     <ProjectReference Include="..\Examples\Examples.csproj" ReferenceOutputAssembly="false" Private="false" />
 
     <!--
-      The server that the shipped GardeningWitch reads its tools from, built so the fixture can start it;
+      The server that the shipped GardeningAgent reads its tools from, built so the fixture can start it;
       not referenced as an assembly, as the plugin is not.
     -->
     <ProjectReference Include="..\Examples\GardeningMCP\GardeningMCP.csproj" ReferenceOutputAssembly="false" Private="false" />

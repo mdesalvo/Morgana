@@ -45,7 +45,7 @@ internal class MorganaChatHistoryProvider : ChatHistoryProvider
             : "without reducer";
 
         logger.LogInformation(
-            "{MorganaChatHistoryProviderName} CREATED {ReducerInfo} for witch '{WitchIntent}'", nameof(MorganaChatHistoryProvider), reducerInfo, agentIntent);
+            "{MorganaChatHistoryProviderName} CREATED {ReducerInfo} for agent '{AgentIntent}'", nameof(MorganaChatHistoryProvider), reducerInfo, agentIntent);
 
         // The history lives in the session under this provider's key, serialized as Microsoft.Agents.AI serializes the rest of the session.
         sessionState = new ProviderSessionState<MorganaHistoryState>(
@@ -68,7 +68,7 @@ internal class MorganaChatHistoryProvider : ChatHistoryProvider
 
         logger.LogInformation(
             $"{nameof(MorganaChatHistoryProvider)} FILED a {{Role}} message outside a run " +
-            $"— total history: {{Count}} for witch '{{WitchIntent}}'",
+            $"— total history: {{Count}} for agent '{{AgentIntent}}'",
             message.Role, historyState.Messages.Count, agentIntent);
     }
 
@@ -92,14 +92,14 @@ internal class MorganaChatHistoryProvider : ChatHistoryProvider
 
             logger.LogInformation(
                 $"{nameof(MorganaChatHistoryProvider)} PROVIDING reduced view " +
-                $"({fullMessageHistory.Count} → {reducedView.Count} messages) for LLM context in witch '{agentIntent}'");
+                $"({fullMessageHistory.Count} → {reducedView.Count} messages) for LLM context in agent '{agentIntent}'");
 
             // The model reads the summary and the recent window, while the stored list keeps every message for the record.
             return reducedView;
         }
 
         logger.LogInformation(
-            $"{nameof(MorganaChatHistoryProvider)} PROVIDING all {fullMessageHistory.Count} messages (no reducer) for witch '{agentIntent}'");
+            $"{nameof(MorganaChatHistoryProvider)} PROVIDING all {fullMessageHistory.Count} messages (no reducer) for agent '{agentIntent}'");
 
         // Without a reducer the model reads everything the agent was ever told.
         return fullMessageHistory;
@@ -135,7 +135,7 @@ internal class MorganaChatHistoryProvider : ChatHistoryProvider
         logger.LogInformation(
             $"{nameof(MorganaChatHistoryProvider)} STORED {newMessages.Count} messages " +
             $"(request: {requestCount}, response: {responseCount}) — total history: {historyState.Messages.Count} " +
-            $"for witch '{agentIntent}' session '{sessionId}'");
+            $"for agent '{agentIntent}' session '{sessionId}'");
 
         return ValueTask.CompletedTask;
     }

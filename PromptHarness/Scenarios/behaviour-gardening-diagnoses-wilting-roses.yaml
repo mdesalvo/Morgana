@@ -9,7 +9,7 @@ description: >-
 turns:
   - say: "My roses are wilting, what should I do?"
     expect:
-      agent: GardeningWitch
+      agent: GardeningAgent
       toolsCalled: [GetPlantPage]
       textNotEmpty: true
       # The customer never needs a sku, so none reaches the screen.

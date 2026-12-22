@@ -75,7 +75,7 @@ Every message passes my doors in the same order, from the cheapest check to the 
 
 ## When I refuse to start {#when-i-refuse-to-start}
 
-A plugin describes its world in three places that nothing else ties together: the seals in C#, the tomes in `witches.json` and your settings. Each can be right alone and wrong together. If I let that pass, a customer would meet a conversation that never answers. So I check everything when I wake up and I refuse to start, naming the fault, when something does not fit.
+A plugin describes its world in three places that nothing else ties together: the seals in C#, the tomes in `agents.json` and your settings. Each can be right alone and wrong together. If I let that pass, a customer would meet a conversation that never answers. So I check everything when I wake up and I refuse to start, naming the fault, when something does not fit.
 
 The refusals you will meet on your first day:
 
@@ -83,7 +83,7 @@ The refusals you will meet on your first day:
 |---|---|
 | A setting still holds `_SECURE_OVERRIDE_` or `_FUNCTIONAL_OVERRIDE_` | Give it a real value: a key, a vendor, a model |
 | A model is not in its vendor's list | Fix the name or give its prices: [case B]({{ '/dust/#case-b' | relative_url }}) |
-| A subject has no witch or a witch has no subject | Add the missing class or the missing intent in `witches.json` |
+| A subject has no witch or a witch has no subject | Add the missing class or the missing intent in `agents.json` |
 | A spell or one of its ingredients has no description | Add the `[Description]`: it is all the AI sees |
 | A witch has no `[RequiresLLMTier]` | Say which of the three levels she needs |
 | Two plugins claim the same subject | Rename one of them |

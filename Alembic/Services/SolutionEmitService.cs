@@ -27,7 +27,7 @@ public class SolutionEmitService : ISolutionEmitService
         // The Morgana packages are pinned to the build this Alembic runs against, so the generated code compiles against the framework it was checked with.
         string version = PackageVersion(typeof(Morgana.AI.Records));
 
-        // A class library embedding witches.json, where Morgana's configuration service finds it, with an uninitialized property made an error.
+        // A class library embedding agents.json, where Morgana's configuration service finds it, with an uninitialized property made an error.
         string csproj = $"""
             <Project Sdk="Microsoft.NET.Sdk">
 
@@ -42,7 +42,7 @@ public class SolutionEmitService : ISolutionEmitService
                 </PropertyGroup>
 
                 <ItemGroup>
-                    <EmbeddedResource Include="witches.json" />
+                    <EmbeddedResource Include="agents.json" />
                 </ItemGroup>
 
                 <ItemGroup>
@@ -57,7 +57,7 @@ public class SolutionEmitService : ISolutionEmitService
         string slnx = $"""
             <Solution>
               <Folder Name="/Solution Items/">
-                <File Path="witches.json" />
+                <File Path="agents.json" />
                 <File Path="README.md" />
                 <File Path="MIGRATION.md" />
               </Folder>

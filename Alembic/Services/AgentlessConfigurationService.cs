@@ -6,7 +6,7 @@ namespace Alembic.Services;
 /// <summary>
 /// The <see cref="IAgentConfigurationService"/> of a process that hosts no domain: both sources are empty.
 /// The domain Alembic works on is always the one uploaded into the circuit; the framework's own service would reach the same emptiness
-/// by scanning every loaded assembly and then warn on every startup that no <c>witches.json</c> was found.
+/// by scanning every loaded assembly and then warn on every startup that no <c>agents.json</c> was found.
 /// </summary>
 public class AgentlessConfigurationService : IAgentConfigurationService
 {

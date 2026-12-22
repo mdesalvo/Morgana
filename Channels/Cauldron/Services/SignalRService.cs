@@ -105,7 +105,7 @@ public class SignalRService : IAsyncDisposable
             });
 
             logger.LogInformation(
-                "📩 SignalR message received: {WitchName} -> {ConversationId} (type: {MessageType}, completed: {WitchCompleted})",
+                "📩 SignalR message received: {AgentName} -> {ConversationId} (type: {MessageType}, completed: {AgentCompleted})",
                 message.AgentName, message.ConversationId, message.MessageType, message.AgentCompleted);
 
             // Subscribers put the message on screen; with none, it is dropped.

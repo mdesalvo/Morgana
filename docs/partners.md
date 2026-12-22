@@ -29,7 +29,7 @@ In my nursery's code, the faraway sister is named together with her coven:
 ```csharp
 [ConsultsAgent("inventory")]            // a sister at home
 [ConsultsAgent("shipping", "acme")]     // a sister in the faraway coven called acme
-public class BillingWitch : MorganaWitch { /* ... */ }
+public class BillingAgent : MorganaAgent { /* ... */ }
 ```
 
 ## Making the introduction

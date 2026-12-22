@@ -233,7 +233,7 @@ public sealed class InterviewState
     };
 
     /// <summary>
-    /// The map: at least one kind of request, each with all four fields, the whole Intents section of an witches.json.
+    /// The map: at least one kind of request, each with all four fields, the whole Intents section of an agents.json.
     /// An entry missing one is a route that cannot be taken or a button that cannot be pressed.
     /// </summary>
     private List<string> MissingMap()

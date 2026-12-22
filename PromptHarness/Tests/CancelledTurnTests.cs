@@ -87,7 +87,7 @@ public sealed class CancelledTurnTests
         Assert.Equal([(ModelCallKind.UserGuard, 0)], TurnSequence(model, windowStart));
 
         // No agent was reached, so no call of the inventory agent was made.
-        Assert.DoesNotContain(CallsSince(model, windowStart), call => call.Kind == ModelCallKind.InventoryWitch);
+        Assert.DoesNotContain(CallsSince(model, windowStart), call => call.Kind == ModelCallKind.InventoryAgent);
 
         // Nor did the inventory agent ever leave a row on the record.
         Assert.Equal(0L, await api.QueryRecordAsync(conversationId, "select count(*) from morgana where agent_name = 'inventory'"));
@@ -115,7 +115,7 @@ public sealed class CancelledTurnTests
         await AssertHeldCallWasCancelledAsync(model, windowStart, ModelCallKind.Classifier, 0, TurnSeconds);
 
         // No agent was reached, so no call of the inventory agent was made.
-        Assert.DoesNotContain(CallsSince(model, windowStart), call => call.Kind == ModelCallKind.InventoryWitch);
+        Assert.DoesNotContain(CallsSince(model, windowStart), call => call.Kind == ModelCallKind.InventoryAgent);
 
         // Nor did the inventory agent ever leave a row on the record.
         Assert.Equal(0L, await api.QueryRecordAsync(conversationId, "select count(*) from morgana where agent_name = 'inventory'"));
@@ -135,15 +135,15 @@ public sealed class CancelledTurnTests
         (string conversationId, ChannelMessage _) = await fixture.Channel.StartConversationAsync(DeliveryWait);
 
         // The second round of the agent is the one that is held, after three of its four words have been sent.
-        model.HoldNext(ModelCallKind.InventoryWitch, round: 1);
+        model.HoldNext(ModelCallKind.InventoryAgent, round: 1);
         ChannelMessage apology = await fixture.Channel.SendAsync(conversationId, CatalogueRequest, DeliveryWait);
 
         // The supervisor tells the user that the turn ran out and the held call is dropped once the silence outlasts the budget.
         Assert.Equal(TimeoutApology, apology.Text);
-        await AssertHeldCallWasCancelledAsync(model, windowStart, ModelCallKind.InventoryWitch, 1, TurnSeconds);
+        await AssertHeldCallWasCancelledAsync(model, windowStart, ModelCallKind.InventoryAgent, 1, TurnSeconds);
 
         // The drop reaches the stream while it is silent: a reader that noticed the stop only at the next line would let the stream resume first.
-        ModelCallRecord heldCall = CallsSince(model, windowStart).Single(call => call.Kind == ModelCallKind.InventoryWitch && call.Round == 1);
+        ModelCallRecord heldCall = CallsSince(model, windowStart).Single(call => call.Kind == ModelCallKind.InventoryAgent && call.Round == 1);
         Assert.True(heldCall.ResumedAt is null, $"The held stream resumed at {heldCall.ResumedAt:O} before Morgana dropped it at {heldCall.AbortedAt:O}.");
 
         // A stopped turn leaves its agent's row inactive, so that the next message is classified afresh.
@@ -161,7 +161,7 @@ public sealed class CancelledTurnTests
         // The next turn shows what the stopped one left in the agent's session.
         ChannelMessage followUp = await fixture.Channel.SendAsync(conversationId, "Anything else?", DeliveryWait);
         Assert.Equal(CatalogueAnswer, followUp.Text);
-        ModelCallRecord followUpRequest = CallsSince(model, windowStart).Last(call => call.Kind == ModelCallKind.InventoryWitch && call.Round == 0);
+        ModelCallRecord followUpRequest = CallsSince(model, windowStart).Last(call => call.Kind == ModelCallKind.InventoryAgent && call.Round == 0);
 
         // The catalogue was read and its result came back, so both stay.
         Assert.Equal(1, CountToolCalls(followUpRequest.RequestJson, CatalogueTool));
@@ -198,7 +198,7 @@ public sealed class CancelledTurnTests
         // The next turn shows what the stopped one left in the agent's session.
         ChannelMessage followUp = await fixture.Channel.SendAsync(conversationId, "Anything else?", DeliveryWait);
         Assert.Equal(CatalogueAnswer, followUp.Text);
-        ModelCallRecord followUpRequest = CallsSince(model, windowStart).Last(call => call.Kind == ModelCallKind.InventoryWitch && call.Round == 0);
+        ModelCallRecord followUpRequest = CallsSince(model, windowStart).Last(call => call.Kind == ModelCallKind.InventoryAgent && call.Round == 0);
 
         // The call whose result was never admitted is gone with its result.
         Assert.Equal(0, CountToolCalls(followUpRequest.RequestJson, CatalogueTool));
@@ -254,7 +254,7 @@ public sealed class CancelledTurnTests
         await AssertHeldCallWasCancelledAsync(model, windowStart, ModelCallKind.ConsultedInventory, 0, TurnSeconds * 0.8);
 
         // The asking agent was told that the colleague went silent.
-        ModelCallRecord billingRequest = CallsSince(model, windowStart).Last(call => call.Kind == ModelCallKind.BillingWitch && call.Round == 1);
+        ModelCallRecord billingRequest = CallsSince(model, windowStart).Last(call => call.Kind == ModelCallKind.BillingAgent && call.Round == 1);
         Assert.Contains(ColleagueSilent, ToolResultTexts(billingRequest.RequestJson), StringComparison.Ordinal);
 
         await AssertNoLateAnswerAsync(conversationId);

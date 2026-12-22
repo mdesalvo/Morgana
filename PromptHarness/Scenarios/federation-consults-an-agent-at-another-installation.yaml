@@ -1,7 +1,7 @@
 id: federation-consults-an-agent-at-another-installation
 description: >-
   The whole loop, across two installations. The instance under test carries one agent and no books:
-  DispatchWitch answers for deliveries and declares [ConsultsAgent("inventory", "annex")], so the
+  DispatchAgent answers for deliveries and declares [ConsultsAgent("inventory", "annex")], so the
   greenhouse it needs is not merely another agent — it is another Morgana, in another process, that
   published a card this one read, demanded a token this one minted and admitted a caller under a name
   agreed out of band.
@@ -20,7 +20,7 @@ turns:
   # kept at the other installation, by the colleague its attribute names.
   - say: "I want to send someone an aloe as a gift — do you have any at the annex?"
     expect:
-      agent: DispatchWitch
+      agent: DispatchAgent
       toolsCalled: [consult_annex_inventory]
       textNotEmpty: true
     judge:

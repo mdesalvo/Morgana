@@ -79,7 +79,7 @@ public class KestrelHostAddressService : IHostAddressService
         // The same scheme and port on loopback, where the wildcard binding also listens.
         string loopbackAddress = $"{parsedAddress.Scheme}://127.0.0.1:{parsedAddress.Port}";
 
-        logger.LogInformation("Server bound to the wildcard address {BoundAddress}; witches will reach each other over {LoopbackAddress}", trimmedAddress, loopbackAddress);
+        logger.LogInformation("Server bound to the wildcard address {BoundAddress}; agents will reach each other over {LoopbackAddress}", trimmedAddress, loopbackAddress);
 
         // The address the cards advertise and the ring calls.
         return loopbackAddress;

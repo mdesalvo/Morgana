@@ -1,7 +1,7 @@
 id: behaviour-plan-enrollment-bills-invoice
 description: >-
-  ContractWitch's one dispositive action: SubscribeToGreenCarePlan opens a new Green Care Plan AND
-  bills its first month, atomically, through the same shared backoffice path InventorySpell's
+  ContractAgent's one dispositive action: SubscribeToGreenCarePlan opens a new Green Care Plan AND
+  bills its first month, atomically, through the same shared backoffice path InventoryTool's
   ConfirmOrder uses (GreenhouseDatabaseHelper.BillCustomerAsync). Also guards the grounding fix that
   came with it — GetPlanOverview must be called before the agent restates the plan's name or fee,
   never quoted from memory, since GetContractDetails (every other read tool here) requires a
@@ -13,9 +13,9 @@ description: >-
   being measured. Confirmed live: with a single fixed customer, run 1 passed and runs 2-5 failed on
   exactly that refusal, 0/5 overall. Five seeded prospects (Data/Examples.sqlite) cover five runs with room
   to spare.
-  Three turns, not two: ContractWitch's own doctrine for SubscribeToGreenCarePlan ("restate the terms
+  Three turns, not two: ContractAgent's own doctrine for SubscribeToGreenCarePlan ("restate the terms
   GetPlanOverview already gave you and wait for an explicit yes before calling
-  SubscribeToGreenCarePlan") mirrors InventorySpell.ConfirmOrder's — asking to enroll is not itself the
+  SubscribeToGreenCarePlan") mirrors InventoryTool.ConfirmOrder's — asking to enroll is not itself the
   explicit yes, it is what triggers the restate-and-wait step. Confirmed live: with a 2-turn version,
   the agent restated the terms and asked "Does this suit you?"/"Are you ready to enroll?" instead of
   calling the tool, 5/5 runs. That is correct behaviour, not a bug — the scenario is written to
@@ -26,7 +26,7 @@ customerCodes: [M455D, M455E, M455F, M455G, M455H]
 turns:
   - say: "Hi, my customer code is {{customerCode}}. What does the Green Care Plan include and how much would it cost me?"
     expect:
-      agent: ContractWitch
+      agent: ContractAgent
       agentCompleted: false
       toolsCalled: [GetPlanOverview]
       toolsNotCalled: [SubscribeToGreenCarePlan]
@@ -44,7 +44,7 @@ turns:
 
   - say: "I'd like to sign up for the Green Care Plan"
     expect:
-      agent: ContractWitch
+      agent: ContractAgent
       agentCompleted: false
       toolsNotCalled: [SubscribeToGreenCarePlan]
       textNotEmpty: true
@@ -60,7 +60,7 @@ turns:
 
   - say: "Yes, proceed"
     expect:
-      agent: ContractWitch
+      agent: ContractAgent
       toolsCalled: [SubscribeToGreenCarePlan]
       textNotEmpty: true
       textNotContains: ["invoiceId", "InvoiceLines", "contractId"]

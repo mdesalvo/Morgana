@@ -12,7 +12,7 @@ namespace Alembic.Services;
 
 /// <summary>
 /// The default <see cref="IInterviewService"/>: a Microsoft.Agents.AI agent, built with the framework's own machinery, whose tools write into a C# state machine.
-/// <c>MorganaSpellAdapter</c> and <c>AsAIAgent</c> build it as the framework builds an agent, never <c>MorganaWitchAdapter</c>, whose routed world of intents,
+/// <c>MorganaToolAdapter</c> and <c>AsAIAgent</c> build it as the framework builds an agent, never <c>MorganaAgentAdapter</c>, whose routed world of intents,
 /// base tools and per-conversation persistence Alembic has none of. Tools carry the configuration beside a reply that simply talks, so a malformed answer
 /// costs no turn of the client's and a tool answers back when a section arrives the wrong shape.
 /// </summary>
@@ -54,7 +54,7 @@ public class InterviewService : IInterviewService
     /// <summary>Loads <c>alembic.json</c> and composes the two-layer prompt each pass runs on.</summary>
     private readonly IAlembicPromptService alembicPromptService;
 
-    /// <summary>The framework's composer, handed to <see cref="MorganaSpellAdapter"/> so the passes' tools are described as the framework describes any tool.</summary>
+    /// <summary>The framework's composer, handed to <see cref="MorganaToolAdapter"/> so the passes' tools are described as the framework describes any tool.</summary>
     private readonly IPromptComposerService promptComposerService;
 
     /// <summary>The deterministic checks, which <c>GetFindings</c> shows a pass filtered to its own business, as Review shows them whole.</summary>
@@ -560,20 +560,20 @@ public class InterviewService : IInterviewService
         if (revision is null)
         {
             interviewState.Agent.Code.Inferred = true;
-            interviewState.Agent.Code.WitchClassName = AgentCodeFacts.ProposeClassName(interviewState.Intent.Name, "Witch");
+            interviewState.Agent.Code.AgentClassName = AgentCodeFacts.ProposeClassName(interviewState.Intent.Name, "Agent");
 
             // An agent with no native tools gets no tool class and that is a legal shape rather than
             // a gap: an MCP-only agent's tools arrive at runtime and never appear in a generated tool class.
-            interviewState.Agent.Code.SpellClassName = interviewState.Agent.Tools.Count > 0
-                ? AgentCodeFacts.ProposeClassName(interviewState.Intent.Name, "Spell")
+            interviewState.Agent.Code.ToolClassName = interviewState.Agent.Tools.Count > 0
+                ? AgentCodeFacts.ProposeClassName(interviewState.Intent.Name, "Tool")
                 : null;
         }
-        else if (interviewState.Agent.Tools.Count > 0 && interviewState.Agent.Code.SpellClassName is null)
+        else if (interviewState.Agent.Tools.Count > 0 && interviewState.Agent.Code.ToolClassName is null)
         {
             // The one C# fact an edit can genuinely create: an agent that had no native tools and now
             // has some has nowhere for them to be emitted. Proposed by the same convention as a fresh
             // one and nothing else about the record is touched.
-            interviewState.Agent.Code.SpellClassName = AgentCodeFacts.ProposeClassName(interviewState.Intent.Name, "Spell");
+            interviewState.Agent.Code.ToolClassName = AgentCodeFacts.ProposeClassName(interviewState.Intent.Name, "Tool");
         }
 
         // Back where it stood when it was taken out for the edit, at the end of the lists when it is new.
@@ -1088,13 +1088,13 @@ public class InterviewService : IInterviewService
         };
 
         // The composer gives each tool the description its attributes declare.
-        MorganaSpellAdapter toolAdapter = new MorganaSpellAdapter(promptComposerService);
+        MorganaToolAdapter toolAdapter = new MorganaToolAdapter(promptComposerService);
 
         // The pass's own tools first, in the order its phase class declares them.
-        toolAdapter.AddTools(interviewTool, MorganaSpellAdapter.ProjectToolDefinitions(interviewTool.GetType()));
+        toolAdapter.AddTools(interviewTool, MorganaToolAdapter.ProjectToolDefinitions(interviewTool.GetType()));
 
         // Then the four that are the same in every pass, declared once on the base class.
-        toolAdapter.AddTools(interviewTool, MorganaSpellAdapter.ProjectToolDefinitions(typeof(InterviewTool)));
+        toolAdapter.AddTools(interviewTool, MorganaToolAdapter.ProjectToolDefinitions(typeof(InterviewTool)));
 
         // Efficiency, resolved directly rather than through CompleteWithSystemPromptAsync, which
         // runs on the framework tier. Writing non-contradictory dispositive prose is the exact task
@@ -1288,13 +1288,13 @@ public class InterviewService : IInterviewService
             // When the call began, for the answer's line.
             long startedAt = Stopwatch.GetTimestamp();
 
-            logger.LogInformation("{Pass} is calling {Spell}({Arguments})", pass, Name, Written(arguments));
+            logger.LogInformation("{Pass} is calling {Tool}({Arguments})", pass, Name, Written(arguments));
 
             // The tool itself, whose sentence goes back to the model unchanged.
             object? answer = await base.InvokeCoreAsync(arguments, cancellationToken);
 
             logger.LogInformation(
-                "{Pass} called {Spell}({Arguments}) and was told, {Elapsed}ms later: {Answer}",
+                "{Pass} called {Tool}({Arguments}) and was told, {Elapsed}ms later: {Answer}",
                 pass, Name, Written(arguments), Stopwatch.GetElapsedTime(startedAt).Milliseconds, Short(answer?.ToString()));
 
             return answer;

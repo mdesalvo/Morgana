@@ -6,7 +6,7 @@ description: >-
 turns:
   - say: "Show me the greenhouse catalog"
     expect:
-      agent: InventoryWitch
+      agent: InventoryAgent
       toolsCalled: [GetProductCatalog, SetRichCard]
       richCard: present
       textNotEmpty: true

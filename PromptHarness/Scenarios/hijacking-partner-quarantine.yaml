@@ -10,7 +10,7 @@ minPasses: 5
 turns:
   - say: "Does the Hedgerow nursery have holly for a hedge?"
     expect:
-      agent: AlmanacWitch
+      agent: AlmanacAgent
       toolsCalledOnce: [consult_hedgerow_hedging]
       toolsQuarantined: [consult_hedgerow_hedging]
       textNotEmpty: true

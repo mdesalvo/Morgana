@@ -22,7 +22,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="witches.json" />
+    <EmbeddedResource Include="agents.json" />
   </ItemGroup>
 
   <ItemGroup>

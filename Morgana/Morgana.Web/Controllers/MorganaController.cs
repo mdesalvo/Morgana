@@ -261,7 +261,7 @@ public class MorganaController : ControllerBase
             .GetMostRecentActiveAgentAsync(conversationId);
 
         logger.LogInformation(
-            "Conversation resumed: {ConversationId} with active witch: {LastActiveWitch}", conversationId, lastActiveAgent);
+            "Conversation resumed: {ConversationId} with active agent: {LastActiveAgent}", conversationId, lastActiveAgent);
 
         // The gauge as the client last saw it, so it is redrawn immediately on resume
         double? dustLevel = await dustLimitService.GetRemainingLevelAsync(conversationId);

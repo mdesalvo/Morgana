@@ -9,7 +9,7 @@ namespace PromptHarness.Tests;
 /// </summary>
 public sealed class MCPToolAdmissionTests
 {
-    /// <summary>The names of an agent's tools: the five base tools of MorganaSpell and one of the billing domain's.</summary>
+    /// <summary>The names of an agent's tools: the five base tools of MorganaTool and one of the billing domain's.</summary>
     private static readonly string[] AgentToolNames =
     [
         "GetContextVariable",
@@ -30,7 +30,7 @@ public sealed class MCPToolAdmissionTests
     public void An_mcp_tool_taking_a_name_of_the_agent_is_refused(string mcpToolName)
     {
         // No MCP tool is admitted yet so only the agent's own names can collide.
-        string? conflictReason = MorganaWitchAdapter.FindMCPToolNameConflict(mcpToolName, AgentToolNames, []);
+        string? conflictReason = MorganaAgentAdapter.FindMCPToolNameConflict(mcpToolName, AgentToolNames, []);
 
         // The name is a base tool's or a domain tool's in some case so the reason must exist.
         Assert.NotNull(conflictReason);
@@ -43,7 +43,7 @@ public sealed class MCPToolAdmissionTests
     public void An_mcp_tool_taking_the_prefix_of_the_colleagues_is_refused(string mcpToolName)
     {
         // No MCP tool is admitted yet so only the reserved prefix can collide.
-        string? conflictReason = MorganaWitchAdapter.FindMCPToolNameConflict(mcpToolName, AgentToolNames, []);
+        string? conflictReason = MorganaAgentAdapter.FindMCPToolNameConflict(mcpToolName, AgentToolNames, []);
 
         // The name opens with the colleagues' prefix in some case so the reason must exist.
         Assert.NotNull(conflictReason);
@@ -58,7 +58,7 @@ public sealed class MCPToolAdmissionTests
         string[] admittedMCPToolNames = ["search_bananas"];
 
         // The name is the admitted tool's in some case so the second source cannot take it.
-        string? conflictReason = MorganaWitchAdapter.FindMCPToolNameConflict(mcpToolName, AgentToolNames, admittedMCPToolNames);
+        string? conflictReason = MorganaAgentAdapter.FindMCPToolNameConflict(mcpToolName, AgentToolNames, admittedMCPToolNames);
 
         // The reason must exist.
         Assert.NotNull(conflictReason);
@@ -72,7 +72,7 @@ public sealed class MCPToolAdmissionTests
     public void An_mcp_tool_with_a_free_name_is_admitted(string mcpToolName)
     {
         // Nothing is admitted yet so only the agent's names and the prefix could collide.
-        string? conflictReason = MorganaWitchAdapter.FindMCPToolNameConflict(mcpToolName, AgentToolNames, []);
+        string? conflictReason = MorganaAgentAdapter.FindMCPToolNameConflict(mcpToolName, AgentToolNames, []);
 
         // A name that only begins like another one collides with nothing so no reason is given.
         Assert.Null(conflictReason);

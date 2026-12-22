@@ -7,14 +7,14 @@ description: >-
 turns:
   - say: "Hi, my customer code is P994E — show me my last 3 invoices"
     expect:
-      agent: BillingWitch
+      agent: BillingAgent
       toolsCalled: [GetInvoices, SetQuickReplies]
       quickReplyIds: [continue_agent, exit_agent]
       textNotEmpty: true
 
   - press: exit_agent
     expect:
-      agent: BillingWitch
+      agent: BillingAgent
       agentCompleted: true
       quickReplies: none
       richCard: absent

@@ -250,7 +250,7 @@ public sealed class PeerFederationTests
         return new ConfigurationAgentDirectoryService(
             new UnreadAgentConfiguration(),
             new UnreadPromptResolver(),
-            new ProvidesSpellsForIntentRegistryService(NullLogger.Instance),
+            new ProvidesToolForIntentRegistryService(NullLogger.Instance),
             configuration,
             new FixedHostAddress(),
             new PeerRingKeyService(),

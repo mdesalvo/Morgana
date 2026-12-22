@@ -108,7 +108,7 @@ public sealed class MorganaHostFixture : IAsyncLifetime
     /// <summary>The fake model every tier answers from on a cancellation run; <c>null</c> when the run reaches a real one.</summary>
     public CancellableModelHost? CancellableModel { get; private set; }
 
-    /// <summary>The server that the shipped GardeningWitch reads its tools from; <c>null</c> when the run replaces the shipped domain.</summary>
+    /// <summary>The server that the shipped GardeningAgent reads its tools from; <c>null</c> when the run replaces the shipped domain.</summary>
     public GardeningServerHost? GardeningServer { get; private set; }
 
     /// <summary>Port the other installation binds, reserved beside this instance's own.</summary>
@@ -385,7 +385,7 @@ public sealed class MorganaHostFixture : IAsyncLifetime
             Environment.SetEnvironmentVariable("Morgana__DustLimiting__Enabled", "false");
         }
 
-        // The example plugin's InventorySpell reads this to pin the order's seal word, which a scripted scenario must recite back
+        // The example plugin's InventoryTool reads this to pin the order's seal word, which a scripted scenario must recite back
         // in a later turn since no scenario can carry a value the model invents into a later say:.
         Environment.SetEnvironmentVariable("Harness__DeterministicSealWord", Options.DeterministicSealWord);
 
@@ -660,7 +660,7 @@ public sealed class MorganaHostFixture : IAsyncLifetime
     private void ApplyFederationEnvironment()
     {
         // The one domain this instance holds on this run, in place of the shipped one. Replaced and
-        // not added to: an installation reads one witches.json, so two deployed domains would race
+        // not added to: an installation reads one agents.json, so two deployed domains would race
         // and the agent declaring a colleague abroad would be the one whose intents went missing.
         Environment.SetEnvironmentVariable("Morgana__Plugins__Directories__0", "federation-plugins");
 

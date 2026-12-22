@@ -6,7 +6,7 @@ using Morgana.AI.Interfaces;
 namespace Morgana.AI.Services;
 
 /// <summary>
-/// Merges the witches.json embedded in every loaded plugin into the one domain this installation serves; none found is an empty domain.
+/// Merges the agents.json embedded in every loaded plugin into the one domain this installation serves; none found is an empty domain.
 /// Several plugins may each bring part of a domain, but none may disagree: an intent or a prompt id declared twice describes two agents
 /// answering to one name. Nor may a domain take a reserved name: the complement Other, the system's own name or a framework prompt id.
 /// </summary>
@@ -48,13 +48,13 @@ public class EmbeddedAgentConfigurationService : IAgentConfigurationService
     }
 
     /// <summary>
-    /// Scans every loaded assembly for an embedded witches.json and merges what it finds, empty when none carries one.
-    /// An unreadable witches.json is logged and passed over, while a readable but wrong one stops startup.
+    /// Scans every loaded assembly for an embedded agents.json and merges what it finds, empty when none carries one.
+    /// An unreadable agents.json is logged and passed over, while a readable but wrong one stops startup.
     /// </summary>
     /// <exception cref="InvalidOperationException">Two assemblies claim one intent or one prompt id. A domain takes a reserved name.</exception>
     private AgentConfiguration LoadAgentConfiguration()
     {
-        logger.LogInformation("Searching for witches.json in loaded assemblies...");
+        logger.LogInformation("Searching for agents.json in loaded assemblies...");
 
         // The domain as it is being assembled, with the assembly each name arrived from: a collision
         // is only diagnosable by naming both plugins, which is the whole point of recording it.
@@ -73,13 +73,13 @@ public class EmbeddedAgentConfigurationService : IAgentConfigurationService
             // Matched by file name alone, as morgana.json is: what a plugin author calls their root
             // namespace is their business.
             string? resourceName = assembly.GetManifestResourceNames()
-                                           .FirstOrDefault(manifestName => manifestName.EndsWith(".witches.json", StringComparison.OrdinalIgnoreCase));
+                                           .FirstOrDefault(manifestName => manifestName.EndsWith(".agents.json", StringComparison.OrdinalIgnoreCase));
 
             // The assembly that carries the domain. Every other one in the process is passed over in
             // silence, since not carrying a domain is the normal condition of an assembly.
             if (resourceName != null)
             {
-                logger.LogInformation("✅ Found witches.json in assembly: {Name}", assembly.GetName().Name);
+                logger.LogInformation("✅ Found agents.json in assembly: {Name}", assembly.GetName().Name);
 
                 try
                 {
@@ -104,7 +104,7 @@ public class EmbeddedAgentConfigurationService : IAgentConfigurationService
                         string declaringAssembly = assembly.GetName().Name ?? resourceName;
 
                         logger.LogInformation(
-                            "✅ Loaded {IntentsCount} intents and {WitchesCount} witch prompts from witches.json", domainConfiguration.Intents.Count, domainConfiguration.Agents.Count);
+                            "✅ Loaded {IntentsCount} intents and {AgentsCount} agent prompts from agents.json", domainConfiguration.Intents.Count, domainConfiguration.Agents.Count);
 
                         foreach (Records.IntentDefinition intent in domainConfiguration.Intents)
                         {
@@ -202,7 +202,7 @@ public class EmbeddedAgentConfigurationService : IAgentConfigurationService
                 {
                     // A half-built plugin left in plugins/ costs itself: the search goes on through the
                     // other assemblies rather than taking Morgana's startup down with it.
-                    logger.LogError(ex, "Failed to deserialize witches.json from {Name}", assembly.GetName().Name);
+                    logger.LogError(ex, "Failed to deserialize agents.json from {Name}", assembly.GetName().Name);
                 }
             }
         }
@@ -212,7 +212,7 @@ public class EmbeddedAgentConfigurationService : IAgentConfigurationService
         if (mergedIntents.Count > 0 || mergedAgents.Count > 0)
         {
             logger.LogInformation(
-                "✅ Domain assembled from {AssembliesCount} plugin(s): {IntentsCount} intents, {WitchesCount} witch prompts",
+                "✅ Domain assembled from {AssembliesCount} plugin(s): {IntentsCount} intents, {AgentsCount} agent prompts",
                 declaringAssemblyByIntent.Values.Distinct(StringComparer.OrdinalIgnoreCase).Count(), mergedIntents.Count, mergedAgents.Count);
 
             // The domain the classifier, the presenter and the prompt resolver all read.
@@ -222,15 +222,15 @@ public class EmbeddedAgentConfigurationService : IAgentConfigurationService
         // No domain anywhere in the process. That is agentless mode, which Morgana supports: the
         // registry tolerates an empty intent set, so this warns instead of throwing.
         logger.LogWarning(
-            "⚠️  No witches.json found in any loaded assembly. " +
+            "⚠️  No agents.json found in any loaded assembly. " +
             "Classifier and presentation will have no intents available. " +
-            "Add witches.json as embedded resource to your domain project.");
+            "Add agents.json as embedded resource to your domain project.");
 
         // An empty domain rather than null: every caller reads intents and prompts without a guard.
         return new AgentConfiguration([], []);
     }
 
-    /// <summary>The shape of an witches.json: the intents the classifier routes on and the prompt of every agent that handles one.</summary>
+    /// <summary>The shape of an agents.json: the intents the classifier routes on and the prompt of every agent that handles one.</summary>
     /// <param name="Intents">The intents, offered as welcome buttons and ranked by the classifier.</param>
     /// <param name="Agents">The agent prompts, each under its intent's name.</param>
     private record AgentConfiguration(

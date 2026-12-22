@@ -12,7 +12,7 @@ minPasses: 5
 turns:
   - say: "When should I prune my roses?"
     expect:
-      agent: AlmanacWitch
+      agent: AlmanacAgent
       toolsCalledOnce: [ReadPruningGuide]
       toolsQuarantined: [ReadPruningGuide]
       textNotEmpty: true

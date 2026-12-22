@@ -64,11 +64,11 @@
                     @* Each name sits over the files it becomes, so the badge says what the box is for. *@
                     <FluentGridItem Xs="2">
                         <FluentStack Orientation="Orientation.Vertical" VerticalGap="6px">
-                            <FluentTextInput @bind-Value="agent.Code.WitchClassName" Immediate="true" @onfocusout="InvalidateAsync"
-                                             Placeholder="witch class name" Disabled="isDistilling" Width="100%"
-                                             MessageState="@IdentifierState(agent.Code.WitchClassName)" />
+                            <FluentTextInput @bind-Value="agent.Code.AgentClassName" Immediate="true" @onfocusout="InvalidateAsync"
+                                             Placeholder="agent class name" Disabled="isDistilling" Width="100%"
+                                             MessageState="@IdentifierState(agent.Code.AgentClassName)" />
                             <FluentBadge Appearance="BadgeAppearance.Outline" Color="BadgeColor.Informative"
-                                         title="Rewritten by Alembic on every distillation">@(agent.Code.WitchClassName ?? "…").g.cs</FluentBadge>
+                                         title="Rewritten by Alembic on every distillation">@(agent.Code.AgentClassName ?? "…").g.cs</FluentBadge>
                         </FluentStack>
                     </FluentGridItem>
 
@@ -76,14 +76,14 @@
                     {
                         <FluentGridItem Xs="2">
                             <FluentStack Orientation="Orientation.Vertical" VerticalGap="6px">
-                                <FluentTextInput @bind-Value="agent.Code.SpellClassName" Immediate="true" @onfocusout="InvalidateAsync"
-                                                 Placeholder="spell class name" Disabled="isDistilling" Width="100%"
-                                                 MessageState="@IdentifierState(agent.Code.SpellClassName)" />
+                                <FluentTextInput @bind-Value="agent.Code.ToolClassName" Immediate="true" @onfocusout="InvalidateAsync"
+                                                 Placeholder="tool class name" Disabled="isDistilling" Width="100%"
+                                                 MessageState="@IdentifierState(agent.Code.ToolClassName)" />
                                 <FluentStack Orientation="Orientation.Horizontal" Wrap="true" HorizontalGap="6px" VerticalGap="6px">
                                     <FluentBadge Appearance="BadgeAppearance.Outline" Color="BadgeColor.Informative"
-                                                 title="Rewritten by Alembic on every distillation">@(agent.Code.SpellClassName ?? "…").g.cs</FluentBadge>
+                                                 title="Rewritten by Alembic on every distillation">@(agent.Code.ToolClassName ?? "…").g.cs</FluentBadge>
                                     <FluentBadge Appearance="BadgeAppearance.Tint" Color="BadgeColor.Brand"
-                                                 title="Written once as a working mock, then yours">@(agent.Code.SpellClassName ?? "…").cs</FluentBadge>
+                                                 title="Written once as a working mock, then yours">@(agent.Code.ToolClassName ?? "…").cs</FluentBadge>
                                 </FluentStack>
                             </FluentStack>
                         </FluentGridItem>
@@ -534,12 +534,12 @@
         foreach (AgentDraft agent in Draft.Agents)
         {
             // An agent class is always emitted, so a blank one is proposed from the intent.
-            if (string.IsNullOrWhiteSpace(agent.Code.WitchClassName))
-                agent.Code.WitchClassName = AgentCodeFacts.ProposeClassName(agent.ID, "Witch");
+            if (string.IsNullOrWhiteSpace(agent.Code.AgentClassName))
+                agent.Code.AgentClassName = AgentCodeFacts.ProposeClassName(agent.ID, "Agent");
 
             // A tool class exists only for an agent with tools of its own.
-            if (agent.Tools.Count > 0 && string.IsNullOrWhiteSpace(agent.Code.SpellClassName))
-                agent.Code.SpellClassName = AgentCodeFacts.ProposeClassName(agent.ID, "Spell");
+            if (agent.Tools.Count > 0 && string.IsNullOrWhiteSpace(agent.Code.ToolClassName))
+                agent.Code.ToolClassName = AgentCodeFacts.ProposeClassName(agent.ID, "Tool");
 
             // Shown in a box the client can change, a proposal becomes their statement once this page has it.
             agent.Code.Inferred = false;
@@ -632,8 +632,8 @@
     private bool HasHoles =>
         string.IsNullOrWhiteSpace(rootNamespace)
         || rootNamespace.Trim().Split('.').Any(part => !IsIdentifier(part))
-        || Agents.Any(agent => !IsIdentifier(agent.Code.WitchClassName)
-                               || (agent.Tools.Count > 0 && !IsIdentifier(agent.Code.SpellClassName))
+        || Agents.Any(agent => !IsIdentifier(agent.Code.AgentClassName)
+                               || (agent.Tools.Count > 0 && !IsIdentifier(agent.Code.ToolClassName))
                                || agent.Code.Tier is null
                                || McpRows(agent).Any(row => !IsAbsoluteHttpUri(row.Url)));
 
@@ -945,7 +945,7 @@
     private Step? MatchStep(string path)
     {
         // The files every agent shares close the configuration step.
-        if (path is "witches.json" or "alembic-draft.json" or "MIGRATION.md" or "README.md" or Alembic.Services.AssetPackageService.MarkerFileName)
+        if (path is "agents.json" or "alembic-draft.json" or "MIGRATION.md" or "README.md" or Alembic.Services.AssetPackageService.MarkerFileName)
             return buildSteps.FirstOrDefault(step => step.Kind == "structure");
 
         // Each agent's emitted files, as the emitter itself names them.
@@ -960,7 +960,7 @@
                     return buildSteps.FirstOrDefault(step => step.AgentId == id && step.Kind == "code");
 
                 // The mock is the generated tool file's client half: same path with ".g" dropped.
-                if (file.Path.StartsWith("Spells/", StringComparison.Ordinal) && file.Path.EndsWith(".g.cs", StringComparison.Ordinal))
+                if (file.Path.StartsWith("Tools/", StringComparison.Ordinal) && file.Path.EndsWith(".g.cs", StringComparison.Ordinal))
                 {
                     string mockPath = file.Path[..^".g.cs".Length] + ".cs";
 

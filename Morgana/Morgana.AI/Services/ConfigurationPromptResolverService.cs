@@ -5,7 +5,7 @@ using Morgana.AI.Interfaces;
 namespace Morgana.AI.Services;
 
 /// <summary>
-/// Resolves a prompt by id from the framework layer of morgana.json and the domain layer of the plugins' witches.json.
+/// Resolves a prompt by id from the framework layer of morgana.json and the domain layer of the plugins' agents.json.
 /// The two vocabularies are disjoint: an id declared in both layers is refused rather than resolved, so neither layer hides the other.
 /// </summary>
 public class ConfigurationPromptResolverService : IPromptResolverService
@@ -31,8 +31,8 @@ public class ConfigurationPromptResolverService : IPromptResolverService
 
     /// <summary>Resolves a prompt by ID (case-insensitive) from merged framework + domain sources.</summary>
     /// <param name="promptID">One of the seven framework ids or a domain intent name.</param>
-    /// <exception cref="KeyNotFoundException">ID not found in morgana.json or witches.json.</exception>
-    /// <exception cref="InvalidOperationException">ID declared in both morgana.json and witches.json.</exception>
+    /// <exception cref="KeyNotFoundException">ID not found in morgana.json or agents.json.</exception>
+    /// <exception cref="InvalidOperationException">ID declared in both morgana.json and agents.json.</exception>
     public async Task<Records.Prompt> ResolveAsync(string promptID)
     {
         // One lookup for both layers: a framework id and a domain intent are found the same way,
@@ -46,7 +46,7 @@ public class ConfigurationPromptResolverService : IPromptResolverService
             .SingleOrDefault(p => string.Equals(p.ID, promptID, StringComparison.OrdinalIgnoreCase));
 
         // An id found in neither layer is a configuration fault, named for whoever reads the log.
-        return prompt ?? throw new KeyNotFoundException($"Prompt with ID '{promptID}' not found in morgana.json or witches.json.");
+        return prompt ?? throw new KeyNotFoundException($"Prompt with ID '{promptID}' not found in morgana.json or agents.json.");
     }
 
     /// <summary>Reads the framework prompts from the morgana.json embedded in this assembly.</summary>

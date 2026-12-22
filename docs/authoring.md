@@ -12,11 +12,11 @@ Your world enters my spellbook as a **plugin**: a small .NET library I read when
 
 ```text
 MyDomain/
-├── witches.json            the subjects and the tome of every witch
-├── Witches/
-│   └── BillingWitch.cs    the seal: subject and AI level
-└── Spells/
-    └── BillingSpell.cs    the spells she can cast
+├── agents.json            the subjects and the tome of every witch
+├── Agents/
+│   └── BillingAgent.cs    the seal: subject and AI level
+└── Tools/
+    └── BillingTool.cs     the spells she can cast
 ```
 
 You compile it and put the result in my `plugins/` folder. I find the witches by myself. Several plugins can sit side by side and I merge their subjects.
@@ -31,7 +31,7 @@ You compile it and put the result in my `plugins/` folder. I find the witches by
 <ol class="steps" markdown="1">
 <li markdown="1">
 
-**Name the subjects.** Each subject your customers ask about becomes an intent in the `Intents` list of `witches.json`:
+**Name the subjects.** Each subject your customers ask about becomes an intent in the `Intents` list of `agents.json`:
 
 ```json
 {
@@ -57,12 +57,12 @@ You compile it and put the result in my `plugins/` folder. I find the witches by
 </li>
 <li markdown="1">
 
-**Write the spells,** where a witch must reach your systems. A class with `[ProvidesSpellsForIntent]`, as in [Agents]({{ '/agents/#spells-how-a-witch-acts' | relative_url }}): each of its public methods is a spell. Every spell and every ingredient needs a description, because that is all the AI ever sees of it. A spell returns facts: what it found or what it did. It never tells the witch how to behave.
+**Write the spells,** where a witch must reach your systems. A class with `[ProvidesToolForIntent]`, as in [Agents]({{ '/agents/#spells-how-a-witch-acts' | relative_url }}): each of its public methods is a spell. Every spell and every ingredient needs a description, because that is all the AI ever sees of it. A spell returns facts: what it found or what it did. It never tells the witch how to behave.
 
 </li>
 <li markdown="1">
 
-**Build and bring it to me.** The project references the `Morgana.AI` package and embeds `witches.json` as a resource. Put the compiled output in `plugins/` and wake me.
+**Build and bring it to me.** The project references the `Morgana.AI` package and embeds `agents.json` as a resource. Put the compiled output in `plugins/` and wake me.
 
 </li>
 </ol>

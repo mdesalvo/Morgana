@@ -242,7 +242,7 @@ public partial class LLMGuardRailService : IGuardRailService
         if (RefuseWithoutInspection(toolResult, $"the result of tool {toolName}") is { } refusal)
         {
             logger.LogWarning(
-                "LLMGuardRailService: result of spell {SpellName} withheld for conversation {ConversationId} — {Violation}",
+                "LLMGuardRailService: result of tool {ToolName} withheld for conversation {ConversationId} — {Violation}",
                 toolName, conversationId, refusal.Violation);
 
             return refusal;
@@ -259,7 +259,7 @@ public partial class LLMGuardRailService : IGuardRailService
         if (RefuseWithoutInspection(question, $"the question of partner {partnerName}") is { } refusal)
         {
             logger.LogWarning(
-                "LLMGuardRailService: question of partner {PartnerName} to witch {WitchIntent} declined for conversation {ConversationId} — {Violation}",
+                "LLMGuardRailService: question of partner {PartnerName} to agent {AgentIntent} declined for conversation {ConversationId} — {Violation}",
                 partnerName, agentIntent, conversationId, refusal.Violation);
 
             return refusal;
@@ -289,7 +289,7 @@ public partial class LLMGuardRailService : IGuardRailService
         catch (Exception ex)
         {
             logger.LogWarning(ex,
-                "LLMGuardRailService: MCP server {Server} could not be listed — no spells admitted",
+                "LLMGuardRailService: MCP server {Server} could not be listed — no tools admitted",
                 serverAttribute.Command);
 
             // Nothing was offered to judge: the agent gets no tools and an earlier approval of the server stands untouched.

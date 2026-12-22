@@ -131,7 +131,7 @@ public sealed class MorganaHostedAgent : AIAgent
         // session type means this agent was invoked outside the hosting pipeline it exists for.
         if (session is not MorganaHostedAgentSession hostedAgentSession)
         {
-            logger.LogError("Hosted witch '{Intent}' was invoked with session type '{SessionType}', which carries no conversation", intent, session?.GetType().Name ?? "null");
+            logger.LogError("Hosted agent '{Intent}' was invoked with session type '{SessionType}', which carries no conversation", intent, session?.GetType().Name ?? "null");
             return BuildAgentResponseFromMessage($"The request for '{intent}' named no conversation and cannot be served.");
         }
 
@@ -143,7 +143,7 @@ public sealed class MorganaHostedAgent : AIAgent
             || !ActorPath.IsValidPathElement(hostedAgentSession.ConversationId))
         {
             logger.LogWarning(
-                "Hosted witch '{Intent}' refused a request from '{CallerIssuer}': the context id names no conversation this installation can serve on",
+                "Hosted agent '{Intent}' refused a request from '{CallerIssuer}': the context id names no conversation this installation can serve on",
                 intent, hostedAgentSession.CallerIssuer ?? "an undeclared system");
 
             return BuildAgentResponseFromMessage(
@@ -175,7 +175,7 @@ public sealed class MorganaHostedAgent : AIAgent
         // An intent nobody serves any longer is answered in the envelope every refusal of this door uses.
         if (agentType is null)
         {
-            logger.LogError("Hosted witch '{Intent}' has no Morgana witch behind it", intent);
+            logger.LogError("Hosted agent '{Intent}' has no Morgana agent behind it", intent);
             return BuildAgentResponseFromMessage($"No agent answers for '{intent}'.");
         }
 
@@ -205,7 +205,7 @@ public sealed class MorganaHostedAgent : AIAgent
             if (await dustLimitService.IsOverBudgetAsync(hostedAgentSession.ConversationId))
             {
                 logger.LogWarning(
-                    "Hosted witch '{Intent}' refused a request from '{CallerIntent}': conversation '{ConversationId}' is over budget",
+                    "Hosted agent '{Intent}' refused a request from '{CallerIntent}': conversation '{ConversationId}' is over budget",
                     intent, callerIntent, hostedAgentSession.ConversationId);
 
                 return BuildAgentResponseFromMessage($"The agent for '{intent}' has no budget left on this conversation. Proceed without it.");
@@ -294,7 +294,7 @@ public sealed class MorganaHostedAgent : AIAgent
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Hosted witch '{Intent}' failed to serve a request from '{CallerIntent}' on conversation '{ConversationId}'", intent, callerIntent, hostedAgentSession.ConversationId);
+            logger.LogError(ex, "Hosted agent '{Intent}' failed to serve a request from '{CallerIntent}' on conversation '{ConversationId}'", intent, callerIntent, hostedAgentSession.ConversationId);
 
             // Only an agent that went silent is reported as one. An answer that would not serialize or an
             // actor that could not be reached is a broken colleague rather than a slow one, which the asking
@@ -427,7 +427,7 @@ public sealed class MorganaHostedAgentSessionStore : AgentSessionStore
         string conversationId = ResolveConversationId(sessionStoreKey.SessionId, callerIssuer);
 
         logger.LogInformation(
-            "Inbound A2A request from '{CallerIssuer}' for witch '{WitchName}' on conversation '{ConversationId}'",
+            "Inbound A2A request from '{CallerIssuer}' for agent '{AgentName}' on conversation '{ConversationId}'",
             callerIssuer ?? "an undeclared system", agent.Name, conversationId);
 
         // A fresh session per request, since the conversation's state lives in its actor and record.

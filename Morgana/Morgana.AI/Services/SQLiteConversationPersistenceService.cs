@@ -164,7 +164,7 @@ public class SQLiteConversationPersistenceService : IConversationPersistenceServ
                             staysDirty = true;
 
                             logger.LogInformation(
-                                "Kept the rewrite of {WitchIdentifier}, appending the {Count} message(s) its witch wrote since",
+                                "Kept the rewrite of {AgentIdentifier}, appending the {Count} message(s) its agent wrote since",
                                 agentIdentifier, agentMessages.Count - recordedCount);
                         }
                         // Without knowing which of its messages the row already holds, the agent's own history
@@ -172,7 +172,7 @@ public class SQLiteConversationPersistenceService : IConversationPersistenceServ
                         else
                         {
                             logger.LogWarning(
-                                "The rewrite of {WitchIdentifier} cannot be matched to what its witch holds; the witch's history replaces it",
+                                "The rewrite of {AgentIdentifier} cannot be matched to what its agent holds; the agent's history replaces it",
                                 agentIdentifier);
                         }
                     }
@@ -215,7 +215,7 @@ ON CONFLICT(agent_identifier) DO UPDATE SET
                 await sqliteCommand.ExecuteNonQueryAsync();
                 await sqliteTransaction.CommitAsync();
 
-                logger.LogInformation("Saved conversation {WitchIdentifier} to database ({Length} bytes encrypted)", agentIdentifier, encryptedAgentSessionJsonString.Length);
+                logger.LogInformation("Saved conversation {AgentIdentifier} to database ({Length} bytes encrypted)", agentIdentifier, encryptedAgentSessionJsonString.Length);
             }
             catch
             {
@@ -227,7 +227,7 @@ ON CONFLICT(agent_identifier) DO UPDATE SET
         catch (Exception ex)
         {
             // The agent's turn fails with its save, since a turn not kept would be lost on the next restart.
-            logger.LogError(ex, "Failed to save conversation {WitchIdentifier}", agentIdentifier);
+            logger.LogError(ex, "Failed to save conversation {AgentIdentifier}", agentIdentifier);
             throw;
         }
     }
@@ -235,7 +235,7 @@ ON CONFLICT(agent_identifier) DO UPDATE SET
     /// <inheritdoc/>
     public async Task<AgentSession?> LoadAgentConversationAsync(
         string agentIdentifier,
-        MorganaWitch agent,
+        MorganaAgent agent,
         JsonSerializerOptions? jsonSerializerOptions = null)
     {
         // The agent framework's own options read a session back as it was written.
@@ -250,7 +250,7 @@ ON CONFLICT(agent_identifier) DO UPDATE SET
             // A conversation never saved has no database: its agent starts from an empty session and nothing is created here.
             if (!await ConversationExistsAsync(conversationId))
             {
-                logger.LogInformation("Conversation SQLite database for {WitchIdentifier} not found, returning null", agentIdentifier);
+                logger.LogInformation("Conversation SQLite database for {AgentIdentifier} not found, returning null", agentIdentifier);
                 return null;
             }
 
@@ -269,7 +269,7 @@ ON CONFLICT(agent_identifier) DO UPDATE SET
                 // No row is an agent activated here for the first time, which starts from an empty session.
                 if (!await sqliteDataReader.ReadAsync())
                 {
-                    logger.LogInformation("Witch session {WitchIdentifier} not found in SQLite database, returning null", agentIdentifier);
+                    logger.LogInformation("Agent session {AgentIdentifier} not found in SQLite database, returning null", agentIdentifier);
                     return null;
                 }
 
@@ -294,7 +294,7 @@ ON CONFLICT(agent_identifier) DO UPDATE SET
             JsonElement agentSessionJsonElement = JsonSerializer.Deserialize<JsonElement>(agentSessionJsonString, jsonSerializerOptions);
             AgentSession agentSession = await agent.DeserializeSessionAsync(agentSessionJsonElement, jsonSerializerOptions);
 
-            logger.LogInformation("Loaded conversation {WitchIdentifier} from SQLite database ({Length} bytes decrypted)", agentIdentifier, agentSessionEncryptedJsonString.Length);
+            logger.LogInformation("Loaded conversation {AgentIdentifier} from SQLite database ({Length} bytes decrypted)", agentIdentifier, agentSessionEncryptedJsonString.Length);
 
             // The agent resumes on the session it left.
             return agentSession;
@@ -302,7 +302,7 @@ ON CONFLICT(agent_identifier) DO UPDATE SET
         catch (Exception ex)
         {
             // An agent that cannot read its session must not answer as if it had none.
-            logger.LogError(ex, "Failed to load conversation {WitchIdentifier}", agentIdentifier);
+            logger.LogError(ex, "Failed to load conversation {AgentIdentifier}", agentIdentifier);
             throw;
         }
     }
@@ -330,8 +330,8 @@ ON CONFLICT(agent_identifier) DO UPDATE SET
 
             logger.LogInformation(
                 agentName != null
-                    ? $"Most recent witch for conversation {conversationId}: {agentName}"
-                    : $"No witches found for conversation {conversationId}");
+                    ? $"Most recent agent for conversation {conversationId}: {agentName}"
+                    : $"No agents found for conversation {conversationId}");
 
             // Null leaves Morgana holding the conversation.
             return agentName;
@@ -339,7 +339,7 @@ ON CONFLICT(agent_identifier) DO UPDATE SET
         catch (Exception ex)
         {
             // A record that cannot be read leaves Morgana holding the conversation rather than failing the turn.
-            logger.LogError(ex, "Failed to get most recent witch for conversation {ConversationId}", conversationId);
+            logger.LogError(ex, "Failed to get most recent agent for conversation {ConversationId}", conversationId);
             return null;
         }
     }
@@ -367,12 +367,12 @@ ON CONFLICT(agent_identifier) DO UPDATE SET
             // The count tells whether the row was still on active duty.
             int changedRows = await sqliteCommand.ExecuteNonQueryAsync();
 
-            logger.LogInformation("Deactivated {Count} row(s) of witch {WitchName} for conversation {ConversationId}", changedRows, agentName, conversationId);
+            logger.LogInformation("Deactivated {Count} row(s) of agent {AgentName} for conversation {ConversationId}", changedRows, agentName, conversationId);
         }
         catch (Exception ex)
         {
             // The turn this follows has been answered already: a failed switch-off is recorded and never surfaces to the user.
-            logger.LogError(ex, "Failed to deactivate witch {WitchName} for conversation {ConversationId}", agentName, conversationId);
+            logger.LogError(ex, "Failed to deactivate agent {AgentName} for conversation {ConversationId}", agentName, conversationId);
         }
     }
 
@@ -576,7 +576,7 @@ ON CONFLICT(agent_identifier) DO UPDATE SET
                     // The row is left as it is and the caller is told its rewrite did not land.
                     await sqliteTransaction.RollbackAsync();
                     logger.LogWarning(
-                        "The row of '{WitchName}' in conversation {ConversationId} holds {StoredCount} message(s) where the caller read {ReadCount}; leaving it alone",
+                        "The row of '{AgentName}' in conversation {ConversationId} holds {StoredCount} message(s) where the caller read {ReadCount}; leaving it alone",
                         agentName, conversationId, storedMessages.Count, messagesReadCount);
                     return false;
                 }
@@ -606,7 +606,7 @@ ON CONFLICT(agent_identifier) DO UPDATE SET
                 await sqliteTransaction.CommitAsync();
 
                 logger.LogInformation(
-                    "Rewrote the {Count} message(s) of '{WitchName}' in conversation {ConversationId}, keeping {KeptCount} written since",
+                    "Rewrote the {Count} message(s) of '{AgentName}' in conversation {ConversationId}, keeping {KeptCount} written since",
                     messages.Count, agentName, conversationId, storedMessages.Count - messagesReadCount);
 
                 // The rewrite landed.
@@ -622,7 +622,7 @@ ON CONFLICT(agent_identifier) DO UPDATE SET
         catch (Exception ex)
         {
             // The command reports the failure to the user who asked for it.
-            logger.LogError(ex, "Failed to rewrite the messages of '{WitchName}' in conversation {ConversationId}", agentName, conversationId);
+            logger.LogError(ex, "Failed to rewrite the messages of '{AgentName}' in conversation {ConversationId}", agentName, conversationId);
             throw;
         }
     }
@@ -1158,7 +1158,7 @@ CREATE INDEX IF NOT EXISTS idx_dust_usage_log_ts ON dust_usage_log(timestamp);
                  && chatMessage.AdditionalProperties?.ContainsKey(Constants.MessageProperties.ContextOnly) == true)
                 continue;
 
-            // An agent's turn is shown through the one answer MorganaWitch marked at its end: the messages of the
+            // An agent's turn is shown through the one answer MorganaAgent marked at its end: the messages of the
             // tool loop before it are its scratchpad.
             if (chatMessage.Role == ChatRole.Assistant
                  && markedAgents.Contains(agentName)

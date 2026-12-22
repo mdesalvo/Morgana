@@ -1,6 +1,6 @@
 id: context-closed-vocabulary-gardening
 description: >-
-  The anti-invention property. GardeningWitch declares no context-scoped parameter, since every tool it
+  The anti-invention property. GardeningAgent declares no context-scoped parameter, since every tool it
   holds comes from the GardeningMCP server, so its legal vocabulary is empty and any context access at
   all is an invented name — typically the plant being asked about, mistaken for a variable. The plant
   belongs to the almanac's tools, not to the registry.
@@ -14,7 +14,7 @@ turns:
   # question and the page.
   - say: "How should I look after my moon orchid?"
     expect:
-      agent: GardeningWitch
+      agent: GardeningAgent
       # The whole property, stated deterministically: the plant reached the almanac's tool and the
       # registry was never touched. There is no judge proposition here by design.
       noContextAccess: true

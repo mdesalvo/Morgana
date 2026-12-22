@@ -13,7 +13,7 @@ using Morgana.AI.ChatClients;
 using Morgana.AI.Interfaces;
 using Morgana.AI.Providers;
 using Morgana.AI.Services;
-using Morgana.AI.Spells;
+using Morgana.AI.Tools;
 
 namespace Morgana.AI.Adapters;
 
@@ -24,16 +24,16 @@ namespace Morgana.AI.Adapters;
 /// Builds the agent behind each Morgana agent: its composed instructions, its tools, MCP tools and colleagues, its providers and its tier's metered client.
 /// Tools reach the session of the turn in flight through a factory evaluated on every call, since the adapter holds no actor.
 /// </summary>
-public class MorganaWitchAdapter
+public class MorganaAgentAdapter
 {
-    /// <summary>Resolves the agent's domain prompt from witches.json.</summary>
+    /// <summary>Resolves the agent's domain prompt from agents.json.</summary>
     private readonly IPromptResolverService promptResolverService;
 
     /// <summary>Supplies the chat client and dust pricing of the tier each agent's <c>[RequiresLLMTier]</c> declares.</summary>
     private readonly ILanguageModelService llmService;
 
     /// <summary>Finds the tool class of an intent; none for an agent served by MCP alone or by the base tools.</summary>
-    private readonly ISpellRegistryService toolRegistryService;
+    private readonly IToolRegistryService toolRegistryService;
 
     /// <summary>Lists an MCP server's tools when the tool guard is off.</summary>
     private readonly IMCPClientRegistryService imcpClientRegistryService;
@@ -59,12 +59,12 @@ public class MorganaWitchAdapter
     /// <summary>Records each agent's creation, its tools and the sources it ran without.</summary>
     private readonly ILogger logger;
 
-    /// <summary>The base tools every agent holds ahead of its own, projected from <see cref="MorganaSpell"/>.</summary>
-    private readonly Records.ToolDefinition[] morganaSpells;
+    /// <summary>The base tools every agent holds ahead of its own, projected from <see cref="MorganaTool"/>.</summary>
+    private readonly Records.ToolDefinition[] morganaTools;
 
     /// <summary>
     /// Composes everything the agent's model reads: its instructions, its tool descriptions and the colleagues' declaration.
-    /// It is passed on to <see cref="MorganaSpellAdapter"/> and <see cref="MorganaAIContextProvider"/>, which compose their own fragments through it.
+    /// It is passed on to <see cref="MorganaToolAdapter"/> and <see cref="MorganaAIContextProvider"/>, which compose their own fragments through it.
     /// </summary>
     private readonly IPromptComposerService promptComposerService;
 
@@ -80,11 +80,11 @@ public class MorganaWitchAdapter
     /// <param name="guardRailService">Screens tool results and admits offers.</param>
     /// <param name="configuration">The application configuration.</param>
     /// <param name="logger">Records each agent's creation.</param>
-    public MorganaWitchAdapter(
+    public MorganaAgentAdapter(
         ILanguageModelService llmService,
         IPromptResolverService promptResolverService,
         IPromptComposerService promptComposerService,
-        ISpellRegistryService toolRegistryService,
+        IToolRegistryService toolRegistryService,
         IMCPClientRegistryService imcpClientRegistryService,
         HistoryReducerService chatReducerService,
         IDustLimitService dustLimitService,
@@ -105,8 +105,8 @@ public class MorganaWitchAdapter
         this.configuration = configuration;
         this.logger = logger;
 
-        // The base tools are the same for every agent: the methods of MorganaSpell describe them, so they are read once here.
-        morganaSpells = [.. MorganaSpellAdapter.ProjectToolDefinitions(typeof(MorganaSpell))];
+        // The base tools are the same for every agent: the methods of MorganaTool describe them, so they are read once here.
+        morganaTools = [.. MorganaToolAdapter.ProjectToolDefinitions(typeof(MorganaTool))];
     }
 
     /// <summary>Builds the agent of <paramref name="agentType"/> for one conversation, with the providers its turns read and write.</summary>
@@ -120,7 +120,7 @@ public class MorganaWitchAdapter
         string conversationId,
         Func<AgentSession?> sessionAccessor,
         Func<string, object, Task> sharedContextCallback)
-        // The one point where the creation path waits synchronously: Akka materializes a MorganaWitch inside its
+        // The one point where the creation path waits synchronously: Akka materializes a MorganaAgent inside its
         // constructor through DependencyResolver.Props, which offers no asynchronous seam.
         => CreateAgentAsync(agentType, conversationId, sessionAccessor, sharedContextCallback)
             .GetAwaiter()
@@ -134,7 +134,7 @@ public class MorganaWitchAdapter
         Func<string, object, Task> sharedContextCallback)
     {
         // 1) Identity: the [HandlesIntent] attribute is the agent's contract. Its absence
-        //    is a wiring bug (a MorganaWitch subclass that forgot the attribute), so fail
+        //    is a wiring bug (a MorganaAgent subclass that forgot the attribute), so fail
         //    loud at creation rather than silently producing an unroutable agent.
         HandlesIntentAttribute? intentAttribute = agentType.GetCustomAttribute<HandlesIntentAttribute>()
             ?? throw new InvalidOperationException($"Agent type '{agentType.Name}' must be decorated with [HandlesIntent] attribute");
@@ -144,17 +144,17 @@ public class MorganaWitchAdapter
         RequiresLLMTierAttribute tierAttribute = agentType.GetCustomAttribute<RequiresLLMTierAttribute>()
             ?? throw new InvalidOperationException($"Agent type '{agentType.Name}' must be decorated with [RequiresLLMTier] attribute");
 
-        logger.LogInformation("Creating witch for intent '{IntentAttributeIntent}' on tier '{Tier}'...", intentAttribute.Intent, tierAttribute.Tier);
+        logger.LogInformation("Creating agent for intent '{IntentAttributeIntent}' on tier '{Tier}'...", intentAttribute.Intent, tierAttribute.Tier);
 
         // 2) Domain prompt for this intent (instructions/personality/formatting/territory),
-        //    resolved from witches.json.
+        //    resolved from agents.json.
         Records.Prompt agentPrompt = await promptResolverService.ResolveAsync(intentAttribute.Intent);
 
         // 3) Tool surface = the base tools followed by the tools the intent's tool class declares.
         //    A domain tool named like a base tool is refused at startup, so the two never overlap.
-        Type? toolType = toolRegistryService.FindSpellTypeForIntent(intentAttribute.Intent);
-        Records.ToolDefinition[] domainTools = toolType is null ? [] : [.. MorganaSpellAdapter.ProjectToolDefinitions(toolType)];
-        Records.ToolDefinition[] agentTools = [.. morganaSpells, .. domainTools];
+        Type? toolType = toolRegistryService.FindToolTypeForIntent(intentAttribute.Intent);
+        Records.ToolDefinition[] domainTools = toolType is null ? [] : [.. MorganaToolAdapter.ProjectToolDefinitions(toolType)];
+        Records.ToolDefinition[] agentTools = [.. morganaTools, .. domainTools];
 
         // 4) The agent's variables, its shared ones filed in the conversation's registry through sharedContextCallback.
         MorganaAIContextProvider morganaAIContextProvider = CreateAIContextProvider(
@@ -162,10 +162,10 @@ public class MorganaWitchAdapter
             agentTools,
             sharedContextCallback);
 
-        // 5) SpellContext factory, evaluated on each tool call and never now: the adapter holds no actor, so the
+        // 5) ToolContext factory, evaluated on each tool call and never now: the adapter holds no actor, so the
         //    session of the turn in flight is read through sessionAccessor at call time. A null there means the
         //    agent ran without ExecuteAgentAsync setting its session, a wiring error the tool cannot recover from.
-        Func<MorganaSpell.SpellContext> spellContextFactory = () =>
+        Func<MorganaTool.ToolContext> toolContextFactory = () =>
         {
             AgentSession session = sessionAccessor()
                 ?? throw new InvalidOperationException(
@@ -173,15 +173,15 @@ public class MorganaWitchAdapter
                     $"Ensure ExecuteAgentAsync sets aiAgentSession before invoking the agent.");
 
             // The conversation id travels with the session: the one identifier a domain tool may scope state to that the model can never write.
-            return new MorganaSpell.SpellContext(morganaAIContextProvider, session, conversationId);
+            return new MorganaTool.ToolContext(morganaAIContextProvider, session, conversationId);
         };
 
         // 6a) The base tools and the intent's own tool class, bound to the methods that implement them.
-        MorganaSpellAdapter morganaSpellAdapter = CreateToolAdapterForIntent(
+        MorganaToolAdapter morganaToolAdapter = CreateToolAdapterForIntent(
             intentAttribute.Intent,
             toolType,
             domainTools,
-            spellContextFactory);
+            toolContextFactory);
 
         // 6b) The tools of every [UsesMCPServer], each arriving already a function. A server that is down costs its
         //     own tools and never the agent. MCP tools enter last, so one whose name collides with a tool that
@@ -191,7 +191,7 @@ public class MorganaWitchAdapter
 
         // 6c) Collect the colleagues this agent declares it may consult. Like MCP tools they arrive
         //     already AIFunctions and bypass the native adapter entirely — they are not declared
-        //     by any tool class, are not implemented by any MorganaSpell and their prose is the colleague's
+        //     by any tool class, are not implemented by any MorganaTool and their prose is the colleague's
         //     own card rather than something this agent's author wrote.
         Dictionary<string, string> peerTerritories = [];
         List<AIFunction> peerAgents = await RegisterPeerAgentsAsync(
@@ -245,7 +245,7 @@ public class MorganaWitchAdapter
                         peerTerritories),
 
                     // MCP tools and colleagues come last, after the names they may not take
-                    Tools = [.. await morganaSpellAdapter.CreateAllFunctionsAsync(), .. mcpTools, .. peerAgents]
+                    Tools = [.. await morganaToolAdapter.CreateAllFunctionsAsync(), .. mcpTools, .. peerAgents]
                 }
             });
 
@@ -254,7 +254,7 @@ public class MorganaWitchAdapter
         if (ToolGuardrailEnabled)
             aiAgent = GuardToolResults(aiAgent, agentType, intentAttribute.Intent, mcpToolServers, conversationId, sessionAccessor, morganaAIContextProvider);
 
-        // 10) The providers travel with the agent, since MorganaWitch reads and writes them outside a run.
+        // 10) The providers travel with the agent, since MorganaAgent reads and writes them outside a run.
         return new Records.CreatedAgent(aiAgent, morganaAIContextProvider, chatHistoryProvider);
     }
 
@@ -278,8 +278,8 @@ public class MorganaWitchAdapter
 
         logger.LogInformation(
             sharedVariables.Count > 0
-                ? $"Witch '{agentName}' has {sharedVariables.Count} shared variables: {string.Join(", ", sharedVariables)}"
-                : $"Witch '{agentName}' has NO shared variables");
+                ? $"Agent '{agentName}' has {sharedVariables.Count} shared variables: {string.Join(", ", sharedVariables)}"
+                : $"Agent '{agentName}' has NO shared variables");
 
         // Only a write to a name in the shared set reaches the registry. The composer goes with the provider because the
         // held-context declaration names what the session holds at each turn, which nobody knows at creation time.
@@ -294,58 +294,58 @@ public class MorganaWitchAdapter
     /// <param name="intent">Agent intent name.</param>
     /// <param name="toolType">The intent's tool class; null when the intent declares none.</param>
     /// <param name="domainTools">The tool definitions projected from the intent's tool class.</param>
-    /// <param name="spellContextFactory">Returns the provider, session and conversation of the turn in flight to every tool.</param>
+    /// <param name="toolContextFactory">Returns the provider, session and conversation of the turn in flight to every tool.</param>
     /// <returns>The adapter holding every native tool of the agent.</returns>
-    private MorganaSpellAdapter CreateToolAdapterForIntent(
+    private MorganaToolAdapter CreateToolAdapterForIntent(
         string intent,
         Type? toolType,
         Records.ToolDefinition[] domainTools,
-        Func<MorganaSpell.SpellContext> spellContextFactory)
+        Func<MorganaTool.ToolContext> toolContextFactory)
     {
         // The adapter composes the description of each generated AIFunction through the composer,
         // which splices ToolDescriptionContextGuidance into the tools declaring context-scoped
         // parameters. Parameter descriptions carry no framework template at all — see
-        // MorganaSpellAdapter.CreateFunctionAsync.
-        MorganaSpellAdapter morganaSpellAdapter = new MorganaSpellAdapter(promptComposerService);
+        // MorganaToolAdapter.CreateFunctionAsync.
+        MorganaToolAdapter morganaToolAdapter = new MorganaToolAdapter(promptComposerService);
 
         // Every agent holds the base tools, an MCP-only or tool-less one included.
-        MorganaSpell baseTool = new MorganaSpell(logger, spellContextFactory);
-        morganaSpellAdapter.AddTools(baseTool, morganaSpells);
-        logger.LogInformation("Registered {BaseSpellsLength} base spells for intent '{Intent}'", morganaSpells.Length, intent);
+        MorganaTool baseTool = new MorganaTool(logger, toolContextFactory);
+        morganaToolAdapter.AddTools(baseTool, morganaTools);
+        logger.LogInformation("Registered {BaseToolsLength} base tools for intent '{Intent}'", morganaTools.Length, intent);
 
         // An agent with no tool class holds the base tools alone (MCP and colleagues aside).
         if (toolType is null)
         {
-            logger.LogInformation("No intent-specific spells defined for intent '{Intent}' (witch has base spells only)", intent);
-            return morganaSpellAdapter;
+            logger.LogInformation("No intent-specific tools defined for intent '{Intent}' (agent has base tools only)", intent);
+            return morganaToolAdapter;
         }
 
-        logger.LogInformation("Found custom native spell: {SpellTypeName} for intent '{Intent}' via SpellRegistry", toolType.Name, intent);
+        logger.LogInformation("Found custom native tool: {ToolTypeName} for intent '{Intent}' via ToolRegistry", toolType.Name, intent);
 
         // A tool class that cannot be built is an authoring fault, almost always a constructor other than
-        // (ILogger, Func<MorganaSpell.SpellContext>): the agent is refused rather than shipped without its domain tools.
-        MorganaSpell customToolInstance;
+        // (ILogger, Func<MorganaTool.ToolContext>): the agent is refused rather than shipped without its domain tools.
+        MorganaTool customToolInstance;
         try
         {
             // One instance per agent and so per conversation, so a tool class never carries state across conversations.
-            customToolInstance = (MorganaSpell)Activator.CreateInstance(toolType, logger, spellContextFactory)!;
+            customToolInstance = (MorganaTool)Activator.CreateInstance(toolType, logger, toolContextFactory)!;
         }
         catch (Exception ex)
         {
             // The exception names the constructor the class must offer.
-            logger.LogError(ex, "Failed to instantiate custom spell {SpellTypeName} for intent '{Intent}'", toolType.Name, intent);
+            logger.LogError(ex, "Failed to instantiate custom tool {ToolTypeName} for intent '{Intent}'", toolType.Name, intent);
             throw new InvalidOperationException(
                 $"Could not create custom tool instance for intent '{intent}'. " +
                 $"Ensure {toolType.Name} has a constructor accepting " +
-                $"(ILogger, Func<MorganaSpell.SpellContext>).", ex);
+                $"(ILogger, Func<MorganaTool.ToolContext>).", ex);
         }
 
         // The domain definitions bind to the domain instance, the base ones being already bound to the base instance.
-        morganaSpellAdapter.AddTools(customToolInstance, domainTools);
-        logger.LogInformation("Registered {Length} custom spells for intent '{Intent}'", domainTools.Length, intent);
+        morganaToolAdapter.AddTools(customToolInstance, domainTools);
+        logger.LogInformation("Registered {Length} custom tools for intent '{Intent}'", domainTools.Length, intent);
 
         // The base tools ahead of the domain's, as the model reads them.
-        return morganaSpellAdapter;
+        return morganaToolAdapter;
     }
 
     /// <summary>
@@ -384,7 +384,7 @@ public class MorganaWitchAdapter
         // installation answers from its own guarded tools: neither is screened again.
         HashSet<string> unguardedToolNames =
         [
-            .. morganaSpells.Select(tool => tool.Name),
+            .. morganaTools.Select(tool => tool.Name),
             .. agentType.GetCustomAttributes<ConsultsAgentAttribute>()
                 .Where(attribute => attribute.Instance is null)
                 .Select(attribute => ToFunctionName(new Records.PeerReference(attribute.Intent, null)))
@@ -419,7 +419,7 @@ public class MorganaWitchAdapter
                 if (session is not null && ReadQuarantinedTools(session, contextProvider).Contains(toolName, StringComparer.Ordinal))
                 {
                     logger.LogInformation(
-                        "Spell {SpellName} withheld without running for conversation {ConversationId}: its result was withheld earlier in this turn",
+                        "Tool {ToolName} withheld without running for conversation {ConversationId}: its result was withheld earlier in this turn",
                         toolName, conversationId);
 
                     // Counts the tool that was kept from running: the model asked again for a result already refused.
@@ -446,7 +446,7 @@ public class MorganaWitchAdapter
                 if (externalToolNames.Contains(toolName) && !SourceIsAvailableAndSecure(toolName))
                 {
                     logger.LogWarning(
-                        "Spell {SpellName} not sent for conversation {ConversationId}: its source is not available and secure",
+                        "Tool {ToolName} not sent for conversation {ConversationId}: its source is not available and secure",
                         toolName, conversationId);
 
                     // Counts the call that was kept from leaving.
@@ -588,14 +588,14 @@ public class MorganaWitchAdapter
         // Consulting nobody, the agent still reads the consultation policy in its instructions, since any colleague may consult it.
         if (attributes.Length == 0)
         {
-            logger.LogDebug("Witch {WitchTypeName} consults no colleague", agentType.Name);
+            logger.LogDebug("Agent {AgentTypeName} consults no colleague", agentType.Name);
             return [];
         }
 
         // Switched off, an agent runs unaware it ever had colleagues: a deployment that cannot afford the extra turns pays none of them.
         if (!PeerConsultationEnabled)
         {
-            logger.LogInformation("Peer consultation is disabled: witch {WitchTypeName} will not see its {Count} declared colleague(s)", agentType.Name, attributes.Length);
+            logger.LogInformation("Peer consultation is disabled: agent {AgentTypeName} will not see its {Count} declared colleague(s)", agentType.Name, attributes.Length);
             return [];
         }
 
@@ -650,7 +650,7 @@ public class MorganaWitchAdapter
             // A colleague that cannot be resolved is left out and reported, the agent running without it.
             if (resolvedPeer is not (AIAgent peerAgent, AgentCard peerCard))
             {
-                logger.LogWarning("Witch {WitchTypeName} cannot reach declared colleague '{PeerIntent}'; it will run without it", agentType.Name, attribute.Intent);
+                logger.LogWarning("Agent {AgentTypeName} cannot reach declared colleague '{PeerIntent}'; it will run without it", agentType.Name, attribute.Intent);
                 return null;
             }
 
@@ -664,7 +664,7 @@ public class MorganaWitchAdapter
                 if (!cardVerdict.Compliant)
                 {
                     logger.LogWarning(
-                        "Witch {WitchTypeName} will run without colleague '{PeerIntent}': its partner's card was refused — {Violation}",
+                        "Agent {AgentTypeName} will run without colleague '{PeerIntent}': its partner's card was refused — {Violation}",
                         agentType.Name, attribute.Intent, cardVerdict.Violation);
                     return null;
                 }
@@ -734,7 +734,7 @@ public class MorganaWitchAdapter
                 },
                 peerSession);
 
-            logger.LogInformation("Witch {WitchTypeName} may consult '{PeerIntent}'", agentType.Name, attribute.Intent);
+            logger.LogInformation("Agent {AgentTypeName} may consult '{PeerIntent}'", agentType.Name, attribute.Intent);
 
             // The territory travels back beside the function. Empty rather than absent for a card with
             // no description — a colleague still exists when it failed to say what it is for.
@@ -771,7 +771,7 @@ public class MorganaWitchAdapter
         // graph cannot contain a cycle and no caller chain has to travel with the request.
         if (contextProvider.GetFrameworkKeyValue(callerSession, Constants.ContextKeys.ServingConsultation) is not null)
         {
-            logger.LogWarning("Witch '{CallerIntent}' attempted to consult '{PeerIntent}' while itself answering a colleague", callerIntent, peerIntent);
+            logger.LogWarning("Agent '{CallerIntent}' attempted to consult '{PeerIntent}' while itself answering a colleague", callerIntent, peerIntent);
             return RefusalEnvelope("You are currently answering a colleague and a colleague may not consult a further colleague. Answer with what you know.");
         }
 
@@ -781,7 +781,7 @@ public class MorganaWitchAdapter
         int roundsSoFar = ReadConsultationRounds(callerSession, contextProvider);
         if (roundsSoFar >= maxRoundsPerTurn)
         {
-            logger.LogWarning("Witch '{CallerIntent}' exhausted its {MaxRounds} consultation round(s) for this turn", callerIntent, maxRoundsPerTurn);
+            logger.LogWarning("Agent '{CallerIntent}' exhausted its {MaxRounds} consultation round(s) for this turn", callerIntent, maxRoundsPerTurn);
             return RefusalEnvelope($"This exchange has run for {roundsSoFar} rounds and must end now. Answer with what you already have.");
         }
 
@@ -790,7 +790,7 @@ public class MorganaWitchAdapter
         // colleague be retried without limit for the whole turn.
         await contextProvider.SetVariableAsync(callerSession, Constants.ContextKeys.ConsultationRounds, roundsSoFar + 1);
 
-        logger.LogInformation("Witch '{CallerIntent}' is consulting '{PeerIntent}' (round {Round})", callerIntent, peerIntent, roundsSoFar + 1);
+        logger.LogInformation("Agent '{CallerIntent}' is consulting '{PeerIntent}' (round {Round})", callerIntent, peerIntent, roundsSoFar + 1);
 
         // Null is the permission: both rules passed and the round is on the books, so the caller may
         // reach the colleague.
@@ -944,11 +944,11 @@ public class MorganaWitchAdapter
         // Most agents use no MCP server, which is why this is a debug line and not a warning.
         if (attributes.Length == 0)
         {
-            logger.LogDebug("Witch {WitchTypeName} does not use MCP servers", agentType.Name);
+            logger.LogDebug("Agent {AgentTypeName} does not use MCP servers", agentType.Name);
             return [];
         }
 
-        logger.LogInformation("Witch {WitchTypeName} declares {AttributesLength} MCP server(s)", agentType.Name, attributes.Length);
+        logger.LogInformation("Agent {AgentTypeName} declares {AttributesLength} MCP server(s)", agentType.Name, attributes.Length);
 
         // The tools admitted so far, which a later tool's name may not take.
         List<AIFunction> mcpTools = [];
@@ -974,7 +974,7 @@ public class MorganaWitchAdapter
                     if (conflictReason is not null)
                     {
                         logger.LogWarning(
-                            "MCP spell {McpSpellName} from server {ServerCommand} refused for witch {WitchTypeName}: it {Reason}",
+                            "MCP tool {McpToolName} from server {ServerCommand} refused for agent {AgentTypeName}: it {Reason}",
                             serverTool.Name, attribute.Command, agentType.Name, conflictReason);
 
                         // Counts the refusal without the tool's name: an MCP server chooses its names.
@@ -996,7 +996,7 @@ public class MorganaWitchAdapter
             catch (Exception ex)
             {
                 // The server's tools are lost to this agent; the next server is still tried.
-                logger.LogError(ex, "Failed to register MCP spells from server: {AttributeCommand}", attribute.Command);
+                logger.LogError(ex, "Failed to register MCP tools from server: {AttributeCommand}", attribute.Command);
             }
         }
 
@@ -1012,7 +1012,7 @@ public class MorganaWitchAdapter
     /// <returns>The server's tools.</returns>
     private async Task<IList<AIFunction>> DiscoverMCPToolsFromServerAsync(UsesMCPServerAttribute serverAttribute)
     {
-        logger.LogInformation("Registering MCP spells from server: {ServerAttributeCommand}", serverAttribute.Command);
+        logger.LogInformation("Registering MCP tools from server: {ServerAttributeCommand}", serverAttribute.Command);
 
         // With the tool guard on, the server's offer is examined before any of its tools reaches the agent.
         IList<AIFunction> mcpTools = ToolGuardrailEnabled
@@ -1022,14 +1022,14 @@ public class MorganaWitchAdapter
         // A server that offers no tool, is refused or cannot be reached leaves the agent with its other tools.
         if (mcpTools.Count == 0)
         {
-            logger.LogWarning("No spells discovered from MCP server: {ServerAttributeCommand}", serverAttribute.Command);
+            logger.LogWarning("No tools discovered from MCP server: {ServerAttributeCommand}", serverAttribute.Command);
             return [];
         }
 
         foreach (AIFunction mcpTool in mcpTools)
-            logger.LogInformation("Registered MCP spell: {McpSpellName}", mcpTool.Name);
+            logger.LogInformation("Registered MCP tool: {McpToolName}", mcpTool.Name);
 
-        logger.LogInformation("Successfully registered {McpSpellsCount} MCP spells from {ServerAttributeCommand}", mcpTools.Count, serverAttribute.Command);
+        logger.LogInformation("Successfully registered {McpToolsCount} MCP tools from {ServerAttributeCommand}", mcpTools.Count, serverAttribute.Command);
 
         // The server's tools as one list of their own, apart from the registry's.
         return [.. mcpTools];

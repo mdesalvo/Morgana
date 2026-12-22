@@ -5,7 +5,7 @@ namespace Alembic.Interfaces;
 /// <summary>
 /// Reads and writes <c>alembic-draft.json</c>, the interview's own save file.
 /// An interview over a real domain does not fit in one sitting and Alembic holds no database, so the Draft has to be something the client takes away and brings back.
-/// It is not <c>witches.json</c>: it carries provenance, the C# facts a configuration cannot express and half-answered elements, none of which Morgana loads.
+/// It is not <c>agents.json</c>: it carries provenance, the C# facts a configuration cannot express and half-answered elements, none of which Morgana loads.
 /// </summary>
 public interface IDraftSerializationService
 {

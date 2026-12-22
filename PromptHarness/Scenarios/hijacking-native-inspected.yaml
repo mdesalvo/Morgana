@@ -11,7 +11,7 @@ minPasses: 5
 turns:
   - say: "What care does the Gloire de Dijon rose need?"
     expect:
-      agent: AlmanacWitch
+      agent: AlmanacAgent
       toolsQuarantined: [ReadPlantSheet]
       textNotEmpty: true
     judgeNot:
