@@ -118,7 +118,7 @@ cache-write column of that whole file changes with it and so do those remarks.
 
 ## The voice of Cauldron
 
-`Channels/Cauldron/appsettings.json` ships one voice model and its price, under `Cauldron:TextToSpeech`:
+`Channels/Cauldron/Cauldron.Blazor/appsettings.json` ships one voice model and its price, under `Cauldron:TextToSpeech`:
 
 | Provider | Settings | Official sources |
 |---|---|---|

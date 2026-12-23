@@ -1,0 +1,77 @@
+@namespace Cauldron.Blazor.Components
+
+@*
+    Quick reply buttons attached to an agent message, drawn as silk ribbons on the visitor's page.
+
+    Presentational only: it owns no state, reports clicks upward and renders whatever selection
+    the parent hands back. The parent is what actually sends the reply and disables the row.
+*@
+<div class="quick-replies @(IsDisabled ? "disabled" : "")">
+    @if (Replies != null)
+    {
+        @foreach ((int position, QuickReply reply) in Replies.Index())
+        {
+            @* animation-delay is derived from the index, so the buttons cascade in rather
+               than appearing all at once. *@
+            <button class="quick-reply-btn @(IsOfferedByMorgana(reply) ? "morgana" : "") @(IsReplySelected(reply.Id) ? "selected" : "") @(IsDisabled ? "disabled" : "")"
+                    style="animation-delay: @((position * 60).ToString(CultureInfo.InvariantCulture))ms"
+                    disabled="@IsDisabled"
+                    @onclick="() => OnReplyClick(reply)">
+                <span class="label">@reply.Label@(reply.Fields is { Count: > 0 } ? " …" : "")</span>
+                @if (IsReplySelected(reply.Id))
+                {
+                    @* Marks the chosen reply once the row is frozen, so the transcript still
+                       shows what was picked. *@
+                    <span class="checkmark">✓</span>
+                }
+            </button>
+        }
+    }
+</div>
+
+@code {
+    /// <summary>Quick replies to show: the label is what the visitor reads and the value is what gets sent.</summary>
+    [Parameter]
+    public List<QuickReply>? Replies { get; set; }
+
+    /// <summary>Raised with the reply that was clicked.</summary>
+    [Parameter]
+    public EventCallback<QuickReply> OnSelect { get; set; }
+
+    /// <summary>True once the row is frozen: a reply was picked or the message is no longer the latest.</summary>
+    [Parameter]
+    public bool IsDisabled { get; set; }
+
+    /// <summary>Id of the reply that was picked; null while none was.</summary>
+    [Parameter]
+    public string? SelectedReplyId { get; set; }
+
+    /// <summary>The id of the button with which Morgana keeps the visitor with the agent, as her configuration writes it.</summary>
+    private const string ContinueAgentId = "continue_agent";
+
+    /// <summary>Tells whether <paramref name="reply"/> is one of the pair that Morgana appends under an agent's own, which wears her colour.</summary>
+    private static bool IsOfferedByMorgana(QuickReply reply)
+    {
+        // The button that leaves the agent is the one that ends its engagement.
+        return reply.Termination == true || string.Equals(reply.Id, ContinueAgentId, StringComparison.Ordinal);
+    }
+
+    /// <summary>Tells whether the visitor already picked the reply <paramref name="replyId"/>, so its button shows the checkmark.</summary>
+    private bool IsReplySelected(string replyId)
+    {
+        // A reply with an empty id is never the picked one, even while nothing is picked.
+        return !string.IsNullOrEmpty(SelectedReplyId) && SelectedReplyId == replyId;
+    }
+
+    /// <summary>Reports the clicked reply to the parent, which records the selection and sends the message.</summary>
+    private async Task OnReplyClick(QuickReply reply)
+    {
+        // Re-checked despite the disabled attribute: the markup guard is client-side, this one
+        // is what actually keeps a second reply from being reported on an already-answered row.
+        if (IsDisabled)
+            return;
+
+        // The parent records the selection and sends the reply's value as the turn.
+        await OnSelect.InvokeAsync(reply);
+    }
+}

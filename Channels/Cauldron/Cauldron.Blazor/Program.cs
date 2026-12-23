@@ -1,0 +1,284 @@
+using System.Globalization;
+using Cauldron.Blazor.Interfaces;
+using Cauldron.Blazor.Services;
+using Cauldron.Services;
+using Cauldron.Services.Handlers;
+using Cauldron.Services.Interfaces;
+using Cauldron.Services.Messages;
+using Microsoft.AspNetCore.SignalR.Client;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
+
+// Invariant before anything else runs, so no thread or circuit inherits the host's locale: the page
+// reads the same on a workstation set to it-IT and in a container with no LANG at all.
+CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
+CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.InvariantCulture;
+CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+CultureInfo.CurrentUICulture = CultureInfo.InvariantCulture;
+
+// Cauldron, Morgana's reference web channel: the configuration is checked first, then the services and the pipeline.
+WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
+
+// ============================================================================
+// 0. CONFIGURATION GATE - THE CHECKS CAULDRON CANNOT RUN WITHOUT
+// ============================================================================
+// Backend address, signing key, image domains, the OpenTelemetry endpoint (while the
+// exporter is on) and Morgana's voice (while she has one) are each fatal on their own: without the first two Cauldron serves a
+// chat that can neither reach Morgana nor be trusted by it.
+// Refused here, every problem named at once, rather than one failed request at
+// a time once visitors are already on the page. There is no callback address to
+// check: replies are pushed down the hub connection Cauldron itself opens.
+
+// An address Cauldron can actually dial, for the REST calls and for the hub alike: anything
+// else (a bare host:port, a path, a scheme nobody serves) is parsed happily and only fails
+// once the first call is already on its way.
+static bool IsReachableUrl(string? value) =>
+    Uri.TryCreate(value, UriKind.Absolute, out Uri? url)
+    && (url.Scheme == Uri.UriSchemeHttp || url.Scheme == Uri.UriSchemeHttps);
+
+// The domains Cauldron shows images from: the gate refuses a malformed list before the CSP is built from it.
+string[] trustedImageDomains = builder.Configuration.GetSection("Cauldron:TrustedImageDomains").Get<string[]>() ?? [];
+
+// Morgana's voice, read here because the gate, the services and the endpoint below all depend on it.
+TextToSpeechSettings textToSpeech = builder.Configuration.GetSection("Cauldron:TextToSpeech").Get<TextToSpeechSettings>() ?? new TextToSpeechSettings();
+
+// The vendors that can speak for Morgana, by the name that Cauldron:TextToSpeech:Provider gives them.
+Dictionary<string, Type> textToSpeechProviders = new(StringComparer.OrdinalIgnoreCase)
+{
+    ["Google"] = typeof(GoogleTextToSpeechService)
+};
+
+// One entry per setting: null when it holds, the refusal to print otherwise.
+string?[] requiredSettings =
+[
+    IsReachableUrl(builder.Configuration["Cauldron:MorganaURL"])
+        ? null
+        : "Cauldron:MorganaURL must be Morgana's absolute http(s) base URL (for example https://localhost:5001).",
+    // The shipped value is a marker, not a key: left in place it buys a 401 from Morgana at the
+    // first conversation, where the reason is far less obvious than it is here.
+    builder.Configuration["Cauldron:Authentication:SymmetricKey"] is not { Length: > 0 } key || key == "_SECURE_OVERRIDE_"
+        ? "Cauldron:Authentication:SymmetricKey is required and must match Morgana's Authentication:Issuers entry for Name=cauldron. Supply it through user-secrets or an environment variable."
+        : null,
+    // An entry that is not a bare host would yield a malformed CSP or silently match no image at all.
+    trustedImageDomains.All(domain => Uri.CheckHostName(domain) == UriHostNameType.Dns)
+        ? null
+        : "Cauldron:TrustedImageDomains must list bare host names (for example raw.githubusercontent.com), with no scheme, port or path.",
+    // The exporter has nowhere to send the image events without an endpoint it can dial.
+    !builder.Configuration.GetValue<bool>("Cauldron:OpenTelemetry:Enabled") || IsReachableUrl(builder.Configuration["Cauldron:OpenTelemetry:OtlpEndpoint"])
+        ? null
+        : "Cauldron:OpenTelemetry:OtlpEndpoint must be the collector's absolute http(s) URL (for example http://localhost:4317) while Cauldron:OpenTelemetry:Enabled is true.",
+    // The provider is checked with the voice off too: the service it names is registered either way.
+    textToSpeechProviders.ContainsKey(textToSpeech.Provider)
+        ? null
+        : $"Cauldron:TextToSpeech:Provider must be one of: {string.Join(", ", textToSpeechProviders.Keys)}.",
+    // The rest is asked only of an installation that wants the voice. Left to the first reply, a missing key would only be heard as silence.
+    !textToSpeech.Enabled || textToSpeech.Connection.ApiKey is { Length: > 0 } and not "_SECURE_OVERRIDE_"
+        ? null
+        : "Cauldron:TextToSpeech:Connection:ApiKey is required while Cauldron:TextToSpeech:Enabled is true. Supply it through user-secrets or an environment variable.",
+    !textToSpeech.Enabled || IsReachableUrl(textToSpeech.Connection.Endpoint)
+        ? null
+        : "Cauldron:TextToSpeech:Connection:Endpoint must be the vendor's absolute http(s) base URL while Cauldron:TextToSpeech:Enabled is true.",
+    !textToSpeech.Enabled || textToSpeech.Options is { ModelId.Length: > 0, VoiceId.Length: > 0 }
+        ? null
+        : "Cauldron:TextToSpeech:Options must name both a ModelId and a VoiceId while Cauldron:TextToSpeech:Enabled is true.",
+    !textToSpeech.Enabled || textToSpeech.TimeoutSeconds > 0
+        ? null
+        : "Cauldron:TextToSpeech:TimeoutSeconds must be greater than zero while Cauldron:TextToSpeech:Enabled is true.",
+    // A budget with no price to measure it would never be spent.
+    !textToSpeech.Enabled || !textToSpeech.DustLimiting.Enabled
+    || textToSpeech.Pricing is { UsdPerMillionCharacters: >= 0, UsdPerMinute: >= 0 } and not { UsdPerMillionCharacters: 0, UsdPerMinute: 0 }
+        ? null
+        : "Cauldron:TextToSpeech:Pricing must give the vendor's price per million characters, per minute or both while Cauldron:TextToSpeech:DustLimiting:Enabled is true."
+];
+// Every problem is named at once and the process stops before serving anything.
+if (requiredSettings.Any(problem => problem is not null))
+{
+    Console.Error.WriteLine("Cauldron cannot start with the configuration it was given:");
+    foreach (string problem in requiredSettings.OfType<string>())
+        Console.Error.WriteLine($"  - {problem}");
+    return;
+}
+
+// ============================================================================
+// 1. BLAZOR SERVER CONFIGURATION
+// ============================================================================
+// The chat's state lives on the server and the page receives its updates over Blazor's own connection.
+
+// Razor Pages serve the single _Host.cshtml that hosts the chat.
+builder.Services.AddRazorPages();
+
+// Blazor Server keeps one circuit per visitor, which every scoped service below lives in.
+builder.Services.AddServerSideBlazor();
+
+// ============================================================================
+// 2. HTTP CLIENT CONFIGURATION
+// ============================================================================
+// Every REST call to Morgana goes to Cauldron:MorganaURL with a token Cauldron signs itself.
+
+// Signs every request with a short-lived token under the key that Morgana lists for the cauldron issuer.
+builder.Services.AddTransient<MorganaAuthHandler>();
+
+// The one client that reaches Morgana, its address checked by the gate above.
+builder.Services.AddHttpClient("Morgana", client =>
+{
+    client.BaseAddress = new Uri(builder.Configuration["Cauldron:MorganaURL"]!);
+}).AddHttpMessageHandler<MorganaAuthHandler>();
+
+// A service that asks for a plain HttpClient receives the signed one.
+builder.Services.AddScoped(sp =>
+    sp.GetRequiredService<IHttpClientFactory>().CreateClient("Morgana"));
+
+// The one client that reaches the vendor of Morgana's voice, with no token of Cauldron's on it. A reply sounds for as long as it
+// needs, so no limit is set on the whole call: the voice gives up on a silence instead.
+builder.Services.AddHttpClient("TextToSpeech", client => client.Timeout = Timeout.InfiniteTimeSpan);
+
+// ==============================================================================
+// 3. LOGGING INFRASTRUCTURE
+// ==============================================================================
+// Every service logs under the Cauldron category.
+builder.Services.AddSingleton<ILogger>(sp =>
+    sp.GetRequiredService<ILoggerFactory>().CreateLogger("Cauldron"));
+
+// ==============================================================================
+// 3.1 OPENTELEMETRY
+// ==============================================================================
+// Cauldron exports its own metrics, the security events of the images it withheld and the dust and
+// failures of Morgana's voice, to an OTLP collector. Switched off by Cauldron:OpenTelemetry:Enabled set to false.
+
+// Nothing is registered while the exporter is off, so the counter then records into the void.
+if (builder.Configuration.GetValue<bool>("Cauldron:OpenTelemetry:Enabled"))
+{
+    // Metrics only: the one meter Cauldron owns goes to the collector the gate has already validated.
+    builder.Services.AddOpenTelemetry()
+        .ConfigureResource(resource => resource.AddService(builder.Configuration["Cauldron:OpenTelemetry:ServiceName"] ?? "Cauldron"))
+        .WithMetrics(metrics => metrics
+            .AddMeter(Telemetry.CauldronMeter.Name)
+            .AddOtlpExporter(otlp => otlp.Endpoint = new Uri(builder.Configuration["Cauldron:OpenTelemetry:OtlpEndpoint"]!)));
+}
+
+// ============================================================================
+// 4. CUSTOM SERVICES
+// ============================================================================
+// One connection to Morgana's hub per circuit, which receives the pushes of the visitor's conversation.
+builder.Services.AddScoped<SignalRService>();
+
+// The pace of the attempts to reach Morgana's hub, at first connection and after a drop; it holds no state, so every circuit shares it.
+builder.Services.AddSingleton<IRetryPolicy, MorganaHubRetryPolicy>();
+
+// The line under the glow until Morgana's first message, picked from a pool that configuration holds for every visitor.
+builder.Services.AddSingleton<ILandingMessageService, LandingMessageService>();
+
+// Decides which images Cauldron shows, from a list that configuration holds for every visitor.
+builder.Services.AddSingleton<ITrustedImageDomainService, TrustedImageDomainService>();
+
+// Converts message and rich-card Markdown to HTML, sanitizing away injected script/markup.
+builder.Services.AddSingleton<IMarkdownRendererService, MarkdownRendererService>();
+
+// Morgana's voice: the vendor that configuration names, behind the one service that decides who may listen and what it costs.
+builder.Services.AddSingleton(textToSpeech);
+builder.Services.AddSingleton(typeof(ITextToSpeechService), textToSpeechProviders[textToSpeech.Provider]);
+builder.Services.AddSingleton<IVoiceService, VoiceService>();
+
+// The conversation id kept encrypted in the browser, which a returning visitor resumes from.
+builder.Services.AddScoped<IConversationStorageService, ProtectedLocalStorageService>();
+
+// Every REST call to Morgana for the visitor's conversation, over the signed client registered above.
+builder.Services.AddScoped<IMorganaClientService, MorganaClientService>();
+
+// Chat state, conversation lifecycle and streaming: one instance per circuit, so two browser tabs get
+// separate chat state and everything here dies with the connection that owns it.
+builder.Services.AddScoped<IChatStateService, ChatStateService>();
+builder.Services.AddScoped<IConversationLifecycleService, ConversationLifecycleService>();
+builder.Services.AddScoped<IStreamingService, StreamingService>();
+
+// ============================================================================
+// 5. APPLICATION PIPELINE
+// ============================================================================
+WebApplication app = builder.Build();
+
+// Outside development a failure shows the error page and browsers are told to come back over https only.
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler("/Error");
+    app.UseHsts();
+}
+
+// The chat is served over https alone.
+app.UseHttpsRedirection();
+
+// ============================================================================
+// 6. CONTENT SECURITY POLICY (frame-ancestors, img-src)
+// ============================================================================
+// Widget puts this app in an <iframe> on third-party sites and nothing in
+// ASP.NET Core constrains framing by default, which for a chat surface is the wrong
+// default in both directions: unconfigured, any site could frame it and phish through it.
+//
+// Closed unless configured: with no origins listed, only Cauldron's own pages may frame it
+// ('self', which is what makes /widget/morgana.html work out of the box). Each origin an
+// operator adds to Cauldron:Widget:AllowedEmbedOrigins is a site allowed to host the widget.
+//
+// An image starts a request with no click, so a URL written by anyone who influenced the model's
+// reply would hand a third party whatever data was put in it. The browser therefore loads images
+// only from Cauldron and from Cauldron:TrustedImageDomains, whichever component emits them.
+// The sites allowed to frame Cauldron, none unless configured.
+string[] allowedEmbedOrigins = app.Configuration
+    .GetSection("Cauldron:Widget:AllowedEmbedOrigins")
+    .Get<string[]>() ?? [];
+string frameAncestors = allowedEmbedOrigins.Length > 0
+    ? $"frame-ancestors 'self' {string.Join(' ', allowedEmbedOrigins)}"
+    : "frame-ancestors 'self'";
+
+// Only Cauldron itself and the listed domains over https may serve an image.
+string imageSources = string.Join(' ', ["img-src 'self'", .. trustedImageDomains.Select(domain => $"https://{domain}")]);
+// Both directives travel in the one header the browser enforces, on every response.
+string contentSecurityPolicy = $"{frameAncestors}; {imageSources}";
+app.Use(async (context, next) =>
+{
+    context.Response.Headers.ContentSecurityPolicy = contentSecurityPolicy;
+    await next();
+});
+
+// The stylesheets, the script, the paintings of the room and the book, the icons and the widget's files.
+app.UseStaticFiles();
+app.UseRouting();
+
+// Blazor's own connection carries the page's updates; every other route renders the single chat page.
+app.MapBlazorHub();
+app.MapFallbackToPage("/_Host");
+
+// Morgana's voice, asked by speech.js with the id that the page gave the reply: an id says nothing about the words and is worth one call.
+// An installation without the voice has no such address at all.
+if (textToSpeech.Enabled)
+{
+    app.MapPost("/speech/{speechId}", async (string speechId, IVoiceService voiceService, HttpContext context) =>
+    {
+        // Raw samples, as every vendor's service delivers them. They are the visitor's own conversation, so nothing on the way may keep a copy.
+        context.Response.ContentType = "audio/l16;rate=24000;channels=1";
+        context.Response.Headers.CacheControl = "no-store";
+
+        // A reply heard to its end closes like any other response.
+        if (await voiceService.SpeakAsync(speechId, context.Response.Body, context.RequestAborted))
+            return;
+
+        // Broken off after the first sound, the connection is cut: a regular end would pass for the end of the reply.
+        if (context.Response.HasStarted)
+            context.Abort();
+        // Nothing was heard: the browser learns that this reply stays to be read.
+        else
+            context.Response.StatusCode = StatusCodes.Status502BadGateway;
+    });
+}
+
+// A liveness probe for monitoring, with the time since start.
+DateTimeOffset startedAt = DateTimeOffset.UtcNow;
+app.MapGet("/health", () => Results.Ok(new
+{
+    status = "healthy",
+    uptime = DateTimeOffset.UtcNow - startedAt
+}));
+
+// ============================================================================
+// 7. APPLICATION STARTUP
+// ============================================================================
+// Cauldron serves until the host stops.
+await app.RunAsync();

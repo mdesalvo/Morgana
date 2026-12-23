@@ -34,18 +34,4 @@
 
   </PropertyGroup>
 
-  <!-- Package References -->
-  <ItemGroup>
-    <!-- ASP.NET -->
-    <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" Version="10.0.16" />
-    <PackageReference Include="Microsoft.AspNetCore.App.Internal.Assets" Version="10.0.16" />
-    <!-- Services -->
-    <PackageReference Include="Markdig" Version="1.8.0" />
-    <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.25.0" />
-    <PackageReference Include="HtmlSanitizer" Version="10.0.1120" />
-    <!-- Telemetry -->
-    <PackageReference Include="OpenTelemetry.Extensions.Hosting" Version="1.22.0" />
-    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.22.0" />
-  </ItemGroup>
-
 </Project>

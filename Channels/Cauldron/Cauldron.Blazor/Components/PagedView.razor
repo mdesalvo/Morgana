@@ -1,0 +1,19 @@
+@namespace Cauldron.Blazor.Components
+
+@* Content that may be taller than its place: the stylesheet flows it into columns as tall as the place and
+   shows one of them. book.js moves between them with the two arrows. No line is ever cut and no scrollbar shows. Both arrows start hidden and
+   belong to the script from then on: nothing here may make their attributes dynamic. *@
+
+<div class="paged">
+    <button type="button" class="arrow up" aria-label="Scroll up" hidden><svg viewBox="0 0 32 14" aria-hidden="true"><path d="M3 12 16 3l13 9"/></svg></button>
+    <div class="paged-view">
+        <div class="paged-text">@ChildContent</div>
+    </div>
+    <button type="button" class="arrow down" aria-label="Scroll down" hidden><svg viewBox="0 0 32 14" aria-hidden="true"><path d="M3 2l13 9 13-9"/></svg></button>
+</div>
+
+@code {
+    /// <summary>What the view shows, one screenful at a time.</summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}

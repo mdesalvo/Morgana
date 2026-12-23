@@ -39,15 +39,4 @@
        <Content Remove="wwwroot\demo\**" />
     </ItemGroup>
 
-    <!-- Directory.Build.props arms every project in Channels/Cauldron with the running app's
-         dependencies. None of them mean anything to a bag of .js/.css/.gif files, so they are
-         dropped here rather than trailing into Cauldron as transitive noise. -->
-    <ItemGroup>
-       <PackageReference Remove="Microsoft.AspNetCore.SignalR.Client" />
-       <PackageReference Remove="Microsoft.AspNetCore.App.Internal.Assets" />
-       <PackageReference Remove="Markdig" />
-       <PackageReference Remove="Microsoft.IdentityModel.JsonWebTokens" />
-       <PackageReference Remove="HtmlSanitizer" />
-    </ItemGroup>
-
 </Project>

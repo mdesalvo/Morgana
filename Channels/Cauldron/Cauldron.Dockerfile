@@ -18,17 +18,18 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
 # Copy project files and dependencies (for optimal layer caching). The repo layout is
-# mirrored under /src so Cauldron's ProjectReference to ../../Morgana/Morgana.Contracts
+# mirrored under /src so Cauldron.Services' ProjectReference to Morgana.Contracts
 # resolves and each project picks up its own Directory.Build.props (Cauldron's vs the
 # Morgana one that the zero-dependency Morgana.Contracts inherits).
-COPY ["Channels/Cauldron/Cauldron.csproj", "Channels/Cauldron/"]
 COPY ["Channels/Cauldron/Directory.Build.props", "Channels/Cauldron/"]
+COPY ["Channels/Cauldron/Cauldron.Blazor/Cauldron.Blazor.csproj", "Channels/Cauldron/Cauldron.Blazor/"]
+COPY ["Channels/Cauldron/Cauldron.Services/Cauldron.Services.csproj", "Channels/Cauldron/Cauldron.Services/"]
 COPY ["Channels/Cauldron/Widget/Widget.csproj", "Channels/Cauldron/Widget/"]
 COPY ["Morgana/Morgana.Contracts/Morgana.Contracts.csproj", "Morgana/Morgana.Contracts/"]
 COPY ["Morgana/Directory.Build.props", "Morgana/"]
 
 # Restore NuGet dependencies (cached layer if .csproj files don't change)
-RUN dotnet restore "Channels/Cauldron/Cauldron.csproj"
+RUN dotnet restore "Channels/Cauldron/Cauldron.Blazor/Cauldron.Blazor.csproj"
 
 # Copy all source code (channel + the referenced wire-contract project)
 COPY Channels/Cauldron/ Channels/Cauldron/
@@ -37,14 +38,14 @@ COPY Morgana/Morgana.Contracts/ Morgana/Morgana.Contracts/
 # Build application in Release mode — InsideDockerBuild skips
 # Directory.Build.targets' host-side .env.versions generation, which can't see
 # sibling projects here.
-WORKDIR "/src/Channels/Cauldron"
-RUN dotnet build "Cauldron.csproj" -c Release -o /app/build /p:InsideDockerBuild=true
+WORKDIR "/src/Channels/Cauldron/Cauldron.Blazor"
+RUN dotnet build "Cauldron.Blazor.csproj" -c Release -o /app/build /p:InsideDockerBuild=true
 
 # ==============================================================================
 # STAGE 2: PUBLISH
 # ==============================================================================
 FROM build AS publish
-RUN dotnet publish "Cauldron.csproj" -c Release -o /app/publish /p:UseAppHost=false /p:InsideDockerBuild=true
+RUN dotnet publish "Cauldron.Blazor.csproj" -c Release -o /app/publish /p:UseAppHost=false /p:InsideDockerBuild=true
 
 # ==============================================================================
 # STAGE 3: RUNTIME (FINAL IMAGE)
@@ -78,4 +79,4 @@ ENV ASPNETCORE_ENVIRONMENT=Production
 USER $APP_UID
 
 # Application startup
-ENTRYPOINT ["dotnet", "Cauldron.dll"]
+ENTRYPOINT ["dotnet", "Cauldron.Blazor.dll"]

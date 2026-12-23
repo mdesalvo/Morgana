@@ -1,0 +1,80 @@
+@* 
+    ============================================================================
+    _IMPORTS.RAZOR - GLOBAL NAMESPACE IMPORTS
+    ============================================================================
+    
+    PURPOSE:
+    This file defines global @using directives that are automatically available
+    in all Razor components without requiring explicit imports.
+    
+    SCOPE:
+    All .razor files in the Cauldron.Blazor project inherit these imports.
+    Reduces boilerplate and ensures consistency across components.
+    
+    BLAZOR CONVENTION:
+    _Imports.razor files are hierarchical and can be placed at any folder level.
+    Imports cascade down through subdirectories.
+*@
+
+@* ========================================================================== *@
+@* STANDARD ASP.NET CORE & BLAZOR NAMESPACES                                  *@
+@* ========================================================================== *@
+
+@* Invariant formatting of the numbers written into styles and drawings *@
+@using System.Globalization
+
+@* Blazor form components (input, validation, EditForm, etc.) *@
+@using Microsoft.AspNetCore.Components.Forms
+
+@* Navigation and routing (NavLink, NavigationManager, Router) *@
+@using Microsoft.AspNetCore.Components.Routing
+
+@* Core Blazor web components (EventCallback, RenderFragment, etc.) *@
+@using Microsoft.AspNetCore.Components.Web
+
+@* Virtualization for large lists (not currently used, but available) *@
+@using Microsoft.AspNetCore.Components.Web.Virtualization
+
+@* JavaScript interop for calling browser APIs *@
+@using Microsoft.JSInterop
+
+@* ========================================================================== *@
+@* CAULDRON APPLICATION NAMESPACES                                            *@
+@* ========================================================================== *@
+
+@* Root namespace (not typically used, but available) *@
+@using Cauldron.Blazor
+
+@* Shared components and layouts (MainLayout, etc.) *@
+@using Cauldron.Blazor.Shared
+
+@* What the page draws (ChatMessage, Spread) and the wire contracts it draws from (QuickReply, RichCard, etc.) *@
+@using Cauldron.Blazor.Messages
+@using Morgana.Contracts
+
+@* Reusable UI components (QuickReplyButton, etc.) *@
+@using Cauldron.Blazor.Components
+
+@* The page's own services (ChatStateService, StreamingService, etc.) and their contracts *@
+@using Cauldron.Blazor.Services
+@using Cauldron.Blazor.Interfaces
+
+@* What the page asks of Cauldron.Services (SignalRService, IMarkdownRendererService, etc.) *@
+@using Cauldron.Services
+@using Cauldron.Services.Interfaces
+
+@*
+    ============================================================================
+    NAMESPACE ORGANIZATION
+    ============================================================================
+    
+    Cauldron.Blazor
+    ├── (root)     - Application entry point
+    ├── Shared     - Layouts (MainLayout.razor)
+    ├── Messages   - What the page draws
+    ├── Components - Reusable UI components
+    ├── Interfaces - Contracts of the page's services
+    ├── Services   - Chat state, typewriter, conversation lifecycle
+    └── Pages      - Routable pages
+        └── Index.razor
+*@

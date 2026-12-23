@@ -11,7 +11,7 @@
     {
       "name": "cauldron",
       "runtimeExecutable": "dotnet",
-      "runtimeArgs": ["run", "--project", "Channels/Cauldron/Cauldron.csproj"],
+      "runtimeArgs": ["run", "--project", "Channels/Cauldron/Cauldron.Blazor/Cauldron.Blazor.csproj"],
       "port": 5002,
       "url": "https://localhost:5002"
     }

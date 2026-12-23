@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+       <Title>Cauldron.Services</Title>
+       <PackageId>Cauldron.Services</PackageId>
+
+       <!-- Overrides the shared description in Directory.Build.props, which speaks for the
+            Cauldron application and would otherwise have this project claim to be it. -->
+       <Description>
+       Cauldron.Services is everything Cauldron does away from its page: the signed REST and SignalR
+       connections to Morgana, her voice, the rendering of her Markdown and the guard on its images.
+       It knows nothing of the page, which references it.
+       </Description>
+    </PropertyGroup>
+
+    <ItemGroup>
+       <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    </ItemGroup>
+
+    <ItemGroup>
+       <PackageReference Include="HtmlSanitizer" Version="10.0.1120" />
+       <PackageReference Include="Markdig" Version="1.8.0" />
+       <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" Version="10.0.16" />
+       <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.25.0" />
+    </ItemGroup>
+
+    <ItemGroup>
+       <ProjectReference Include="..\..\..\Morgana\Morgana.Contracts\Morgana.Contracts.csproj" />
+    </ItemGroup>
+
+</Project>

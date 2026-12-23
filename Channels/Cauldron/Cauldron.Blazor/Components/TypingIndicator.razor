@@ -1,0 +1,15 @@
+@namespace Cauldron.Blazor.Components
+
+@* The three stars that hold the place of an answer on its way. *@
+
+<div class="typing-indicator" role="status" aria-label="@AgentName is typing">
+    <span aria-hidden="true">★</span>
+    <span aria-hidden="true">★</span>
+    <span aria-hidden="true">★</span>
+</div>
+
+@code {
+    /// <summary>The agent whose answer is awaited, named to screen readers.</summary>
+    [Parameter, EditorRequired]
+    public required string AgentName { get; set; }
+}

@@ -1,0 +1,97 @@
+@namespace Cauldron.Blazor.Components
+
+@* The sheet that asks for what a quick reply still needs, hung over the visitor's page as a card hangs over Morgana's.
+   It sends nothing by itself: the parent receives the reply with its sentence complete. *@
+<aside class="sheet reply-sheet" aria-label="@Reply.Label">
+    <PagedView>
+        <div class="rich-card-header">
+            <h3 class="rich-card-title">@Reply.Label</h3>
+        </div>
+
+        @* The browser holds back a form with a field left empty or filled in wrongly: book.js answers by moving the cursor there.
+           A field is given only the value that it opens with: following every key would overwrite what a quick hand is still typing.
+           Every kind but a choice is named as HTML names its input. *@
+        <form class="reply-form" @onsubmit="SubmitAsync">
+            @foreach (QuickReplyField field in Reply.Fields!)
+            {
+                <label class="field">
+                    <span class="field-label">@field.Label</span>
+                    @if (field.Input == QuickReplyFieldInput.Choice)
+                    {
+                        <select class="field-input" required @onchange="change => Fill(field, change.Value)" @ref="inputs[field.Id]">
+                            <option value=""></option>
+                            @foreach (string option in field.Options ?? [])
+                            {
+                                <option value="@option" selected="@(valuesOnOpening.GetValueOrDefault(field.Id) == option)">@option</option>
+                            }
+                        </select>
+                    }
+                    else
+                    {
+                        <input class="field-input" type="@field.Input.ToString().ToLowerInvariant()" required pattern=".*\S.*" title="@field.Label" autocomplete="off" enterkeyhint="send"
+                               value="@valuesOnOpening.GetValueOrDefault(field.Id)" @oninput="change => Fill(field, change.Value)" @ref="inputs[field.Id]" />
+                    }
+                </label>
+            }
+
+            <div class="modal-actions">
+                <button type="submit" class="modal-btn confirm">
+                    <span class="btn-icon">✓</span>
+                    <span>Send</span>
+                </button>
+            </div>
+        </form>
+    </PagedView>
+    <button type="button" class="sheet-close" aria-label="Close the form" @onclick="OnClose">×</button>
+</aside>
+
+@code {
+    /// <summary>The reply whose fields are asked for.</summary>
+    [Parameter, EditorRequired]
+    public required QuickReply Reply { get; set; }
+
+    /// <summary>What the visitor wrote so far, by field: it belongs to the parent, so a form closed by mistake loses nothing.</summary>
+    [Parameter, EditorRequired]
+    public required Dictionary<string, string> Values { get; set; }
+
+    /// <summary>Raised with the reply once its sentence is complete.</summary>
+    [Parameter]
+    public EventCallback<QuickReply> OnSubmit { get; set; }
+
+    /// <summary>Raised when the visitor puts the form away.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    /// <summary>What the fields held when the form opened, by field.</summary>
+    private Dictionary<string, string> valuesOnOpening = [];
+
+    /// <summary>The inputs on the sheet, by field, so that the first can take the cursor.</summary>
+    private readonly Dictionary<string, ElementReference> inputs = [];
+
+    /// <summary>Takes down the values that the form opens with.</summary>
+    protected override void OnInitialized()
+    {
+        // What was written under this reply or under another asking for the same thing is not asked twice.
+        valuesOnOpening = new Dictionary<string, string>(Values);
+    }
+
+    /// <summary>Gives the cursor to the first field when the form opens.</summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // The visitor opened the form to write: later paints leave the cursor where they have taken it.
+        if (firstRender)
+            await inputs[Reply.Fields![0].Id].FocusAsync(preventScroll: true);
+    }
+
+    /// <summary>Keeps what the visitor wrote in <paramref name="field"/>.</summary>
+    private void Fill(QuickReplyField field, object? value)
+    {
+        // The spaces around a value would show in the middle of the sentence.
+        Values[field.Id] = value?.ToString()?.Trim() ?? string.Empty;
+    }
+
+    /// <summary>Hands over the reply with the visitor's values in its sentence.</summary>
+    private Task SubmitAsync() =>
+        // The browser submits only a form with every field filled in.
+        OnSubmit.InvokeAsync(Reply.WithFieldValues(Values));
+}

@@ -8,32 +8,41 @@ persistence across browser sessions.
 REST for the conversation lifecycle, SignalR for delivery.
 
 It occupies the **rich-Web** quadrant of the channel matrix; Grimoire holds rich-TTY, Rune holds
-poor-TTY. It lives at `Channels/Cauldron/`, its own solution.
+poor-TTY. It lives at `Channels/Cauldron/`, its own solution of three projects.
 
 ## Layout
 
-`Services/` holds one implementation per `Interfaces/` contract — lifecycle, chat state, streaming,
-storage, history, landing message, markdown. `Components/` holds the Razor components, of which the
-`RichCard*` family is one per card `type` discriminator, dispatched by `RichCardComponent.razor`.
-`Messages/` holds the shapes that are **not** wire contracts. `wwwroot/js/` holds the two scripts: `book.js` for the book and its room,
-`speech.js` for Morgana's voice and her face as she speaks. `Widget/` is a static-asset RCL,
-described below.
+One process and one image, in projects that reference each other one way only:
+`Cauldron.Blazor` → `Cauldron.Services` → `Morgana.Contracts`.
+
+- **`Cauldron.Blazor`** is the application: `Program.cs` with its settings, plus everything the visitor sees. `Services/` holds
+  what serves the screen: chat state, streaming, conversation lifecycle, browser storage, landing message. `Components/` holds the
+  Razor components, of which the `RichCard*` family is one per card `type` discriminator, dispatched by `RichCardComponent.razor`.
+  `Messages/` holds the shapes that are **not** wire contracts. `wwwroot/js/` holds the two scripts: `book.js` for the book and its room,
+  `speech.js` for Morgana's voice and her face as she speaks
+- **`Cauldron.Services`** is what Cauldron does away from the screen: `MorganaClientService` for REST, `SignalRService` for the
+  hub, the handler that signs both, the voice and its vendors, Markdown, the trusted image domains and the telemetry.
+  **It knows nothing of the page**: what a refusal means to the visitor is decided by `ConversationLifecycleService`, which
+  makes no HTTP call of its own
+- **`Widget`** is a static-asset RCL, described below
+
+Each project declares its own packages, while `Directory.Build.props` holds only what all three share.
 
 ## Wire contracts: nothing is duplicated
 
-Cauldron takes a `ProjectReference` on **`Morgana.Contracts`** and consumes its types directly —
+`Cauldron.Services` takes a `ProjectReference` on **`Morgana.Contracts`** and Cauldron consumes its types directly —
 requests *and* responses, the very types `MorganaController` returns. There is no hand-written
 mirror to keep in lockstep: change a contract once, in `Morgana.Contracts`.
 
 They are immutable records, so code that once mutated one in place rebuilds with `with` expressions.
 
 **`MorganaChatMessage` is a wire DTO, not the UI model.** `ConversationLifecycleService.MapToChatMessage`
-projects it onto `Messages/ChatMessage.cs`, which adds state the server knows nothing about (typing
+projects it onto `Cauldron.Blazor/Messages/ChatMessage.cs`, which adds state the server knows nothing about (typing
 indicator, streaming flag, selected quick reply) and has its own richer `MessageType`. **Keep the two
 enums apart**: the mapping switch is exhaustive on purpose, so a value added server-side breaks the
 build here instead of silently landing on the wrong styling.
 
-Channel identity lives channel-side, in `Messages/CauldronChannelMetadata.cs`, never on the shared
+Channel identity lives channel-side, in `Cauldron.Services/Messages/CauldronChannelMetadata.cs`, never on the shared
 contract. The Dockerfile mirrors the repo layout under `/src` so the project reference resolves.
 
 ## Channel handshake
@@ -60,7 +69,7 @@ regenerated per request. Used by the named `HttpClient` through the handler pipe
    SignalR) and nothing published under `/a2a`, which only a declared partner reaches
 2. Put the same key under `Cauldron:Authentication:SymmetricKey` through user-secrets or an
    environment variable, never a commit
-3. Start Morgana (`:5001`), then `dotnet run` from `Channels/Cauldron/` (`:5002`)
+3. Start Morgana (`:5001`), then `dotnet run` from `Channels/Cauldron/Cauldron.Blazor/` (`:5002`)
 
 ## Streaming
 
@@ -150,7 +159,7 @@ Optional, off unless `Cauldron:TextToSpeech:Enabled`: a cloud vendor speaks the 
 
 ## The embeddable widget
 
-`Widget` is a static-asset Razor Class Library — no C#, no Razor, no server of its own. Cauldron
+`Widget` is a static-asset Razor Class Library — no C#, no Razor, no server of its own. `Cauldron.Blazor`
 references it, publishing its assets under `/widget/`; the dependency points that way because the
 widget must be **served by** the Cauldron instance it embeds.
 
@@ -241,12 +250,14 @@ hand. A card hangs beside her and leaves its name on her page, which calls it ba
 ## Build and Run
 
 - **Target**: .NET 10, Blazor Server
-- **Build/Run**: from `Channels/Cauldron/` — `dotnet run`, https://localhost:5002, backend required
+- **Build**: `dotnet build` from `Channels/Cauldron/`
+- **Run**: `dotnet run` from `Channels/Cauldron/Cauldron.Blazor/`, https://localhost:5002, backend required
 - **Docker**: `Cauldron.Dockerfile`
 
 ## Conventions
 
 - Behavioral concerns behind interfaces, default implementation alongside, registration in `Program.cs`
-- `SignalRService` is the only component touching SignalR directly; everything else subscribes to events
+- `SignalRService` is the only component touching SignalR directly; everything else subscribes to events. `MorganaClientService`
+  is the only one calling Morgana over REST
 - Transient errors become `FadingMessage` banners; critical ones become persistent chat messages
 - Conversation ID persists through `ProtectedLocalStorage`, encrypted by ASP.NET Core
