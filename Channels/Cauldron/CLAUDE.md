@@ -15,7 +15,8 @@ poor-TTY. It lives at `Channels/Cauldron/`, its own solution.
 `Services/` holds one implementation per `Interfaces/` contract — lifecycle, chat state, streaming,
 storage, history, landing message, markdown. `Components/` holds the Razor components, of which the
 `RichCard*` family is one per card `type` discriminator, dispatched by `RichCardComponent.razor`.
-`Messages/` holds the shapes that are **not** wire contracts. `wwwroot/js/book.js` is the only script. `Widget/` is a static-asset RCL,
+`Messages/` holds the shapes that are **not** wire contracts. `wwwroot/js/` holds the two scripts: `book.js` for the book and its room,
+`speech.js` for Morgana's face as she speaks. `Widget/` is a static-asset RCL,
 described below.
 
 ## Wire contracts: nothing is duplicated
@@ -170,7 +171,8 @@ hand. A card hangs beside her and leaves its name on her page, which calls it ba
 - **Blazor owns the DOM, `book.js` only watches it.** The typewriter replaces a reply's whole HTML at
   every tick, so a script that moved or split those nodes would break the renderer. `book.js` reads the
   book from a `MutationObserver` and writes only what Blazor never renders: inline styles, scroll
-  positions, the `hidden` of the arrows and of the card, the content of `.stage`. There is no JS
+  positions, the `hidden` of the arrows and of the card, the content of `.stage`. `speech.js` watches the
+  same way and writes the `#face` canvas alone: the two scripts know nothing of each other. There is no JS
   interop in either direction. **Never make those attributes dynamic in Razor**
 - **No scrollbars**: `PagedView.razor` pours its content into CSS columns as tall as the page and shows
   one at a time, so text splits into screenfuls while it is still streaming, its length unknown

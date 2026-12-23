@@ -99,9 +99,6 @@
 
     const WET_LETTERS = 6;
 
-    // How much of the reply is on the page and when its last letter came: Morgana's lips move with it.
-    let writtenLetters = 0, lastLetterAt = -Infinity;
-
     function wetTheInk() {
         if (!window.Highlight) return;
         const text = find(".book > .left .streaming .message-text");
@@ -119,12 +116,6 @@
             left -= end;
         }
         CSS.highlights.set("wet-ink", new Highlight(...ranges));
-    }
-
-    function hearTheLetters() {
-        const letters = find(".book > .left .streaming .message-text")?.textContent.length ?? 0;
-        if (letters > writtenLetters) lastLetterAt = performance.now();
-        writtenLetters = letters;
     }
 
     /* ----- The card ----- */
@@ -239,7 +230,6 @@
             if (isSending) release();
         }
         wetTheInk();
-        hearTheLetters();
 
         // The visitor's turn to write: the pen is in their hand. On a touch screen it would only raise the keyboard over the book.
         const textarea = find(".book > .right textarea");
@@ -315,7 +305,7 @@
         if (event.key === "ArrowRight") find(".margin.forth:not([hidden])")?.click();
     });
 
-    /* ----- What lives in the room: sparks on Morgana's two plumes, bubbles in the cauldron, flames, a star, her face, the trails. Coordinates are the painting's ----- */
+    /* ----- What lives in the room: sparks on Morgana's two plumes, bubbles in the cauldron, flames, a star, the trails. Coordinates are the painting's ----- */
 
     const PLUMES = [[[797, 585], [690, 400], [520, 420], [345, 130]], [[797, 585], [900, 400], [1080, 420], [1250, 130]]];
     const FLAMES = [[403, 432, 1], [415, 463, .7], [435, 455, .7], [1181, 383, .6], [1210, 380, .6], [1233, 375, .6], [1305, 508, 1.2], [1261, 615, 1]];
@@ -335,54 +325,6 @@
         brush.fillRect(x - radius, y - radius, 2 * radius, 2 * radius);
     }
 
-    /*
-     * Her face is redrawn over the painting from a sheet of itself: eyes in three rows, one a gaze (the visitor, her page, the
-     * visitor's) and five steps of the lids a row, then a row of five mouths, from the least open to the widest.
-     */
-    const face = Object.assign(new Image(), { src: "images/face.webp" });
-    const EYES = { x: 764, y: 342, w: 130, h: 36 }, MOUTH = { x: 775, y: 387, w: 84, h: 58 }, STEPS = 5;
-    // A blink shuts faster than it opens. Milliseconds.
-    const LIDS_FALL = 80, LIDS_REST = 50, LIDS_RISE = 150;
-    // Without a new letter for this long she has stopped speaking: the typewriter waits for the model between one sentence and the next.
-    const SILENCE = 250;
-    let blinkAt = 2500, hasLooked = false, gaze = 0, lips = 0, syllable = 0, syllableEnds = 0, isOpenSyllable = false;
-
-    function drawFace(now) {
-        if (!face.complete || !face.naturalWidth) return;
-        const isSpeaking = now - lastLetterAt < SILENCE;
-
-        const blink = now - blinkAt;
-        let lids = 0;
-        // The eyes move behind closed lids, so the gaze never jumps in sight. From a glance they always come back to the visitor: it
-        // goes to the page she is writing, otherwise to the one that awaits them.
-        if (blink > LIDS_FALL && !hasLooked) {
-            hasLooked = true;
-            gaze = gaze || Math.random() < .75 ? 0 : isSpeaking ? 1 : 2;
-        }
-        if (blink > LIDS_FALL + LIDS_REST + LIDS_RISE) {
-            // People blink every few seconds, now and then twice in a row. A glance is over sooner.
-            blinkAt = now + (gaze ? 900 + Math.random() * 900 : Math.random() < .15 ? 120 : 2200 + Math.random() * 4000);
-            hasLooked = false;
-        } else if (blink > 0) lids = Math.min(1, blink / LIDS_FALL, (LIDS_FALL + LIDS_REST + LIDS_RISE - blink) / LIDS_RISE);
-
-        // Open and nearly closed syllables alternate, none as wide or as long as the one before.
-        if (isSpeaking && now > syllableEnds) {
-            isOpenSyllable = !isOpenSyllable;
-            syllable = isOpenSyllable ? .4 + Math.random() * .6 : Math.random() * .25;
-            syllableEnds = now + 80 + Math.random() * 90;
-        }
-        lips += ((isSpeaking ? syllable : 0) - lips) * .45;
-
-        const step = Math.round(lids * (STEPS - 1)), opening = Math.round(lips * STEPS);
-        // At rest the painting itself is her face.
-        if (step || gaze) drawPiece(EYES, step, gaze * EYES.h);
-        if (opening) drawPiece(MOUTH, opening - 1, 3 * EYES.h);
-
-        function drawPiece(piece, column, top) {
-            brush.drawImage(face, column * EYES.w, top, piece.w, piece.h, piece.x, piece.y, piece.w / 2, piece.h / 2);
-        }
-    }
-
     function drawMagic(now) {
         const scale = Math.min(devicePixelRatio, 1.5), w = Math.round(canvas.clientWidth * scale), h = Math.round(canvas.clientHeight * scale);
         if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
@@ -391,9 +333,7 @@
         const haste = study?.contains("waiting") ? 3 : 1, glow = study?.contains("agent") ? "255,150,205" : "205,170,255";
         brush.setTransform(w / 1576, 0, 0, h / 768, 0, 0);
         brush.clearRect(0, 0, 1576, 768);
-        // Her face covers the painting, then every light adds to both.
-        brush.globalCompositeOperation = "source-over";
-        drawFace(now);
+        // Every light adds to the ones it crosses.
         brush.globalCompositeOperation = "lighter";
 
         halo(797, 560, 170, glow, (.13 + .06 * Math.sin(t * 1.4)) * (haste > 1 ? 2 : 1));
