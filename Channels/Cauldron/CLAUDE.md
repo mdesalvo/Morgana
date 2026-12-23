@@ -16,7 +16,7 @@ poor-TTY. It lives at `Channels/Cauldron/`, its own solution.
 storage, history, landing message, markdown. `Components/` holds the Razor components, of which the
 `RichCard*` family is one per card `type` discriminator, dispatched by `RichCardComponent.razor`.
 `Messages/` holds the shapes that are **not** wire contracts. `wwwroot/js/` holds the two scripts: `book.js` for the book and its room,
-`speech.js` for Morgana's face as she speaks. `Widget/` is a static-asset RCL,
+`speech.js` for Morgana's voice and her face as she speaks. `Widget/` is a static-asset RCL,
 described below.
 
 ## Wire contracts: nothing is duplicated
@@ -115,6 +115,36 @@ is on screen.
 A Morgana restart needs nothing from Cauldron beyond the above: the conversation is served from its
 record on the next message, active agent included.
 
+## Morgana's voice
+
+Optional, off unless `Cauldron:TextToSpeech:Enabled`: a cloud vendor speaks the replies while the text is written as always.
+**The text never waits for the voice.**
+
+- **One call per reply, on the final text.** `Index.razor` hands each complete message to `IVoiceService`, which keeps its spoken
+  words aside under a random id and puts the id on the horn (`VoiceButton.razor`). Cards, quick replies, notices and a resumed
+  history are never spoken
+- **Never heard before it is read**: a reply is offered to the voice once it is on the page, being typed or whole when Morgana
+  does not stream. The second reply of a turn waits both for its place on the page and for the first voice to end
+- **The browser asks, with an id and never with a text.** `speech.js` sends `POST /speech/{id}` only while the visitor wants the voice
+  and the browser may play it, so a voice that is off costs nothing. The id is spent by asking: a reply is paid for once at most
+- **The horn's list is the only signal.** Ids are added as replies come and all leave when a turn is sent: an id gone from the list
+  is a voice cut short, which cancels the vendor's call too. The horn itself on and off is a pause that resumes from the same word,
+  as is the widget's panel closed and opened again
+- **The words light up as they are heard**, in the colour of whoever speaks. No vendor tells which word is being said: `speech.js` counts the
+  sounds each word makes, sets itself right at every pause of the voice and trusts nothing else. How letters become sounds is the `PHONETICS` of a language:
+  English is the default and Italian the other one measured on real recordings, so **a new language is added only with a recording to measure it on**
+- **The voice leads her page and the pen does not** while the horn is on: the book stays open where she reads and turns with her. A visitor who
+  leafs on their own is left alone until they come back to her screenful
+- **A page that goes away takes the voice with it**: a reload, a closed tab or a closed browser stops both the sound and the
+  vendor's call. After a reload the horn is still on and Morgana speaks from the next reply
+- **One audio format**: `ITextToSpeechService` delivers raw PCM, 24 kHz, 16 bit little-endian, mono, whatever the vendor. A new vendor is
+  one implementation plus its name among the providers of `Program.cs`. What only it reads comes from `Options:AdditionalProperties`
+- **A vendor that fails is never told on the page**, whose text is whole: it goes to the Warning log and to
+  `cauldron.speech.failures`. The next reply tries again
+- **The voice has dust of its own**, the same coin as Morgana's, counted in memory by conversation: Cauldron has no database, so
+  a restart refills it. The reply that crosses the budget is heard whole. The next one brings `SpentMessage` once in amber and takes
+  the horn away while the conversation goes on in writing
+
 ## The embeddable widget
 
 `Widget` is a static-asset Razor Class Library — no C#, no Razor, no server of its own. Cauldron
@@ -134,7 +164,8 @@ reach each other, holding a launcher pill that toggles a panel with a sandboxed 
 **Two lifecycle rules, both dictated by Blazor Server**: the iframe is created on **first open**,
 because loading Cauldron opens a circuit and pins per-visitor state on the server; it is **never
 destroyed**, because that circuit *is* the conversation, so closing hides the panel instead of
-unmounting. Zero JS dependencies is deliberate — a widget cannot know the stack of the page it lands
+unmounting. The frame allows `autoplay`, without which Morgana's voice stays blocked on another site. It is told when the panel opens
+and closes, since a hidden frame would go on talking. Zero JS dependencies is deliberate — a widget cannot know the stack of the page it lands
 in.
 
 `/widget/morgana.html` is a mock third-party page carrying only the script tag, excluded from
@@ -155,7 +186,12 @@ collide with the widget's CSS or inherit into its shadow root.
 | `Cauldron:UnreachableMessage` | The red line that replaces the landing line while Morgana cannot be reached |
 | `Cauldron:Widget:AllowedEmbedOrigins` | Origins allowed to frame Cauldron, emitted as CSP `frame-ancestors`. Empty (the default) means `'self'` only: **no external site can embed the widget until its origin is listed** |
 | `Cauldron:TrustedImageDomains` | Bare host names Cauldron shows images from, over https only, emitted as CSP `img-src` beside `'self'`. An image from anywhere else is not rendered: Markdown shows its alt text and a card keeps only its caption |
-| `Cauldron:OpenTelemetry:*` | `Enabled`, `ServiceName`, `OtlpEndpoint`. Metric `cauldron.security.events` counts each image withheld from a delivered reply, tagged by `security.door` (`markdown_image` or `card_image`) and `security.outcome`, never by domain: the host goes to the Warning log alone, never the whole URL |
+| `Cauldron:TextToSpeech` | `Enabled` (default false), `Provider` (`Google`), `TimeoutSeconds`: the longest silence allowed to the vendor |
+| `Cauldron:TextToSpeech:Connection` | `Endpoint` and `ApiKey`, a secret |
+| `Cauldron:TextToSpeech:Options` | `ModelId`, `VoiceId` and the `AdditionalProperties` that one vendor alone reads: `Style` for Google |
+| `Cauldron:TextToSpeech:Pricing` | `UsdPerMillionCharacters` and `UsdPerMinute`: a vendor that charges one way leaves the other at zero. They belong to the model, so they change with it |
+| `Cauldron:TextToSpeech:DustLimiting` | `Enabled`, `BudgetPerConversation` (20) and `SpentMessage` |
+| `Cauldron:OpenTelemetry:*` | `Enabled`, `ServiceName`, `OtlpEndpoint`. Metric `cauldron.security.events` counts each image withheld from a delivered reply, tagged by `security.door` (`markdown_image` or `card_image`) and `security.outcome`, never by domain: the host goes to the Warning log alone, never the whole URL. `cauldron.dust.consumed` and `cauldron.speech.failures` tell what the voice spends and when it fails |
 
 ## The book
 
@@ -172,7 +208,8 @@ hand. A card hangs beside her and leaves its name on her page, which calls it ba
   every tick, so a script that moved or split those nodes would break the renderer. `book.js` reads the
   book from a `MutationObserver` and writes only what Blazor never renders: inline styles, scroll
   positions, the `hidden` of the arrows and of the card, the content of `.stage`. `speech.js` watches the
-  same way and writes the `#face` canvas alone: the two scripts know nothing of each other. There is no JS
+  same way and writes the `#face` canvas, the `aria-pressed` of the horn and the highlight of the words being read. The two scripts share only the
+  `voiced` class on `<body>` and the `morgana-reads` event, by which `speech.js` tells `book.js` the word to keep in sight. There is no JS
   interop in either direction. **Never make those attributes dynamic in Razor**
 - **No scrollbars**: `PagedView.razor` pours its content into CSS columns as tall as the page and shows
   one at a time, so text splits into screenfuls while it is still streaming, its length unknown

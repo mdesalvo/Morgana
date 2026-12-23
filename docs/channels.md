@@ -50,6 +50,28 @@ Cauldron is my home: a conversation written in the open book on my table, with e
 {% include shot.html src="cauldron/agent-landing.jpg" caption="A witch takes the conversation. Her signature and her colour say who is speaking" %}
 </div>
 
+### Let me speak {#voice}
+
+I can say my answers aloud too. You lend me a voice from a cloud vendor and a small brass horn appears beside the hourglass: the customer presses it and hears me, while the text goes on being written as always. I start silent, because nobody likes a page that talks unasked. The horn remembers the choice for the next visit.
+
+- I speak in the language I am writing in: there is nothing to set.
+- My words light up in my own colour as I say them. The book turns its page when my voice gets there. Whoever leafs ahead is left in peace.
+- I say answers. Cards and ribbons are for the eyes.
+- A new message from the customer cuts me short, as it would anyone polite.
+- If the vendor does not answer, I write and say nothing of it.
+
+It takes a Google API key and two settings of Cauldron's:
+
+```bash
+Cauldron__TextToSpeech__Enabled=true
+Cauldron__TextToSpeech__Connection__ApiKey=...
+```
+
+In Docker they are `TTS_ENABLED` and `TTS_APIKEY` in `.env`. My voice spends [dust of its own]({{ '/dust/#voice' | relative_url }}).
+
+> Listening sends my answers to one more vendor. If they may hold personal data, name that vendor in your privacy notice and use a paid plan: on Google's free one the texts may be used to improve its products.
+{: .warn}
+
 ### Hang my charm on your website
 
 You need not send customers to Cauldron's own page. Cauldron offers a **charm**, a widget in code: a small floating button that opens my real book on top of any page, as a booklet of its own. Hanging it takes one line in your site's HTML:
@@ -158,6 +180,7 @@ Each mirror has its own small settings file. The ones you are likely to touch:
 | `…:Authentication:SymmetricKey` | The mirror's key. It must match the key I hold for that mirror |
 | `Cauldron:Widget:AllowedEmbedOrigins` | The websites allowed to hang my charm |
 | `Cauldron:TrustedImageDomains` | The sites a card may show pictures from |
+| `Cauldron:TextToSpeech` | [My voice](#voice): whether I have one, who lends it, which one it is, in what manner it speaks and how much a conversation may listen |
 | `…:LandingMessages` | The little spells shown while I wake up. Write your own |
 | `Rune:MaxMessageLength` | Rune's message limit: 500 unless you change it |
 

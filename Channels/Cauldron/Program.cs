@@ -2,6 +2,7 @@ using System.Globalization;
 using Cauldron;
 using Cauldron.Handlers;
 using Cauldron.Interfaces;
+using Cauldron.Messages;
 using Cauldron.Services;
 using Microsoft.AspNetCore.SignalR.Client;
 using OpenTelemetry.Metrics;
@@ -18,10 +19,10 @@ CultureInfo.CurrentUICulture = CultureInfo.InvariantCulture;
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
 // ============================================================================
-// 0. CONFIGURATION GATE - THE FOUR CHECKS CAULDRON CANNOT RUN WITHOUT
+// 0. CONFIGURATION GATE - THE CHECKS CAULDRON CANNOT RUN WITHOUT
 // ============================================================================
-// Backend address, signing key, image domains and the OpenTelemetry endpoint (while the
-// exporter is on) are each fatal on their own: without the first two Cauldron serves a
+// Backend address, signing key, image domains, the OpenTelemetry endpoint (while the
+// exporter is on) and Morgana's voice (while she has one) are each fatal on their own: without the first two Cauldron serves a
 // chat that can neither reach Morgana nor be trusted by it.
 // Refused here, every problem named at once, rather than one failed request at
 // a time once visitors are already on the page. There is no callback address to
@@ -36,6 +37,15 @@ static bool IsReachableUrl(string? value) =>
 
 // The domains Cauldron shows images from: the gate refuses a malformed list before the CSP is built from it.
 string[] trustedImageDomains = builder.Configuration.GetSection("Cauldron:TrustedImageDomains").Get<string[]>() ?? [];
+
+// Morgana's voice, read here because the gate, the services and the endpoint below all depend on it.
+TextToSpeechSettings textToSpeech = builder.Configuration.GetSection("Cauldron:TextToSpeech").Get<TextToSpeechSettings>() ?? new TextToSpeechSettings();
+
+// The vendors that can speak for Morgana, by the name that Cauldron:TextToSpeech:Provider gives them.
+Dictionary<string, Type> textToSpeechProviders = new(StringComparer.OrdinalIgnoreCase)
+{
+    ["Google"] = typeof(GoogleTextToSpeechService)
+};
 
 // One entry per setting: null when it holds, the refusal to print otherwise.
 string?[] requiredSettings =
@@ -55,7 +65,29 @@ string?[] requiredSettings =
     // The exporter has nowhere to send the image events without an endpoint it can dial.
     !builder.Configuration.GetValue<bool>("Cauldron:OpenTelemetry:Enabled") || IsReachableUrl(builder.Configuration["Cauldron:OpenTelemetry:OtlpEndpoint"])
         ? null
-        : "Cauldron:OpenTelemetry:OtlpEndpoint must be the collector's absolute http(s) URL (for example http://localhost:4317) while Cauldron:OpenTelemetry:Enabled is true."
+        : "Cauldron:OpenTelemetry:OtlpEndpoint must be the collector's absolute http(s) URL (for example http://localhost:4317) while Cauldron:OpenTelemetry:Enabled is true.",
+    // The provider is checked with the voice off too: the service it names is registered either way.
+    textToSpeechProviders.ContainsKey(textToSpeech.Provider)
+        ? null
+        : $"Cauldron:TextToSpeech:Provider must be one of: {string.Join(", ", textToSpeechProviders.Keys)}.",
+    // The rest is asked only of an installation that wants the voice. Left to the first reply, a missing key would only be heard as silence.
+    !textToSpeech.Enabled || textToSpeech.Connection.ApiKey is { Length: > 0 } and not "_SECURE_OVERRIDE_"
+        ? null
+        : "Cauldron:TextToSpeech:Connection:ApiKey is required while Cauldron:TextToSpeech:Enabled is true. Supply it through user-secrets or an environment variable.",
+    !textToSpeech.Enabled || IsReachableUrl(textToSpeech.Connection.Endpoint)
+        ? null
+        : "Cauldron:TextToSpeech:Connection:Endpoint must be the vendor's absolute http(s) base URL while Cauldron:TextToSpeech:Enabled is true.",
+    !textToSpeech.Enabled || textToSpeech.Options is { ModelId.Length: > 0, VoiceId.Length: > 0 }
+        ? null
+        : "Cauldron:TextToSpeech:Options must name both a ModelId and a VoiceId while Cauldron:TextToSpeech:Enabled is true.",
+    !textToSpeech.Enabled || textToSpeech.TimeoutSeconds > 0
+        ? null
+        : "Cauldron:TextToSpeech:TimeoutSeconds must be greater than zero while Cauldron:TextToSpeech:Enabled is true.",
+    // A budget with no price to measure it would never be spent.
+    !textToSpeech.Enabled || !textToSpeech.DustLimiting.Enabled
+    || textToSpeech.Pricing is { UsdPerMillionCharacters: >= 0, UsdPerMinute: >= 0 } and not { UsdPerMillionCharacters: 0, UsdPerMinute: 0 }
+        ? null
+        : "Cauldron:TextToSpeech:Pricing must give the vendor's price per million characters, per minute or both while Cauldron:TextToSpeech:DustLimiting:Enabled is true."
 ];
 // Every problem is named at once and the process stops before serving anything.
 if (requiredSettings.Any(problem => problem is not null))
@@ -95,6 +127,10 @@ builder.Services.AddHttpClient("Morgana", client =>
 builder.Services.AddScoped(sp =>
     sp.GetRequiredService<IHttpClientFactory>().CreateClient("Morgana"));
 
+// The one client that reaches the vendor of Morgana's voice, with no token of Cauldron's on it. A reply sounds for as long as it
+// needs, so no limit is set on the whole call: the voice gives up on a silence instead.
+builder.Services.AddHttpClient("TextToSpeech", client => client.Timeout = Timeout.InfiniteTimeSpan);
+
 // ==============================================================================
 // 3. LOGGING INFRASTRUCTURE
 // ==============================================================================
@@ -105,8 +141,8 @@ builder.Services.AddSingleton<ILogger>(sp =>
 // ==============================================================================
 // 3.1 OPENTELEMETRY
 // ==============================================================================
-// Cauldron exports its own metrics, today the security events of the images it withheld,
-// to an OTLP collector. Switched off by Cauldron:OpenTelemetry:Enabled set to false.
+// Cauldron exports its own metrics, the security events of the images it withheld and the dust and
+// failures of Morgana's voice, to an OTLP collector. Switched off by Cauldron:OpenTelemetry:Enabled set to false.
 
 // Nothing is registered while the exporter is off, so the counter then records into the void.
 if (builder.Configuration.GetValue<bool>("Cauldron:OpenTelemetry:Enabled"))
@@ -136,6 +172,11 @@ builder.Services.AddSingleton<ITrustedImageDomainService, TrustedImageDomainServ
 
 // Converts message and rich-card Markdown to HTML, sanitizing away injected script/markup.
 builder.Services.AddSingleton<IMarkdownRendererService, MarkdownRendererService>();
+
+// Morgana's voice: the vendor that configuration names, behind the one service that decides who may listen and what it costs.
+builder.Services.AddSingleton(textToSpeech);
+builder.Services.AddSingleton(typeof(ITextToSpeechService), textToSpeechProviders[textToSpeech.Provider]);
+builder.Services.AddSingleton<IVoiceService, VoiceService>();
 
 // The conversation id kept encrypted in the browser and Morgana's record of the conversation, which a returning visitor resumes from.
 builder.Services.AddScoped<IConversationStorageService, ProtectedLocalStorageService>();
@@ -201,6 +242,29 @@ app.UseRouting();
 // Blazor's own connection carries the page's updates; every other route renders the single chat page.
 app.MapBlazorHub();
 app.MapFallbackToPage("/_Host");
+
+// Morgana's voice, asked by speech.js with the id that the page gave the reply: an id says nothing about the words and is worth one call.
+// An installation without the voice has no such address at all.
+if (textToSpeech.Enabled)
+{
+    app.MapPost("/speech/{speechId}", async (string speechId, IVoiceService voiceService, HttpContext context) =>
+    {
+        // Raw samples, as every vendor's service delivers them. They are the visitor's own conversation, so nothing on the way may keep a copy.
+        context.Response.ContentType = "audio/l16;rate=24000;channels=1";
+        context.Response.Headers.CacheControl = "no-store";
+
+        // A reply heard to its end closes like any other response.
+        if (await voiceService.SpeakAsync(speechId, context.Response.Body, context.RequestAborted))
+            return;
+
+        // Broken off after the first sound, the connection is cut: a regular end would pass for the end of the reply.
+        if (context.Response.HasStarted)
+            context.Abort();
+        // Nothing was heard: the browser learns that this reply stays to be read.
+        else
+            context.Response.StatusCode = StatusCodes.Status502BadGateway;
+    });
+}
 
 // A liveness probe for monitoring, with the time since start.
 DateTimeOffset startedAt = DateTimeOffset.UtcNow;

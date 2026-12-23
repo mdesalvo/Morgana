@@ -6,9 +6,10 @@
     One reply on Morgana's page. The chat page repaints on every typewriter tick, so each reply
     repaints only when its own message changed: an untouched one costs nothing, instead of a
     Markdown pass plus a sanitizer pass per message per tick.
+    data-speech tells speech.js which words belong to the voice it is playing, so that they light up as they are read.
 *@
 
-<article class="message @Message.Role @ChatStateService.GetAgentClass(Message.AgentName) @(Message.IsStreaming ? "streaming" : "") @(Message.Type == MessageType.Error ? "error" : "")">
+<article class="message @Message.Role @ChatStateService.GetAgentClass(Message.AgentName) @(Message.IsStreaming ? "streaming" : "") @(Message.Type == MessageType.Error ? "error" : "")" data-speech="@Message.SpeechId">
     <h1 class="message-signature">@Message.AgentName</h1>
 
     @* A typing row is a placeholder: it holds the spot the real answer will take. *@
@@ -41,7 +42,8 @@
         string AgentName,
         MessageType Type,
         bool IsTyping,
-        bool IsStreaming);
+        bool IsStreaming,
+        string? SpeechId);
 
     /// <summary>What the row showed at its last repaint.</summary>
     private DisplayedState displayedState;
@@ -94,5 +96,6 @@
         Message.AgentName,
         Message.Type,
         Message.IsTyping,
-        Message.IsStreaming);
+        Message.IsStreaming,
+        Message.SpeechId);
 }

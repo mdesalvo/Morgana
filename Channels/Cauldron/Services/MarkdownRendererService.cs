@@ -1,7 +1,12 @@
+using System.Globalization;
+using System.Text;
 using AngleSharp.Html.Dom;
 using Cauldron.Interfaces;
 using Ganss.Xss;
 using Markdig;
+using Markdig.Extensions.Tables;
+using Markdig.Syntax;
+using Markdig.Syntax.Inlines;
 using Microsoft.AspNetCore.Components;
 
 namespace Cauldron.Services;
@@ -72,6 +77,110 @@ public class MarkdownRendererService : IMarkdownRendererService
 
         // The text ready to sit inside a card field.
         return new MarkupString(html);
+    }
+
+    /// <inheritdoc />
+    public string ToSpokenText(string? text)
+    {
+        // One sentence a line, so that the voice breathes where the page starts a new block.
+        StringBuilder spokenText = new();
+        AppendBlocks(Markdown.Parse(text ?? string.Empty, pipeline));
+        return spokenText.ToString().TrimEnd();
+
+        #region Utilities
+        // Says the blocks in the order they are written, each as a sentence of its own.
+        void AppendBlocks(ContainerBlock blocks)
+        {
+            foreach (Block block in blocks)
+                switch (block)
+                {
+                    // The cells of a row belong together: read one per line they would lose which price is whose.
+                    case TableRow row:
+                        AppendSentence(string.Join(", ", row.Descendants<LeafBlock>().Select(cell => GetWords(cell.Inline)).Where(words => words.Length > 0)));
+                        break;
+                    // Lists, quotes and whole tables are only a frame around the blocks that hold the words.
+                    case ContainerBlock container:
+                        AppendBlocks(container);
+                        break;
+                    // A block of code is made to be copied, never to be heard.
+                    case CodeBlock:
+                        break;
+                    // A paragraph or a heading.
+                    case LeafBlock leaf:
+                        AppendSentence(GetWords(leaf.Inline));
+                        break;
+                }
+        }
+
+        // Closes with a full stop what the page closes with a new line: without it the voice would run a heading into the text below.
+        void AppendSentence(string words)
+        {
+            // A picture or an emoji on its own leaves no words behind.
+            if (words.Length == 0)
+                return;
+
+            // Punctuation of any language already closes the sentence, a bracket or a quotation mark after it included.
+            spokenText.Append(words).Append(char.IsPunctuation(words[^1]) ? "\n" : ".\n");
+        }
+
+        // The words of a line, without what only the eye can take in.
+        static string GetWords(ContainerInline? inlines)
+        {
+            // Whatever was taken out leaves its spaces behind, which are closed up.
+            StringBuilder words = new();
+            AppendInlines(inlines);
+            return string.Join(' ', DropSymbols(words.ToString()).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
+            void AppendInlines(ContainerInline? container)
+            {
+                foreach (Inline inline in container ?? Enumerable.Empty<Inline>())
+                    switch (inline)
+                    {
+                        // The words themselves, a resolved emoji shortcode included, which goes with the other symbols.
+                        case LiteralInline literal:
+                            words.Append(literal.Content.AsSpan());
+                            break;
+                        // A code between backticks is often an order number: it is part of the sentence.
+                        case CodeInline code:
+                            words.Append(code.Content);
+                            break;
+                        // An entity such as &euro; stands for the character that the page shows.
+                        case HtmlEntityInline entity:
+                            words.Append(entity.Transcoded.AsSpan());
+                            break;
+                        // A line wrapped in the source is one sentence on the page.
+                        case LineBreakInline:
+                            words.Append(' ');
+                            break;
+                        // The alternative text of a picture describes what the visitor is looking at.
+                        case LinkInline { IsImage: true }:
+                            break;
+                        // Emphasis and links are said with the words inside them. A bare address is no container and stays unsaid.
+                        case ContainerInline nested:
+                            AppendInlines(nested);
+                            break;
+                    }
+            }
+        }
+
+        // Takes away emoji and dingbats, which a voice would either name or stumble on.
+        static string DropSymbols(string words)
+        {
+            StringBuilder keptWords = new();
+            foreach (Rune rune in words.EnumerateRunes())
+            {
+                // The joiners and the selectors that hold an emoji together would survive it as invisible characters.
+                if (rune.Value is 0x200D or 0x20E3 or (>= 0xFE00 and <= 0xFE0F) or (>= 0xE0020 and <= 0xE007F))
+                    continue;
+
+                // Below U+2300 the symbols are read as words, such as the degree of 20 °C. A drawing may stand between two words, so it leaves a space.
+                bool isDrawing = rune.Value >= 0x2300 && Rune.GetUnicodeCategory(rune) is UnicodeCategory.OtherSymbol or UnicodeCategory.ModifierSymbol;
+                keptWords.Append(isDrawing ? " " : rune.ToString());
+            }
+
+            return keptWords.ToString();
+        }
+        #endregion
     }
 
     /// <summary>

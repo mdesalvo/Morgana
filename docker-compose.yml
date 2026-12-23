@@ -135,6 +135,13 @@ services:
       # Morgana (Backend URL)
       - Cauldron__MorganaURL=http://morgana:5001
 
+      # Morgana's voice, off unless TTS_ENABLED is true. The key falls back to its appsettings.json placeholder,
+      # which Cauldron refuses at startup while the voice is on. Provider, model, style, prices and budget are
+      # in Cauldron:TextToSpeech: override them the same way.
+      - Cauldron__TextToSpeech__Enabled=${TTS_ENABLED:-false}
+      - Cauldron__TextToSpeech__Connection__ApiKey=${TTS_APIKEY:-_SECURE_OVERRIDE_}
+      - Cauldron__TextToSpeech__Options__VoiceId=${TTS_VOICE:-Leda}
+
       # Widget embedding allowlist (CSP frame-ancestors), one indexed entry per origin.
       # Closed by default: with none set only Cauldron's own pages may frame it, so the
       # widget runs on /widget/morgana.html but on no external site until listed here.

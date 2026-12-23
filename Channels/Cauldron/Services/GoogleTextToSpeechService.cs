@@ -1,0 +1,91 @@
+using System.Net.ServerSentEvents;
+using System.Runtime.CompilerServices;
+using System.Text.Json;
+using Cauldron.Interfaces;
+using Cauldron.Messages;
+
+namespace Cauldron.Services;
+
+/// <summary>Speaks with the Gemini voices through Google's Interactions API, which tells the language from the text by itself.</summary>
+public class GoogleTextToSpeechService : ITextToSpeechService
+{
+    /// <summary>The name of the option holding the manner of speaking, in a few plain words such as <c>warm</c>.</summary>
+    private const string StyleOption = "Style";
+
+    /// <summary>Opens the connections to Google, apart from the ones to Morgana, whose token must never reach a vendor.</summary>
+    private readonly IHttpClientFactory httpClientFactory;
+
+    /// <summary>The key, the address and the voice of this installation.</summary>
+    private readonly TextToSpeechSettings settings;
+
+    /// <summary>Binds the service to the settings of the installation.</summary>
+    public GoogleTextToSpeechService(IHttpClientFactory httpClientFactory, TextToSpeechSettings settings)
+    {
+        this.httpClientFactory = httpClientFactory;
+        this.settings = settings;
+    }
+
+    /// <inheritdoc />
+    public async IAsyncEnumerable<ReadOnlyMemory<byte>> GetStreamingAudioAsync(string text, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        // The key travels in a header: in the address it would end up in the logs of every proxy on the way.
+        using HttpRequestMessage request = new(HttpMethod.Post, new Uri(new Uri(settings.Connection.Endpoint), "/v1beta/interactions"));
+        request.Headers.Add("x-goog-api-key", settings.Connection.ApiKey);
+        request.Content = JsonContent.Create(GetInteraction(text));
+
+        // The answer is read while it is being made: waiting for it whole would add seconds of silence before the first word.
+        using HttpClient httpClient = httpClientFactory.CreateClient("TextToSpeech");
+        using HttpResponseMessage response = await httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+
+        // Google's own words say whether the key, the quota or the voice is at fault.
+        if (!response.IsSuccessStatusCode)
+            throw new HttpRequestException($"Google refused to speak: {(int)response.StatusCode} {await response.Content.ReadAsStringAsync(cancellationToken)}", null, response.StatusCode);
+
+        // One event a line, each with a piece of the reply in base64.
+        await using Stream events = await response.Content.ReadAsStreamAsync(cancellationToken);
+        await foreach (SseItem<string> item in SseParser.Create(events).EnumerateAsync(cancellationToken))
+        {
+            // The mark that closes the stream is no JSON.
+            if (item.Data is "" or "[DONE]")
+                continue;
+
+            // Sound, progress and failures all travel in the same envelope and are told apart by the fields they carry.
+            using JsonDocument document = JsonDocument.Parse(item.Data);
+            JsonElement interactionEvent = document.RootElement;
+
+            // A failure past the first sound arrives as an event, the status having already said that all was well.
+            if (interactionEvent.TryGetProperty("error", out JsonElement error))
+                throw new HttpRequestException($"Google broke off speaking: {error}");
+
+            // Every other event reports the progress of the interaction and carries no sound.
+            if (interactionEvent.TryGetProperty("delta", out JsonElement delta)
+                && delta.TryGetProperty("type", out JsonElement deltaType) && deltaType.ValueEquals("audio")
+                && delta.TryGetProperty("data", out JsonElement data))
+                yield return data.GetBytesFromBase64();
+        }
+    }
+
+    /// <summary>Writes what Google is asked: the words, the manner, the voice and the one format that Cauldron plays.</summary>
+    private object GetInteraction(string text)
+    {
+        // Google reads angle brackets and pipes in the text as stage directions and offers no way to escape them.
+        string transcript = text.Replace('<', ' ').Replace('>', ' ').Replace('|', ' ');
+
+        // Without a style the voice speaks in its own manner.
+        object[] annotations = settings.Options.AdditionalProperties.TryGetValue(StyleOption, out string? style) && !string.IsNullOrWhiteSpace(style)
+            ? [new { type = "speech_metadata", style }]
+            : [];
+
+        // The field names are Google's own, so they are written as its API spells them.
+        return new
+        {
+            model = settings.Options.ModelId,
+            stream = true,
+            // The words belong to the visitor's conversation: Google is asked not to keep them.
+            store = false,
+            input = new[] { new { type = "user_input", content = new[] { new { type = "text", text = transcript, annotations } } } },
+            response_format = new { type = "audio", mime_type = "audio/l16", sample_rate = 24_000 },
+            generation_config = new { speech_config = new[] { new { voice = settings.Options.VoiceId } } }
+        };
+    }
+}

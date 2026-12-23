@@ -1,0 +1,25 @@
+@*
+    The way to hear Morgana: a brass horn beside the hourglass, with waves of sound while her voice is on.
+
+    Whether it is on is the browser's business, which alone remembers the visitor's choice and knows if it may play a sound:
+    speech.js answers the press and writes "aria-pressed", so nothing here may make that attribute dynamic.
+*@
+
+<button type="button" class="voice-btn" aria-label="Morgana's voice" title="Morgana's voice" aria-pressed="false" data-speech="@string.Join(' ', SpeechIds)">
+    <svg viewBox="0 0 30 24" aria-hidden="true">
+        <defs>
+            <linearGradient id="voice-brass" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f6dc9a"/><stop offset=".45" stop-color="#c8933f"/><stop offset="1" stop-color="#4a2c10"/></linearGradient>
+        </defs>
+        <path d="M2 9.2C2 8.5 2.5 8 3.2 8H7L14 2.6C14.8 2 16 2.5 16 3.6V20.4C16 21.5 14.8 22 14 21.4L7 16H3.2C2.5 16 2 15.5 2 14.8Z" fill="url(#voice-brass)"/>
+        <g class="voice-waves" fill="none" stroke="#c9a6ff" stroke-width="1.8" stroke-linecap="round"><path d="M19.5 8.5Q21.5 12 19.5 15.5"/><path d="M23 5.5Q27 12 23 18.5"/></g>
+    </svg>
+</button>
+
+@code {
+    /// <summary>
+    /// The ids of the replies to the latest turn that the browser may ask to hear, in the order they are said.
+    /// An id that leaves the list tells the browser to fall silent, as a new turn does.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public required IReadOnlyList<string> SpeechIds { get; set; }
+}

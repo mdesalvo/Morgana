@@ -18,7 +18,7 @@
     // Letters may shrink this far before the text takes a second screenful: a line too many is not worth one.
     const SMALLEST_LETTERS = .88;
 
-    // The screenful in view of each paged view. "strayed" tells whether the visitor moved off the line being written.
+    // The screenful in view of each paged view. "strayed" tells whether the visitor moved off the line being written or read aloud.
     const places = new WeakMap();
 
     // Whether the pages are being turned by going up past the first words.
@@ -37,6 +37,21 @@
         place.screen = screen;
         view.scrollLeft = screen * (view.clientWidth + gap);
         return way;
+    }
+
+    // The word that Morgana is saying, as speech.js tells it; null while she says none.
+    let spokenWord = null;
+
+    // While her voice is on it leads her page and the pen does not: she starts reading from the top, where the book must still lie open.
+    const isLedByVoice = view => document.body.classList.contains("voiced") && view.matches(".book > .left .paged-view");
+
+    // The screenful holding the word being said, null when there is none. The page is tilted, so places on it are only compared
+    // with the page itself and never measured in pixels.
+    function screenOfVoice(view) {
+        const word = spokenWord?.getBoundingClientRect(), page = view.getBoundingClientRect();
+        if (!word?.width) return null;
+        const gap = parseFloat(getComputedStyle(view.firstElementChild).columnGap), stride = page.width * (1 + gap / view.clientWidth);
+        return Math.round(view.scrollLeft / (view.clientWidth + gap)) + Math.round((word.x + word.width / 2 - page.x - page.width / 2) / stride);
     }
 
     function layOut(paged) {
@@ -63,7 +78,8 @@
 
         // While a reply is being written the view follows the pen, unless the visitor went back to read.
         const isWriting = !!text.querySelector(".streaming");
-        showScreen(view, isWriting && !place.strayed ? screens - 1 : Math.min(place.screen, screens - 1));
+        const lead = place.strayed ? place.screen : isLedByVoice(view) ? screenOfVoice(view) ?? place.screen : isWriting ? screens - 1 : place.screen;
+        showScreen(view, Math.max(0, Math.min(lead, screens - 1)));
         const turnBack = pageTurner(paged, -1), turnOn = pageTurner(paged, 1);
         if (turnBack || turnOn) up.hidden = down.hidden = false;
         up.disabled = place.screen === 0 && !turnBack;
@@ -89,11 +105,28 @@
             turner.click();
             return;
         }
+        const lead = isLedByVoice(view) ? screenOfVoice(view) ?? last : last;
         showScreen(view, screen);
-        place.strayed = screen < last;
+        // Whoever leafs on their own is left alone, until they come back to where the book would lie by itself.
+        place.strayed = screen !== lead;
         layOut(paged);
+        slideIn(view, way);
+    }
+
+    function slideIn(view, way) {
         if (!calm.matches) view.animate([{ transform: `translateY(${way * 26}px)`, opacity: 0 }, {}], { duration: 260, easing: "ease-out" });
     }
+
+    // Morgana turns to the next screenful when her voice gets there.
+    document.addEventListener("morgana-reads", event => {
+        spokenWord = event.detail;
+        const paged = find(".book > .left .paged"), view = paged?.querySelector(".paged-view");
+        if (!spokenWord || !view || placeOf(view).strayed) return;
+        const screen = placeOf(view).screen;
+        if ((screenOfVoice(view) ?? screen) === screen) return;
+        layOut(paged);
+        slideIn(view, Math.sign(placeOf(view).screen - screen));
+    });
 
     /* ----- Wet ink: the last letters written, painted as a highlight that leaves the text alone ----- */
 

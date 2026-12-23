@@ -1,10 +1,12 @@
 "use strict";
 
 /*
- * Morgana as she speaks: her lips, her lids and her gaze.
+ * Morgana as she speaks: her voice, her lips, her lids and her gaze.
  *
  * The pages belong to Blazor, so this script watches the letters appear and never edits them. All it writes is the #face canvas,
- * which lies between the painting and the lights that book.js casts over both.
+ * which lies between the painting and the lights that book.js casts over both. It also writes the state of the horn that turns her voice on
+ * and marks the words she is saying, telling book.js which one it is: the page is turned there.
+ * The horn is on the page only where Morgana has a voice: without it her lips follow the letters and no sound is ever asked for.
  */
 (() => {
     const calm = matchMedia("(prefers-reduced-motion: reduce)");
@@ -20,7 +22,301 @@
         const letters = find(".book > .left .streaming .message-text")?.textContent.length ?? 0;
         if (letters > writtenLetters) lastLetterAt = performance.now();
         writtenLetters = letters;
-    }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class"] });
+        listenToHorn();
+        // The typewriter has just replaced the words that were lit: they are lit again before the page is painted.
+        followVoice();
+    }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class", "data-speech"] });
+
+    /*
+     * ----- Her voice -----
+     * The horn lists the ids of the replies that may be heard. Each is asked for once, in order, then played while it is
+     * still arriving. An id that leaves the list belongs to a turn that is over: she stops, as anyone interrupted does.
+     */
+    // What every vendor's service delivers: 24000 samples a second, 16 bit, one channel.
+    const RATE = 24000;
+    // Sound kept ahead of the ear at the start, so that a late piece does not break a word. Seconds.
+    const HEAD_START = .15;
+    // The visitor's choice outlives the page. A browser that keeps nothing for a framed page still lets it be made each time.
+    const CHOICE = "morgana.voice";
+    const recall = () => { try { return localStorage.getItem(CHOICE); } catch { return null; } };
+    const remember = choice => { try { localStorage.setItem(CHOICE, choice); } catch { } };
+
+    let isVoiceWanted = recall() === "on", isPanelOpen = true, hasVoiceFailed = false, horn = null, offeredIds = [], reply = null;
+    let audio = null, meter = null;
+    const askedIds = new Set(), waveform = new Float32Array(1024);
+
+    // The browser holds the sound back until the visitor has touched the page, so wanting her voice is not yet hearing it.
+    const isVoiceHeard = () => !!horn && isVoiceWanted && isPanelOpen && audio?.state === "running";
+
+    function listenToHorn() {
+        const currentHorn = find(".voice-btn");
+        if (currentHorn !== horn) {
+            horn = currentHorn;
+            horn?.setAttribute("aria-pressed", isVoiceWanted);
+            // Ready before her first words, where the browser allows it without a touch.
+            if (horn) openAudio();
+        }
+        const ids = horn?.dataset.speech.split(" ").filter(id => id) ?? [];
+        if (ids.join() === offeredIds.join()) return;
+        offeredIds = ids;
+        if (reply && !ids.includes(reply.id)) hush();
+        speakNext();
+    }
+
+    // Tells the page that a voice leads it, so that the book stays where she will start reading instead of running after the pen.
+    const tellTheBook = () => document.body.classList.toggle("voiced", isVoiceHeard() && !hasVoiceFailed);
+
+    // Silence is a pause and not an end: what was paid for goes on from the same word when she is wanted back.
+    function openAudio() {
+        if (!isVoiceWanted || !isPanelOpen) return audio?.suspend();
+        if (!audio) {
+            audio = new AudioContext({ sampleRate: RATE });
+            meter = new AnalyserNode(audio, { fftSize: waveform.length });
+            meter.connect(audio.destination);
+        }
+        return audio.resume();
+    }
+
+    async function speakNext() {
+        const id = offeredIds.find(id => !askedIds.has(id));
+        if (!id || reply || !isVoiceHeard()) return;
+        askedIds.add(id);
+        const spoken = reply = {
+            id, request: new AbortController(), sources: new Set(), volume: new GainNode(audio), endsAt: 0,
+            pieces: [], seconds: 0, isWhole: false, effort: [], pauses: [], quietFrames: 0, power: 0, samples: 0, text: null, readTo: 0
+        };
+        const reading = setInterval(followVoice, 50);
+        spoken.volume.connect(meter);
+        try {
+            const response = await fetch(`speech/${id}`, { method: "POST", signal: spoken.request.signal });
+            if (!response.ok) throw new Error(`Morgana's voice answered ${response.status}`);
+            await play(response.body.getReader(), spoken);
+            spoken.isWhole = true;
+        } catch {
+            // Her words are on the page already: her lips go back to following them and the next reply tries again.
+            if (!spoken.request.signal.aborted) hasVoiceFailed = true;
+            tellTheBook();
+        }
+        // All has arrived but not all has been heard.
+        const lastSource = [...spoken.sources].pop();
+        if (lastSource && !spoken.request.signal.aborted) await new Promise(heard => { lastSource.addEventListener("ended", heard); spoken.request.signal.addEventListener("abort", heard); });
+        clearInterval(reading);
+        if (reply !== spoken) return;
+        reply = null;
+        followVoice();
+        speakNext();
+    }
+
+    async function play(reader, spoken) {
+        // A piece may end halfway through a sample: its odd byte opens the next one, or all that follows would be noise.
+        let oddByte = [];
+        for (let piece = await reader.read(); !piece.done; piece = await reader.read()) {
+            const bytes = new Uint8Array(oddByte.length + piece.value.length), count = bytes.length >> 1;
+            bytes.set(oddByte);
+            bytes.set(piece.value, oddByte.length);
+            oddByte = bytes.slice(count * 2);
+            if (!count) continue;
+
+            const buffer = audio.createBuffer(1, count, RATE), samples = buffer.getChannelData(0), view = new DataView(bytes.buffer);
+            for (let i = 0; i < count; i++) samples[i] = view.getInt16(i * 2, true) / 32768;
+            // Weighed before it is played: once it starts, the browser may take the samples back.
+            weighVoice(spoken, samples);
+            const source = new AudioBufferSourceNode(audio, { buffer });
+            source.connect(spoken.volume);
+            // Each piece starts where the one before ends. After a gap the head start is taken again.
+            if (spoken.endsAt < audio.currentTime) spoken.endsAt = audio.currentTime + HEAD_START;
+            source.start(spoken.endsAt);
+            spoken.pieces.push({ at: spoken.endsAt, from: spoken.seconds, seconds: buffer.duration });
+            spoken.seconds += buffer.duration;
+            spoken.endsAt += buffer.duration;
+            spoken.sources.add(source);
+            source.addEventListener("ended", () => spoken.sources.delete(source));
+            hasVoiceFailed = false;
+        }
+    }
+
+    function hush() {
+        reply.request.abort();
+        // Paused, its clock stands still and the farewell below would wait to be heard until she is wanted back, turns later.
+        if (audio.state !== "running") reply.volume.disconnect();
+        // Lowered in a few hundredths of a second: cut dead, the sound would click.
+        reply.volume.gain.setTargetAtTime(0, audio.currentTime, .02);
+        for (const source of reply.sources) source.stop(audio.currentTime + .12);
+        reply = null;
+        followVoice();
+    }
+
+    /*
+     * ----- The words she is saying -----
+     * No vendor tells which word is being said, so it is worked out. A voice spends about the same time on every sound while how many
+     * sounds the letters make depends on the language. The pace is set right at each pause, which falls at a comma or at a full stop.
+     */
+    // Below this loudness a fiftieth of a second is silence. A silence of ten of them is a pause.
+    const FRAME = RATE / 50, SILENT_POWER = .015 ** 2, PAUSE_FRAMES = 10;
+    // How each language is read: the letters it does not say, those that make one sound together and the sounds said in a second,
+    // measured on recorded voices. Its commonest words tell it apart. Any other language is read as the first.
+    const PHONETICS = [
+        // English
+        {
+            pace: 14, common: /^(?:the|and|you|is|to|of|for|it|your|with)$/,
+            silent: /(?<=[aeiouy][^aeiouhwxy])e(?=s?$)/g,
+            oneSound: /ough|augh|eigh|igh|tch|[tscpwg]h|ck|kn|wr|qu|ng|ee|e[aiwy]|o[aiouwy]|a[iuwy]|ie|ue|([bcdfglmnprstz])\1/g
+        },
+        // Italian
+        {
+            pace: 16, common: /^(?:il|la|di|che|è|un|per|e|non|le|una|sono)$/,
+            silent: /(?<![cgs])h/g,
+            oneSound: /[cg]h|gn|gli|sc(?=[ei])|[cg]i(?=[aou])|qu/g
+        }
+    ];
+    // A stop ends a sentence only before a space or a closed quote: the one inside 18:30 does not.
+    const SENTENCE_END = /^(?:[.!?…:]+["'»”’)\]]*(?:\s|$)|[。！？])/, COMMA = /^(?:[,;–—](?:\s|$)|[，、；،؛])/;
+    const segmenter = new Intl.Segmenter(undefined, { granularity: "word" });
+
+    // Adds up the time spent speaking: a silence counts for half, since the breath between two words belongs to them.
+    function weighVoice(spoken, samples) {
+        for (const sample of samples) {
+            spoken.power += sample * sample;
+            if (++spoken.samples < FRAME) continue;
+            const isLoud = spoken.power / FRAME > SILENT_POWER, effort = spoken.effort.at(-1) ?? 0;
+            spoken.power = spoken.samples = 0;
+            spoken.effort.push(effort + (isLoud ? .02 : effort ? .01 : 0));
+            if (isLoud) {
+                if (spoken.quietFrames >= PAUSE_FRAMES) spoken.pauses.push({ from: effort - spoken.quietFrames * .01, to: effort, seconds: spoken.quietFrames * .02 });
+                spoken.quietFrames = 0;
+            } else if (effort) spoken.quietFrames++;
+        }
+    }
+
+    function recognizeLanguage(text) {
+        const words = text.toLowerCase().split(/[^\p{L}]+/u);
+        const [best] = PHONETICS.map(phonetics => ({ phonetics, hits: words.filter(word => phonetics.common.test(word)).length })).sort((a, b) => b.hits - a.hits);
+        return best.phonetics;
+    }
+
+    // Digits are said as words: four sounds each, whatever the language. A zero mostly makes its neighbour longer, a currency is a word of its own.
+    // Punctuation and emoji are not said.
+    function countSounds(segment, { silent, oneSound }) {
+        const count = pattern => segment.match(pattern)?.length ?? 0;
+        const letters = segment.toLowerCase().replace(/[^\p{L}]/gu, "").replace(silent, "").replace(oneSound, "-").length;
+        return letters + 4 * count(/(?!0)\p{N}/gu) + count(/0/g) + 6 * count(/[\p{Sc}%°]/gu);
+    }
+
+    // The words of a reply with the sounds made up to each of them and up to each place where she may pause.
+    function readText(article) {
+        const body = article.querySelector(".message-text"), phonetics = recognizeLanguage(body.textContent);
+        const words = [], stops = [], walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+        let sounds = 0, sentence = 0, block = null;
+        const endSentence = () => {
+            if (stops.at(-1)?.sounds === sounds) stops.pop();
+            if (sounds > 0) stops.push({ sounds, isSentence: true });
+            sentence = sounds;
+        };
+        while (walker.nextNode()) {
+            const node = walker.currentNode, home = node.parentElement.closest("p, li, tr, h1, h2, h3, h4, h5, h6, pre");
+            // Each block is said as a sentence of its own. Code is not said at all.
+            if (home !== block) { endSentence(); block = home; }
+            if (home?.matches("pre")) continue;
+            for (const { segment, index } of segmenter.segment(node.data)) {
+                const made = countSounds(segment, phonetics);
+                if (made) words.push({ node, start: index, length: segment.length, from: sounds, to: sounds += made, sentence });
+                else if (SENTENCE_END.test(node.data.slice(index))) endSentence();
+                else if (COMMA.test(node.data.slice(index)) && sounds > sentence) stops.push({ sounds, isSentence: false });
+            }
+        }
+        endSentence();
+        return { words, stops, sounds, pace: phonetics.pace, isWhole: !article.matches(".streaming") };
+    }
+
+    // How many sounds of the text she has made by now.
+    function countSaidSounds(spoken, text) {
+        // The sound leaves the loudspeakers a little after it is played, much later through wireless ones.
+        const time = audio.currentTime - (audio.outputLatency || 0), piece = spoken.pieces.findLast(({ at }) => at <= time);
+        if (!piece) return 0;
+        const now = spoken.effort[Math.min(spoken.effort.length - 1, Math.floor((piece.from + Math.min(time - piece.at, piece.seconds)) * 50))] ?? 0;
+        const allEffort = (spoken.effort.at(-1) ?? 0) - spoken.quietFrames * .01;
+
+        let effort = 0, sounds = 0;
+        for (const [i, stop] of text.stops.entries()) {
+            // With all the voice and all the words at hand what is left of one is spread over what is left of the other.
+            const pace = spoken.isWhole && text.isWhole && allEffort > effort ? (text.sounds - sounds) / (allEffort - effort) : text.pace;
+            const dueAt = place => effort + (place.sounds - sounds) / pace, due = dueAt(stop), next = text.stops[i + 1];
+            // The longer the way from the last pause, the further from there the next may fall. She may well not stop at a comma, so there it
+            // has to be closer.
+            const reach = stop.isSentence ? .5 + (due - effort) * .2 : .3 + (due - effort) * .1;
+            // Among the pauses around there a long one ends a sentence more likely than a short one, which may be a comma.
+            const [pause] = spoken.pauses.filter(({ from }) => from > effort && Math.abs(from - due) < reach)
+                .sort((a, b) => Math.abs(a.from - due) - a.seconds / 2 - Math.abs(b.from - due) + b.seconds / 2);
+            // A comma she runs past says nothing about her pace, nor does a pause that belongs to the stop after it.
+            if (!stop.isSentence && (!pause || next && Math.abs(pause.from - due) > Math.abs(pause.from - dueAt(next)))) continue;
+            const until = pause?.from ?? due;
+            if (now < until) return sounds + (stop.sounds - sounds) * Math.max(0, now - effort) / (until - effort);
+            sounds = stop.sounds;
+            effort = pause?.to ?? until;
+            // She is taking her breath.
+            if (now < effort) break;
+        }
+        return sounds;
+    }
+
+    let litWord = null;
+    function followVoice() {
+        tellTheBook();
+        const article = reply && isVoiceHeard() && find(`article[data-speech="${reply.id}"]`);
+        if (!article) return dimWords();
+
+        // A finished reply is read once, unless the visitor leafed away and back: its words are then new ones.
+        if (!reply.text?.isWhole || !reply.text.words[0]?.node.isConnected) reply.text = readText(article);
+        // A better guess may fall behind the one before: the light waits there and never goes back.
+        const said = reply.readTo = Math.max(reply.readTo, countSaidSounds(reply, reply.text));
+        const word = said > 0 && reply.text.words.find(({ to }) => to >= said);
+        if (!word) return dimWords();
+
+        const range = document.createRange(), first = reply.text.words.find(({ sentence }) => sentence === word.sentence);
+        range.setStart(first.node, first.start);
+        range.setEnd(word.node, word.start + Math.ceil(word.length * (said - word.from) / (word.to - word.from)));
+        if (window.Highlight) CSS.highlights.set("read-aloud", new Highlight(range));
+
+        // The page follows words and not letters. A word written anew is a new one.
+        if (litWord?.node === word.node && litWord.start === word.start) return;
+        litWord = word;
+        const place = document.createRange();
+        place.setStart(word.node, word.start);
+        place.setEnd(word.node, word.start + word.length);
+        document.dispatchEvent(new CustomEvent("morgana-reads", { detail: place }));
+    }
+
+    function dimWords() {
+        if (!litWord) return;
+        litWord = null;
+        if (window.Highlight) CSS.highlights.delete("read-aloud");
+        document.dispatchEvent(new CustomEvent("morgana-reads", { detail: null }));
+    }
+
+    // How wide the sound of this moment opens her mouth, from 0 to 1.
+    function measureVoice() {
+        meter.getFloatTimeDomainData(waveform);
+        return Math.min(1, Math.sqrt(waveform.reduce((sum, sample) => sum + sample * sample, 0) / waveform.length) * 4.5);
+    }
+
+    document.addEventListener("click", event => {
+        if (!horn || !event.target.closest(".voice-btn")) return;
+        isVoiceWanted = !isVoiceWanted;
+        remember(isVoiceWanted ? "on" : "off");
+        horn.setAttribute("aria-pressed", isVoiceWanted);
+        // The answer on the open page is heard at once: a horn that stayed silent until the next one would seem broken.
+        openAudio()?.then(speakNext);
+    });
+
+    // Any touch lets a voice chosen on an earlier visit be heard. It only opens the way: the touch may well be the answer that ends this turn.
+    for (const touch of ["pointerdown", "keydown"]) document.addEventListener(touch, () => { if (horn && audio?.state === "suspended") openAudio(); }, true);
+
+    // The widget hides its panel without closing the conversation. Nobody expects a voice from a panel they have put away.
+    addEventListener("message", event => {
+        if (event.source !== parent || !["morgana-opened", "morgana-closed"].includes(event.data)) return;
+        isPanelOpen = event.data === "morgana-opened";
+        if (horn) openAudio()?.then(speakNext);
+    });
 
     /*
      * ----- Her face -----
@@ -33,13 +329,18 @@
     const EYES = { x: 764, y: 342, w: 130, h: 36 }, MOUTH = { x: 775, y: 387, w: 84, h: 58 }, STEPS = 5;
     // A blink shuts faster than it opens. Milliseconds.
     const LIDS_FALL = 80, LIDS_REST = 50, LIDS_RISE = 150;
-    // Without a new letter for this long she has stopped speaking: the typewriter waits for the model between one sentence and the next.
+    // Without a new letter or a sound for this long she has stopped speaking: the typewriter waits for the model between one sentence and
+    // the next and a voice takes its breath.
     const SILENCE = 250;
-    let blinkAt = 2500, hasLooked = false, gaze = 0, lips = 0, syllable = 0, syllableEnds = 0, isOpenSyllable = false, shownFace = "";
+    let lastSoundAt = -Infinity, blinkAt = 2500, hasLooked = false, gaze = 0, lips = 0, syllable = 0, syllableEnds = 0, isOpenSyllable = false, shownFace = "";
 
     function drawFace(now) {
         if (!face.complete || !face.naturalWidth) return;
-        const isSpeaking = now - lastLetterAt < SILENCE;
+
+        // A voice that is on its way keeps her lips shut while the letters come, or she would say the same reply twice.
+        const isVoiced = isVoiceHeard() && !hasVoiceFailed, loudness = isVoiced ? measureVoice() : 0;
+        if (loudness > .12) lastSoundAt = now;
+        const isSpeaking = now - (isVoiced ? lastSoundAt : lastLetterAt) < SILENCE;
 
         // Whoever reads aloud looks up from the page at every pause.
         if (gaze === 1 && !isSpeaking) blinkAt = Math.min(blinkAt, now);
@@ -63,7 +364,7 @@
             syllable = isOpenSyllable ? .4 + Math.random() * .6 : Math.random() * .25;
             syllableEnds = now + 80 + Math.random() * 90;
         }
-        lips += ((isSpeaking ? syllable : 0) - lips) * .45;
+        lips += ((isVoiced ? loudness : isSpeaking ? syllable : 0) - lips) * .45;
 
         const step = Math.round(lids * (STEPS - 1)), opening = Math.round(lips * STEPS);
         const scale = Math.min(devicePixelRatio, 1.5), w = Math.round(canvas.clientWidth * scale), h = Math.round(canvas.clientHeight * scale);

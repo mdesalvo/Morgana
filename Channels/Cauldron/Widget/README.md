@@ -97,7 +97,9 @@ restates every inherited property it depends on rather than trusting the host's 
 page cannot read the transcript and the transcript cannot touch the host page — a guarantee
 no same-page embedding could offer. `sandbox` and `referrerpolicy` are set explicitly;
 `allow-same-origin` grants the frame *Cauldron's* origin, which its `localStorage`-based
-conversation persistence needs, not the host page's.
+conversation persistence needs, not the host page's. `allow="autoplay"` lets Morgana's voice
+be heard once the visitor asks for it, which a browser denies by default to a frame of another
+origin.
 
 **The iframe is created on first open and never destroyed.** Cauldron is Blazor Server: loading
 it opens a circuit and pins per-visitor state on the server, so mounting eagerly would charge

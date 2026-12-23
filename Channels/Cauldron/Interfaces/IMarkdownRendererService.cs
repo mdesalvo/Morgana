@@ -13,4 +13,7 @@ public interface IMarkdownRendererService
     /// Useful inside rich card components where block-level wrapping would break the layout.
     /// </summary>
     MarkupString ToInlineHtml(string? text);
+
+    /// <summary>Takes from Markdown the words that a voice can say: no markup, emoji, pictures or code, each block and table row closed like a sentence.</summary>
+    string ToSpokenText(string? text);
 }

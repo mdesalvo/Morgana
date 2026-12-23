@@ -1,0 +1,29 @@
+/* ==============================================================================
+   VOICE BUTTON - the brass horn that lets Morgana speak
+   ============================================================================== */
+
+.voice-btn {
+    padding: 4px;
+    opacity: .75;
+}
+
+.voice-btn:hover {
+    opacity: 1;
+}
+
+.voice-btn svg {
+    display: block;
+    width: auto;
+    height: 23px;
+    overflow: visible;
+}
+
+/* No waves, no sound: the horn alone is Morgana keeping to the written page */
+.voice-btn .voice-waves {
+    opacity: 0;
+    transition: opacity .3s ease;
+}
+
+.voice-btn[aria-pressed="true"] .voice-waves {
+    opacity: 1;
+}

@@ -59,6 +59,9 @@ public class ChatMessage
     /// </summary>
     public bool? IsLastHistoryMessage { get; init; }
 
+    /// <summary>The id that the row's voice is asked with; null when it is never heard, as a row of a resumed history.</summary>
+    public string? SpeechId { get; set; }
+
     /// <summary>True while the typewriter is still revealing the row's text.</summary>
     public bool IsStreaming { get; set; }
 }

@@ -145,11 +145,21 @@
         // from the embedding document either way.
         frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox');
 
+        // Without it the browser would hold back Morgana's voice even after the visitor has pressed her horn:
+        // a page may play sounds in a frame of another origin only where the frame says so.
+        frame.setAttribute('allow', 'autoplay');
+
         // The host page's full URL is none of the backend's business; the origin is enough
         // to tell deployments apart in logs.
         frame.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
 
         panel.appendChild(frame);
+    }
+
+    // Morgana keeps talking in a panel that is merely hidden: Cauldron is told, so that her voice waits
+    // for the panel to come back. Addressed to Cauldron's origin alone, whatever the frame may show.
+    function tellFrame(news) {
+        frame.contentWindow.postMessage(news, scriptUrl.origin);
     }
 
     // ========================================================================
@@ -163,6 +173,9 @@
             return;
         isOpen = true;
 
+        // The frame of a first opening is not Cauldron yet and starts out open anyway.
+        if (frame)
+            tellFrame('morgana-opened');
         mountFrame();
         panel.removeAttribute('hidden');
 
@@ -187,6 +200,7 @@
         isOpen = false;
 
         panel.classList.remove('open');
+        tellFrame('morgana-closed');
 
         launcher.classList.remove('is-open');
         launcher.setAttribute('aria-expanded', 'false');

@@ -5,6 +5,7 @@
 @inject SignalRService SignalRService
 @inject ILandingMessageService LandingMessageService
 @inject ITrustedImageDomainService TrustedImageDomains
+@inject IVoiceService VoiceService
 @inject NavigationManager NavigationManager
 @implements IAsyncDisposable
 
@@ -36,6 +37,11 @@
             <span class="offline" role="status">Offline</span>
         }
         <DustMeter DustLevel="ChatStateService.DustLevel" />
+        @* A spent budget takes the horn away with the last reply that is still being heard, never from under it. *@
+        @if (VoiceService.IsEnabled && !IsAwaitingFirstBackendMessage && (!isVoiceSpent || speechIds.Count > 0))
+        {
+            <VoiceButton SpeechIds="speechIds" />
+        }
         @if (IsNewConversationButtonVisible)
         {
             <button type="button" class="new-conversation-btn" @onclick="ShowConfirmModal">New Conversation</button>
@@ -203,6 +209,12 @@
     /// <summary>What the visitor wrote on the forms of <see cref="formOffering"/>, by field.</summary>
     private readonly Dictionary<string, string> formValues = [];
 
+    /// <summary>The replies to the latest turn that the browser may ask to hear, by the id it asks with.</summary>
+    private readonly List<string> speechIds = [];
+
+    /// <summary>Whether the visitor was told that the voice's budget is spent, which takes the way to hear Morgana off the page.</summary>
+    private bool isVoiceSpent;
+
     /// <summary>Whether a repaint asked by the typewriter is still waiting to run.</summary>
     private bool isRepaintPending;
 
@@ -357,6 +369,9 @@
         // The turn opens new pages, which the book shows even when the visitor had leafed back.
         turnedBackTo = null;
 
+        // Whoever is interrupted stops talking.
+        SilenceMorgana();
+
         // The screen takes the turn at once: the send flag, the visitor's own message echoed
         // and the typing indicator shown while the answer comes over SignalR.
         ChatStateService.BeginTurn(messageText, pressedOffering);
@@ -441,6 +456,10 @@
                 {
                     // The typewriter goes on to the end of the final text, then its widgets come and the page opens to the visitor.
                     StreamingService.FinalizeStreaming(message);
+
+                    // The words are final here and nowhere earlier: a chunk may still be corrected by the message that closes it.
+                    // Their beginning is on the page already, so the voice comes after the pen.
+                    LetMorganaSpeak(message, ChatStateService.ChatMessages[^1]);
                     ChatStateService.UpdateAgentFromMessage(message);
                     ChatStateService.IsSending = false;
                     StateHasChanged();
@@ -456,7 +475,7 @@
                 ChatStateService.UpdateAgentFromMessage(message);
 
                 // The reply as the page draws it.
-                ChatStateService.ChatMessages.Add(new ChatMessage
+                ChatMessage reply = new()
                 {
                     ConversationId = message.ConversationId,
                     Text = message.Text,
@@ -465,7 +484,11 @@
                     QuickReplies = message.QuickReplies,
                     AgentName = message.AgentName ?? Cauldron.Services.ChatStateService.BaseAgentName,
                     RichCard = message.RichCard
-                });
+                };
+                ChatStateService.ChatMessages.Add(reply);
+
+                // Offered with the words and never before them, or Morgana would be heard over a page that does not show them yet.
+                LetMorganaSpeak(message, reply);
 
                 // The turn is answered, so the composer reopens.
                 ChatStateService.IsSending = false;
@@ -477,6 +500,45 @@
                 Console.WriteLine($"Error in HandleMessageReceived: {ex.Message}");
             }
         });
+    }
+
+    /// <summary>Offers to the browser the voice of <paramref name="reply"/>, the row showing <paramref name="message"/>, or tells the visitor, once, that from now on Morgana only writes.</summary>
+    private void LetMorganaSpeak(ChannelMessage message, ChatMessage reply)
+    {
+        // An installation without the voice keeps nothing aside.
+        if (!VoiceService.IsEnabled || isVoiceSpent)
+            return;
+
+        // The budget ran out on an earlier reply, which was heard to its end: this is the first one that stays silent.
+        if (VoiceService.IsSpent(message.ConversationId))
+        {
+            // An advisory like the others, amber and fading: the conversation goes on.
+            isVoiceSpent = true;
+            ChatStateService.TemporaryMessages.Add(new ChannelMessage
+            {
+                ConversationId = message.ConversationId,
+                MessageType = ChannelMessageTypes.SystemWarning,
+                Text = VoiceService.SpentMessage
+            });
+            return;
+        }
+
+        // The id reaches the browser on the horn, never the words. A second reply to the same turn, as Morgana's closing line is, waits behind the first.
+        if (VoiceService.Prepare(message.ConversationId, message.Text) is { } speechId)
+        {
+            // The row carries it too: its words light up while they are heard.
+            reply.SpeechId = speechId;
+            speechIds.Add(speechId);
+        }
+    }
+
+    /// <summary>Withdraws every reply offered to be heard, which makes the browser stop the one it is playing.</summary>
+    private void SilenceMorgana()
+    {
+        // What nobody asked for yet can no longer be asked for.
+        foreach (string speechId in speechIds)
+            VoiceService.Discard(speechId);
+        speechIds.Clear();
     }
 
     /// <summary>
@@ -731,6 +793,9 @@
             ConversationLifecycleService.OnReplyDeadlineExpired -= onReplyDeadlineExpired;
         if (onFirstConnectionFailed is not null)
             SignalRService.OnFirstConnectionFailed -= onFirstConnectionFailed;
+
+        // Nobody is left to ask for the replies still waiting to be heard.
+        SilenceMorgana();
 
         // The typewriter and the connection go with the page.
         await StreamingService.DisposeAsync();

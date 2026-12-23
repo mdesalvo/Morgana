@@ -197,8 +197,10 @@
     color: #8c1c1c;
 }
 
-/* The letters just laid down are still wet, in the colour of whoever writes: book.js marks them without touching the text */
-::highlight(wet-ink) {
+/* The letters just laid down are still wet, in the colour of whoever writes: book.js marks them without touching the text.
+   A sentence read aloud takes the same colour letter by letter: speech.js marks it as Morgana's voice goes */
+::highlight(wet-ink),
+::highlight(read-aloud) {
     color: var(--speaker);
     text-shadow: 0 0 10px rgba(var(--glow), .9);
 }

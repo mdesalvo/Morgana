@@ -74,6 +74,23 @@ You write all three messages in `Morgana:DustLimiting`. The pouch lasts the whol
 > If my dust ledger cannot be read or written for a technical reason, I keep serving the customer: a fault of mine is not theirs to pay for. The [message limit]({{ '/safety/#how-fast-a-customer-may-write' | relative_url }}) still applies.
 {: .tip}
 
+## The dust of my voice {#voice}
+
+In Cauldron I can [speak my answers]({{ '/channels/#voice' | relative_url }}). The voice spends the same coin from **a pouch of its own**, so a customer who listens gets as many answers as one who reads. The pouch holds 20 dust by default, which is US$ 0.30: about 30 answers of 600 characters with the voice I ship with.
+
+When it is empty I say so once and go on in writing. Nothing else changes: the conversation ends only when my main pouch does.
+
+Vendors charge a voice by the characters it reads, by the minutes it sounds or by both, so the price has two numbers, in `Cauldron:TextToSpeech:Pricing`:
+
+```text
+dust = (characters ÷ 1 000 000 × UsdPerMillionCharacters + minutes × UsdPerMinute) ÷ 0.015
+```
+
+The two I ship with belong to `gemini-3.8-flash-lite-tts` as Google prices it from 1 January 2027. **If you change the model, change them too**: I cannot look them up. The budget and its message are in `Cauldron:TextToSpeech:DustLimiting`.
+
+> Cauldron keeps this pouch in memory. Reloading the page does not refill it, restarting Cauldron does.
+{: .tip}
+
 ## Choosing a budget
 
 Start from money: decide the most a conversation may cost you and divide by 0.015.

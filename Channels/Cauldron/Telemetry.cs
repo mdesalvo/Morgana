@@ -15,6 +15,15 @@ public static class Telemetry
     /// </summary>
     public static readonly Counter<long> SecurityEvents = CauldronMeter.CreateCounter<long>("cauldron.security.events", description: "Security events at Cauldron's doors: images withheld because they come from a domain outside Cauldron:TrustedImageDomains");
 
+    /// <summary>Counts the magic dust that Morgana's voice consumed, apart from the dust that Morgana counts for the language models.</summary>
+    public static readonly Counter<double> DustConsumed = CauldronMeter.CreateCounter<double>("cauldron.dust.consumed", "dust", "Magic dust charged for Morgana's voice");
+
+    /// <summary>
+    /// Counts the replies that the vendor failed to speak to their end.
+    /// The page says nothing about them, so this is where an expired key or a spent quota shows.
+    /// </summary>
+    public static readonly Counter<long> SpeechFailures = CauldronMeter.CreateCounter<long>("cauldron.speech.failures", description: "Replies of Morgana that the text-to-speech vendor failed to speak to their end");
+
     /// <summary>The attribute naming the door where a security event happened.</summary>
     public const string SecurityDoor = "security.door";
 
