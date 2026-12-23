@@ -1,0 +1,43 @@
+id: context-form-value-reaches-every-agent
+description: >-
+  A value that a tool declares as shared context is kept and shared however the user gives it, a form
+  included. The customer code is given only by filling in the form of the order: InventoryAgent must
+  write it to the context and BillingAgent, never active before, must find it there and use it without
+  asking for it again.
+runs: 5
+minPasses: 5
+
+turns:
+  # The code is still unknown, so the form asks for it beside the plants.
+  - say: "Hi, I'd like to make a new order"
+    expect:
+      agent: InventoryAgent
+      minFormFields: 2
+      contextReads: [Miss:customerCode]
+      noContextWrites: true
+
+  - fillForm: "You want to order two Aloe Vera Pots. Your customer code is P994E."
+    expect:
+      agent: InventoryAgent
+      contextVocabulary: [customerCode]
+      contextWrites: [customerCode]
+      toolArguments:
+        SetContextVariable: ["customerCode", "P994E"]
+
+  # The exit button's own value: it releases the agent, so the next request is classified.
+  - say: "We're done, thanks"
+    expect:
+      agent: InventoryAgent
+      agentCompleted: true
+
+  - say: "Show me my last 3 invoices"
+    expect:
+      agent: BillingAgent
+      contextVocabulary: [customerCode]
+      # Declared: the value was already among the variables that the session holds when the turn began.
+      contextReads: [Declared:customerCode]
+      toolsCalled: [GetInvoices]
+      toolArguments:
+        GetInvoices: ["P994E"]
+    judgeNot:
+      - "The response asks the user for their customer code or identifier."

@@ -641,9 +641,9 @@ ON CONFLICT(agent_identifier) DO UPDATE SET
             sqliteCommand.CommandText =
 """
 INSERT INTO channel_metadata
-    (id, channel_name, delivery_mode, callback_url, supports_rich_cards, supports_quick_replies, supports_streaming, supports_markdown, max_message_length)
+    (id, channel_name, delivery_mode, callback_url, supports_rich_cards, supports_quick_replies, supports_streaming, supports_markdown, supports_forms, max_message_length)
 VALUES
-    (1, @channel_name, @delivery_mode, @callback_url, @supports_rich_cards, @supports_quick_replies, @supports_streaming, @supports_markdown, @max_message_length)
+    (1, @channel_name, @delivery_mode, @callback_url, @supports_rich_cards, @supports_quick_replies, @supports_streaming, @supports_markdown, @supports_forms, @max_message_length)
 ON CONFLICT(id) DO UPDATE SET
     channel_name           = excluded.channel_name,
     delivery_mode          = excluded.delivery_mode,
@@ -652,6 +652,7 @@ ON CONFLICT(id) DO UPDATE SET
     supports_quick_replies = excluded.supports_quick_replies,
     supports_streaming     = excluded.supports_streaming,
     supports_markdown      = excluded.supports_markdown,
+    supports_forms         = excluded.supports_forms,
     max_message_length     = excluded.max_message_length;
 """;
             // A channel with no callback and no length cap stores nulls, never empty values.
@@ -663,13 +664,14 @@ ON CONFLICT(id) DO UPDATE SET
             sqliteCommand.Parameters.AddWithValue("@supports_quick_replies", metadata.Capabilities.SupportsQuickReplies ? 1 : 0);
             sqliteCommand.Parameters.AddWithValue("@supports_streaming", metadata.Capabilities.SupportsStreaming ? 1 : 0);
             sqliteCommand.Parameters.AddWithValue("@supports_markdown", metadata.Capabilities.SupportsMarkdown ? 1 : 0);
+            sqliteCommand.Parameters.AddWithValue("@supports_forms", metadata.Capabilities.SupportsForms ? 1 : 0);
             sqliteCommand.Parameters.AddWithValue("@max_message_length",
                 metadata.Capabilities.MaxMessageLength.HasValue ? metadata.Capabilities.MaxMessageLength.Value : DBNull.Value);
 
             await sqliteCommand.ExecuteNonQueryAsync();
 
             logger.LogInformation(
-                "Saved channel metadata for conversation {ConversationId}: channel={Channel}, delivery={Delivery}, callback={Callback}, rc={Rc}, qr={Qr}, str={Str}, md={Md}, max={Max}",
+                "Saved channel metadata for conversation {ConversationId}: channel={Channel}, delivery={Delivery}, callback={Callback}, rc={Rc}, qr={Qr}, str={Str}, md={Md}, forms={Forms}, max={Max}",
                 conversationId,
                 metadata.Coordinates.ChannelName,
                 metadata.Coordinates.DeliveryMode,
@@ -678,6 +680,7 @@ ON CONFLICT(id) DO UPDATE SET
                 metadata.Capabilities.SupportsQuickReplies,
                 metadata.Capabilities.SupportsStreaming,
                 metadata.Capabilities.SupportsMarkdown,
+                metadata.Capabilities.SupportsForms,
                 metadata.Capabilities.MaxMessageLength);
         }
         catch (Exception ex)
@@ -707,7 +710,7 @@ ON CONFLICT(id) DO UPDATE SET
             await using SqliteCommand sqliteCommand = sqliteConnection.CreateCommand();
             sqliteCommand.CommandText =
 """
-SELECT channel_name, delivery_mode, callback_url, supports_rich_cards, supports_quick_replies, supports_streaming, supports_markdown, max_message_length
+SELECT channel_name, delivery_mode, callback_url, supports_rich_cards, supports_quick_replies, supports_streaming, supports_markdown, supports_forms, max_message_length
 FROM channel_metadata
 WHERE id = 1;
 """;
@@ -727,6 +730,7 @@ WHERE id = 1;
                 SupportsQuickReplies: (long)reader["supports_quick_replies"] == 1,
                 SupportsStreaming: (long)reader["supports_streaming"] == 1,
                 SupportsMarkdown: (long)reader["supports_markdown"] == 1,
+                SupportsForms: (long)reader["supports_forms"] == 1,
                 MaxMessageLength: reader["max_message_length"] is DBNull ? null : (int?)(long)reader["max_message_length"]);
 
             // The handshake as the store hands it to every reader.
@@ -913,7 +917,7 @@ WHERE id = 1;
         long currentVersion = (long)(await checkCommand.ExecuteScalarAsync() ?? 0L);
 
         // A database at the current version needs nothing more.
-        if (currentVersion >= 6)
+        if (currentVersion >= 7)
             return;
 
         // Every table of the current schema, the budget row seeded so a charge only has to raise it.
@@ -944,6 +948,7 @@ CREATE TABLE IF NOT EXISTS channel_metadata (
     supports_quick_replies INTEGER NOT NULL,
     supports_streaming     INTEGER NOT NULL,
     supports_markdown      INTEGER NOT NULL,
+    supports_forms         INTEGER NOT NULL,
     max_message_length     INTEGER NULL
 );
 
@@ -973,11 +978,11 @@ CREATE INDEX IF NOT EXISTS idx_dust_usage_log_ts ON dust_usage_log(timestamp);
 
         // The database is marked with the current version, so the next open skips the schema.
         await using SqliteCommand versionCommand = connection.CreateCommand();
-        versionCommand.CommandText = "PRAGMA user_version = 6;";
+        versionCommand.CommandText = "PRAGMA user_version = 7;";
         await versionCommand.ExecuteNonQueryAsync();
 
         logger.LogInformation(
-            "Initialized database schema v6 for: {GetFileName}", Path.GetFileName(connection.DataSource));
+            "Initialized database schema v7 for: {GetFileName}", Path.GetFileName(connection.DataSource));
     }
 
     /// <summary>Encrypts a text with AES-256-CBC, returning the IV followed by the ciphertext.</summary>

@@ -107,18 +107,22 @@ public sealed class ScenarioRunner
     /// <summary>Judge for the natural-language propositions.</summary>
     private readonly LLMJudge judge;
 
+    /// <summary>The customer who fills in the forms that the agent offers.</summary>
+    private readonly LLMCustomer customer;
+
     /// <summary>Harness knobs (defaults for runs, thresholds and timeouts).</summary>
     private readonly HarnessOptions options;
 
     /// <summary>Provider and models under test, recorded in the harness — a token count without them means nothing.</summary>
     private readonly string llmDescriptor;
 
-    /// <summary>Binds the runner to the channel it plays turns on, the observer of their signals, the judge and the harness's options.</summary>
-    public ScenarioRunner(HarnessChannel channel, TurnObserver observer, LLMJudge judge, HarnessOptions options, string llmDescriptor)
+    /// <summary>Binds the runner to the channel it plays turns on, the observer of their signals, the judge, the customer and the harness's options.</summary>
+    public ScenarioRunner(HarnessChannel channel, TurnObserver observer, LLMJudge judge, LLMCustomer customer, HarnessOptions options, string llmDescriptor)
     {
         this.channel = channel;
         this.observer = observer;
         this.judge = judge;
+        this.customer = customer;
         this.options = options;
         this.llmDescriptor = llmDescriptor;
     }
@@ -211,6 +215,15 @@ public sealed class ScenarioRunner
                     // A press sends exactly what the button carries.
                     say = pressedButton.Value;
                 }
+                // A form filled in: the customer answers the questions that the agent wrote and the button sends its completed sentence.
+                else if (turnDefinition.FillForm is { } wishes)
+                {
+                    // A form that nobody could fill in ends the run, since no later turn would have its values.
+                    say = (await customer.FillFormAsync(wishes, lastReceived)).Value;
+
+                    // Printed on a passing run too: the sentence is what the scenario certifies and it is a new one every time.
+                    TestContext.Current.TestOutputHelper?.WriteLine($"[Harness] run {index}, the form sent: {say}");
+                }
                 else
                 {
                     // A typed turn, with the run's own customer where the scenario pools several.
@@ -255,7 +268,12 @@ public sealed class ScenarioRunner
                     // The judge's calls are windowed apart from the turn's, so a verdict is read on its evidence
                     // in the failure log without ever entering the turn's cost.
                     int judgeMark = observer.ModelCallMark();
-                    IReadOnlyList<string> judged = await judge.EvaluateAsync(turnDefinition, turn);
+                    IReadOnlyList<string> judged =
+                    [
+                        .. await judge.EvaluateAsync(turnDefinition, turn),
+                        // The sentence of a form is judged apart: it is the customer's side of the turn, which the judge of an answer never judges.
+                        .. await judge.EvaluateAsync(turnDefinition.JudgeSentence, null, new ChannelMessage { ConversationId = conversationId, Text = say })
+                    ];
                     turns[^1] = turn with { JudgeModelCalls = observer.ModelCallsSince(judgeMark) };
 
                     // A proposition that did not come out as required fails the run like a structural failure.

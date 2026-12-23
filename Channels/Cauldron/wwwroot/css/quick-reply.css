@@ -61,3 +61,50 @@
         font-size: 15px;
     }
 }
+
+/* ----- The form of a reply: a sheet like the card's, hung over the visitor's page so that the card stays readable beside it ----- */
+.sheet.reply-sheet {
+    --room: calc(59vh - 130px);
+    left: auto;
+    right: 2vw;
+    top: 64px;
+    width: 35vw;
+}
+
+.reply-form { display: grid; gap: 10px; }
+.field { display: grid; gap: 3px; }
+.field-label { color: #cdc1e6; }
+
+/* The browser's own controls, in the colours of the sheet */
+.field-input {
+    width: 100%;
+    padding: 6px 12px;
+    border: 1px solid rgba(var(--glow), .6);
+    border-radius: 10px;
+    background: rgba(0, 0, 0, .28);
+    color: #fff;
+    font: inherit;
+    color-scheme: dark;
+    accent-color: var(--speaker);
+}
+
+/* The site's own mark of focus, drawn inside: the sheet cuts whatever sticks out at its sides */
+.field-input:focus-visible { outline-offset: -2px; border-radius: 10px; }
+.field-input option { background: #0d071c; }
+
+/* Until every field holds, the form cannot be sent and its button shows it */
+.reply-form:invalid .modal-btn.confirm { opacity: .45; pointer-events: none; }
+
+/* In the booklet it is laid over the book as a dialog is, clear of Morgana's face */
+@media (max-width: 800px) {
+    .sheet.reply-sheet {
+        --room: 46vh;
+        display: block;
+        left: 16px;
+        right: 16px;
+        top: auto;
+        bottom: 4vh;
+        width: auto;
+        background-color: rgba(13, 7, 28, .95);
+    }
+}

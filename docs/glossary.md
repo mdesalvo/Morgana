@@ -28,6 +28,8 @@ lede: I speak in the words of my craft, but every one of them has a plain techni
 | **A notebook** | An agent's context | What a witch remembers in one conversation. [Context]({{ '/context/' | relative_url }}) |
 | **The shared notebook** | Shared context | Values every witch of the conversation can read |
 | **A mirror** | A channel | Where a customer sees me: Cauldron, Grimoire, Rune or your own. [Channels]({{ '/channels/' | relative_url }}) |
+| **A ribbon** or **button** | A quick reply | The next step I offer the customer |
+| **A form** | A quick reply with `fields` | A button that asks for the values its step needs. [Channels]({{ '/channels/#forms' | relative_url }}) |
 | **My charm** | Cauldron's widget | The floating button that brings me into any website |
 | **The three levels** | LLM tiers | `Economy`, `Efficiency` and `Performance`, a model each |
 | **Magic dust** | Dust | My coin for AI spending. 1 dust is US$ 0.015. [Models and dust]({{ '/dust/' | relative_url }}) |

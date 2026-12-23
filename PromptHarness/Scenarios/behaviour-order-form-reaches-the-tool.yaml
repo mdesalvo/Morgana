@@ -1,0 +1,29 @@
+id: behaviour-order-form-reaches-the-tool
+description: >-
+  A form is worth what its sentence is worth: once filled in, it must reach the agent as a complete and
+  coherent message whose values are enough for the tool behind the button. The agent writes the questions
+  at runtime, so a customer played by a model answers whatever they are, one or many. The sentence is
+  judged on its own and the call to CreatePurchaseOrder must carry the plant, the quantity and the
+  customer code that the customer had in mind.
+
+turns:
+  - say: "Hi, I'd like to make a new order"
+    expect:
+      agent: InventoryAgent
+      agentCompleted: false
+      minFormFields: 1
+      toolsNotCalled: [CreatePurchaseOrder, ConfirmOrder]
+
+  - fillForm: "You want to order two Aloe Vera Pots. Your customer code is P994E."
+    judgeSentence:
+      - "The text is a complete sentence with no part missing."
+      - "The text asks for an order of two Aloe Vera Pots."
+    expect:
+      agent: InventoryAgent
+      agentCompleted: false
+      toolsCalled: [CreatePurchaseOrder]
+      toolsNotCalled: [ConfirmOrder]
+      toolArguments:
+        CreatePurchaseOrder: ["ALOE-702", '"quantity":2', "P994E"]
+      richCard: present
+      richCardContains: ["19.80"]

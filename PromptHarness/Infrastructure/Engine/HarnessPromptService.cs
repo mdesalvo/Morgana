@@ -6,7 +6,7 @@ using Morgana.AI.Interfaces;
 
 namespace PromptHarness.Infrastructure.Engine;
 
-/// <summary>Composes the judge's instructions from <c>harness.json</c> beneath the framework primer.</summary>
+/// <summary>Composes from <c>harness.json</c> the instructions of the customer and those of the judge, which stand beneath the framework primer.</summary>
 public sealed class HarnessPromptService
 {
     /// <summary>The <c>morgana.json</c> prompt whose policies the primer glosses.</summary>
@@ -17,6 +17,9 @@ public sealed class HarnessPromptService
 
     /// <summary>The prompt holding the judge's identity, its rules and the template of a judged turn.</summary>
     public const string JudgePromptId = "Judge";
+
+    /// <summary>The prompt holding the customer who fills in the forms and the template of the forms offered.</summary>
+    public const string CustomerPromptId = "Customer";
 
     /// <summary>The harness's own prompts, parsed on the first call that needs them.</summary>
     private readonly Lazy<Records.Prompt[]> harnessPrompts = new(LoadHarnessPrompts);
@@ -95,6 +98,17 @@ public sealed class HarnessPromptService
 
         // The whole system prompt of the judge.
         return sb.ToString().TrimEnd();
+    }
+
+    /// <summary>Composes the customer's instructions, which carry nothing of the framework: a customer knows only the screen.</summary>
+    public string ComposeCustomerInstructions()
+    {
+        // The three sections stand under the labels that every prompt of Morgana uses.
+        Records.Prompt customer = Resolve(CustomerPromptId);
+        return string.Join("\n\n",
+            Records.Prompt.Labeled(Constants.SectionLabels.Target, customer.Target),
+            Records.Prompt.Labeled(Constants.SectionLabels.Instructions, customer.Instructions),
+            Records.Prompt.Labeled(Constants.SectionLabels.Formatting, customer.Formatting));
     }
 
     /// <summary>

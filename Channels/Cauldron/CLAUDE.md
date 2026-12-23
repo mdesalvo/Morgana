@@ -40,7 +40,7 @@ contract. The Dockerfile mirrors the repo layout under `/src` so the project ref
 ```csharp
 Coordinates  = { ChannelName = "cauldron", DeliveryMode = "signalr" }
 Capabilities = { SupportsRichCards: true, SupportsQuickReplies: true,
-                 SupportsStreaming: true, SupportsMarkdown: true, MaxMessageLength: null }
+                 SupportsStreaming: true, SupportsMarkdown: true, SupportsForms: true, MaxMessageLength: null }
 ```
 
 Because Cauldron declares everything, `AdaptingChannelService` short-circuits without calling the

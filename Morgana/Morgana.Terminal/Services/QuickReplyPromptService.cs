@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Morgana.Contracts;
 using Morgana.Terminal.Messages;
@@ -9,6 +10,8 @@ namespace Morgana.Terminal.Services;
 /// The options a reply offers, as a channel that declares quick replies shows them in place of the prompt.
 /// While they are on offer they are the prompt of the turn, so the text input is suspended. The key loop reads the offer
 /// without a lock through IsOffering, while every other call comes under the render lock of the UI that owns it.
+/// An option that carries fields opens its form in place of the options and asks for one value at a time, as a command does
+/// for its own. The line being typed stays the prompt's: the form holds the question and never the keystrokes.
 /// </summary>
 public sealed class QuickReplyPromptService
 {
@@ -20,6 +23,18 @@ public sealed class QuickReplyPromptService
 
     /// <summary>The controls line, which names the command palette too, since a terminal gives no cue that an option can be picked.</summary>
     private const string HintText = "↑↓ move · Enter choose · / commands · Esc quit";
+
+    /// <summary>The controls line of a form, where Enter answers a question instead of sending a turn.</summary>
+    private const string FormHintText = "Enter accepts · Esc back to the options";
+
+    /// <summary>The style of a question of the form, the dimmed grey that a command's own questions wear.</summary>
+    private const string QuestionStyle = "grey70";
+
+    /// <summary>The style of the line saying why an answer was refused, which is a refusal rather than a hint.</summary>
+    private const string RefusalStyle = "orange1";
+
+    /// <summary>The spelling of a day that the form asks for, the one that cannot be read with day and month swapped.</summary>
+    private const string DateSpelling = "yyyy-MM-dd";
 
     /// <summary>Measures and cuts every row to the width that the UI's row budget counts on.</summary>
     private readonly TerminalCellService cells;
@@ -36,6 +51,15 @@ public sealed class QuickReplyPromptService
     /// <summary>The position of the highlighted option among <see cref="offeredReplies"/>.</summary>
     private int highlightedIndex;
 
+    /// <summary>The option whose form is open; null while none is.</summary>
+    private QuickReply? formReply;
+
+    /// <summary>What the user has answered so far on the form, by field.</summary>
+    private readonly Dictionary<string, string> fieldValues = [];
+
+    /// <summary>Why the last answer was refused, said on screen until the question is answered; null when nothing was.</summary>
+    private string? refusedAnswerReason;
+
     /// <summary>Builds the offer on the cell measurement and the channel's theme.</summary>
     public QuickReplyPromptService(TerminalCellService cells, TerminalTheme theme)
     {
@@ -47,12 +71,16 @@ public sealed class QuickReplyPromptService
     /// <summary>Tells whether options are on offer, which suspends the text input until one is picked or the offer is dismissed.</summary>
     public bool IsOffering => isOffering;
 
+    /// <summary>Tells whether the form of an option is open, which gives the prompt's Enter a different meaning.</summary>
+    public bool IsFormOpen => formReply is not null;
+
     /// <summary>Puts <paramref name="quickReplies"/> on offer with the highlight on the first.</summary>
     public void Offer(IReadOnlyList<QuickReply> quickReplies)
     {
         // The flag goes up last, so the key loop never sees an offer whose options are not set yet.
         offeredReplies = quickReplies;
         highlightedIndex = 0;
+        formReply = null;
         isOffering = true;
     }
 
@@ -63,10 +91,66 @@ public sealed class QuickReplyPromptService
         isOffering = false;
         offeredReplies = null;
         highlightedIndex = 0;
+        formReply = null;
+    }
+
+    /// <summary>Puts the form away with what it had gathered and brings the options back, the same one highlighted.</summary>
+    public void CloseForm()
+    {
+        // The options own the keys again only once the form no longer does.
+        formReply = null;
+        isOffering = true;
     }
 
     /// <summary>
-    /// The option that <paramref name="key"/> picks, Enter on the highlighted one; null for any other key, the arrows included, which move the highlight.
+    /// Takes <paramref name="answer"/> for the field being asked, returning the option with its sentence complete once nothing is left to ask.
+    /// An answer that the field cannot take leaves the same question standing.
+    /// </summary>
+    public QuickReply? AcceptFieldValue(string answer)
+    {
+        // With no form open there is nothing to answer.
+        if (formReply is not { } openReply)
+            return null;
+
+        // Spaces around the answer are the user's: they would show in the middle of the sentence.
+        QuickReplyField field = openReply.Fields![fieldValues.Count];
+        string fieldValue = answer.Trim();
+
+        // The list decides the spelling, so an answer typed in another case still reads as the agent wrote it.
+        if (field.Input == QuickReplyFieldInput.Choice)
+            fieldValue = field.Options!.FirstOrDefault(option => string.Equals(option, fieldValue, StringComparison.OrdinalIgnoreCase)) ?? string.Empty;
+
+        // The sentence has a place for every value, so none can be left out nor be of another kind.
+        refusedAnswerReason = field.Input switch
+        {
+            // A whole number, the only one that the contract knows.
+            QuickReplyFieldInput.Number when !int.TryParse(fieldValue, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out _) => "This takes a whole number",
+            // One spelling alone, since any other could swap day and month.
+            QuickReplyFieldInput.Date when !DateOnly.TryParseExact(fieldValue, DateSpelling, CultureInfo.InvariantCulture, DateTimeStyles.None, out _) => "This takes a day written as year-month-day",
+            // An answer outside the list was emptied above.
+            QuickReplyFieldInput.Choice when fieldValue.Length == 0 => "This takes one of the choices",
+            // Any words will do, as long as there are some.
+            _ when fieldValue.Length == 0 => "This cannot be left out",
+            // The answer goes into the sentence.
+            _ => null
+        };
+
+        // The question stays with the reason under it.
+        if (refusedAnswerReason is not null)
+            return null;
+
+        // The next question is the first field without a value.
+        fieldValues[field.Id] = fieldValue;
+        if (fieldValues.Count < openReply.Fields.Count)
+            return null;
+
+        // The form has done its work: the option is sent as if it had carried this sentence from the start.
+        CloseForm();
+        return openReply.WithFieldValues(fieldValues);
+    }
+
+    /// <summary>
+    /// The option that <paramref name="key"/> picks, Enter on the highlighted one; null for any other key and for an option that opens its form instead.
     /// The arrows work on both axes so the user need not guess how the options are laid out. The offer stands until Dismiss,
     /// since the caller sends the pick before the prompt changes.
     /// </summary>
@@ -89,6 +173,16 @@ public sealed class QuickReplyPromptService
                 highlightedIndex = (highlightedIndex + 1) % replies.Count;
                 return null;
 
+            // Enter on an option that needs values asks for them: its sentence is not ready to be sent
+            case ConsoleKey.Enter when replies[highlightedIndex].Fields is { Count: > 0 }:
+                fieldValues.Clear();
+                refusedAnswerReason = null;
+                formReply = replies[highlightedIndex];
+
+                // The text prompt takes the keys back, since the answers are typed there
+                isOffering = false;
+                return null;
+
             // Enter picks what is highlighted
             case ConsoleKey.Enter:
                 return replies[highlightedIndex];
@@ -97,6 +191,47 @@ public sealed class QuickReplyPromptService
             default:
                 return null;
         }
+    }
+
+    /// <summary>The form as rows of at most <paramref name="width"/> cells: the option being filled in, the question asked, then the controls; empty when no form is open.</summary>
+    public List<Markup> RenderForm(int width)
+    {
+        // With no form open there is nothing to draw.
+        if (formReply is not { } openReply)
+            return [];
+
+        // A terminal reporting no width still gets one cell per row.
+        width = Math.Max(1, width);
+
+        // How many questions there are is told from the first one: they come one at a time and nothing else would say it.
+        QuickReplyField field = openReply.Fields![fieldValues.Count];
+        string title = $"{openReply.Label} · {fieldValues.Count + 1} of {openReply.Fields.Count}";
+
+        // What the question takes is said with it, since a terminal has no control that shows it.
+        string question = field.Input switch
+        {
+            // The choices are the answer to be typed.
+            QuickReplyFieldInput.Choice => $"{field.Label} ({string.Join(", ", field.Options!)})",
+            // The order of the parts is what the user could get wrong.
+            QuickReplyFieldInput.Date => $"{field.Label} (year-month-day)",
+            // Words and numbers need no instructions.
+            _ => field.Label
+        };
+
+        // Both arrive from the network; the question wraps because cutting it could hide a choice.
+        List<Markup> rows =
+        [
+            new Markup($"[{theme.MorganaColor}]{Markup.Escape(cells.Trunc(cells.SanitizeForTerminal(title), width))}[/]"),
+            .. cells.WrapWords(cells.SanitizeForTerminal(question), width).Select(slice => new Markup($"[{QuestionStyle}]{Markup.Escape(slice)}[/]"))
+        ];
+
+        // What was refused is said where it happened, so an Enter that did nothing does not read as a dead key.
+        if (refusedAnswerReason is { } reason)
+            rows.Add(new Markup($"[{RefusalStyle}]{Markup.Escape(cells.Trunc(reason, width))}[/]"));
+
+        // The rows of the form, top to bottom.
+        rows.Add(new Markup($"[{HintStyle}]{Markup.Escape(cells.Trunc(FormHintText, width))}[/]"));
+        return rows;
     }
 
     /// <summary>The offer as rows of at most <paramref name="width"/> cells: the controls line, then one option per row; empty when nothing is on offer.</summary>
@@ -124,7 +259,8 @@ public sealed class QuickReplyPromptService
     private Markup RenderOption(QuickReply reply, bool highlighted, int width)
     {
         // The label comes from the network, so it is cleaned before it is measured and cut.
-        string label = cells.Trunc(cells.SanitizeForTerminal(reply.Label), Math.Max(1, width - 4));
+        // An option that will ask for something first ends with the dots that say so on any menu.
+        string label = cells.Trunc(cells.SanitizeForTerminal(reply.Fields is { Count: > 0 } ? $"{reply.Label} …" : reply.Label), Math.Max(1, width - 4));
 
         // The caret is two columns wide whether lit or not, which keeps the options aligned
         StringBuilder rowMarkup = new(width + 32);

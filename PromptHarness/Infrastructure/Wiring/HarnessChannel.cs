@@ -48,6 +48,7 @@ public sealed class HarnessChannel : IAsyncDisposable
             SupportsQuickReplies: false,
             SupportsStreaming: false,
             SupportsMarkdown: false,
+            SupportsForms: false,
             MaxMessageLength: 500);
 
     /// <summary>HMAC-SHA256 credentials matching the <c>harness</c> issuer key the host was started with.</summary>
@@ -413,6 +414,7 @@ public sealed class HarnessChannel : IAsyncDisposable
             SupportsQuickReplies: true,
             SupportsStreaming: true,
             SupportsMarkdown: true,
+            SupportsForms: true,
             MaxMessageLength: null)
     };
 }

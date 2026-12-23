@@ -135,17 +135,18 @@
         sheet.hidden = false;
         layOut(sheet.querySelector(".paged"));
         if (!calm.matches) sheet.animate(
-            [{ transform: "translate(62%, 48%) scale(.05)", opacity: 0, filter: "blur(14px) brightness(3)" },
+            [{ transform: `translate(${sheet.matches(".reply-sheet") ? "-62%" : "62%"}, 48%) scale(.05)`, opacity: 0, filter: "blur(14px) brightness(3)" },
              { opacity: 1, filter: "blur(3px) brightness(1.6)", offset: .6 }, {}],
             { duration: 900, easing: "cubic-bezier(.2, .8, .3, 1)" });
     }
 
     function tendTheSheet() {
-        const sheet = find(".sheet");
-        if (sheet && !knownSheets.has(sheet)) {
-            knownSheets.add(sheet);
-            // In the booklet the card is part of the page and nothing hangs beside Morgana.
-            if (!narrow.matches) holdUp(sheet);
+        const sheet = find(".sheet:not(.reply-sheet)");
+        for (const newSheet of document.querySelectorAll(".sheet")) {
+            if (knownSheets.has(newSheet)) continue;
+            knownSheets.add(newSheet);
+            // In the booklet the card is part of the page and only the visitor's form hangs over it.
+            if (!narrow.matches || newSheet !== sheet) holdUp(newSheet);
         }
         document.querySelectorAll(".recall").forEach(recall => recall.setAttribute("aria-expanded", String(!!sheet && !sheet.hidden)));
     }
@@ -269,10 +270,10 @@
     /* ----- The visitor's gestures ----- */
 
     document.addEventListener("click", event => {
-        const arrow = event.target.closest(".arrow"), sheet = find(".sheet");
+        const arrow = event.target.closest(".arrow"), sheet = find(".sheet:not(.reply-sheet)");
         if (arrow) step(arrow.closest(".paged"), arrow.classList.contains("up") ? -1 : 1, true);
         else if (event.target.closest(".recall") && sheet) { if (sheet.hidden) holdUp(sheet); else sheet.hidden = true; tendTheSheet(); }
-        else if (event.target.closest(".sheet-close")) { sheet.hidden = true; tendTheSheet(); }
+        else if (event.target.closest(".sheet-close")) { event.target.closest(".sheet").hidden = true; tendTheSheet(); }
     });
 
     let lastStep = 0;
@@ -292,16 +293,24 @@
 
     document.addEventListener("input", event => { if (event.target === hand) typed = hand.value; });
 
+    // The browser's own notice would be a stranger's voice in the room: the cursor on the field to put right says enough.
+    document.addEventListener("invalid", event => {
+        event.preventDefault();
+        // Several fields can hold the same form back: the cursor goes to the first.
+        if (event.target.form?.querySelector("input:invalid, select:invalid") === event.target) event.target.focus();
+    }, true);
+
     document.addEventListener("keydown", event => {
-        const sheet = find(".sheet");
+        // The form lies over everything else, so it is the first to go.
+        const sheet = find(".reply-sheet") ?? find(".sheet:not([hidden])");
         // Enter sends: the line break it would leave in the text is never wanted.
         if (event.key === "Enter" && !event.shiftKey && !event.isComposing && event.target.matches?.("textarea")) event.preventDefault();
-        if (event.key === "Escape" && sheet) { sheet.hidden = true; tendTheSheet(); }
+        if (event.key === "Escape") sheet?.querySelector(".sheet-close").click();
         // Words typed with the focus nowhere are meant for the line the quill lies on.
         if (event.target === document.body && event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey)
             find(".book > .right textarea:enabled")?.focus({ preventScroll: true });
         // The arrow keys turn the pages, unless they are moving through words being written.
-        if (event.target.value) return;
+        if (event.target.value || event.target.matches?.(".field *")) return;
         if (event.key === "ArrowLeft") find(".margin.back:not([hidden])")?.click();
         if (event.key === "ArrowRight") find(".margin.forth:not([hidden])")?.click();
     });

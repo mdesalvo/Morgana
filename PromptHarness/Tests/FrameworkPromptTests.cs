@@ -1,7 +1,7 @@
 using Morgana.AI;
 using Morgana.AI.Adapters;
 using Morgana.AI.Services;
-using Morgana.AI.Tools;
+using Morgana.AI.Abstractions;
 using PromptHarness.Infrastructure;
 using Xunit;
 

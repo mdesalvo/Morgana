@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Markdig;
 using Markdig.Syntax;
@@ -51,6 +52,7 @@ public static partial class ExpectationChecker
         CheckRichCard(expect, turn, failures);
         CheckRichCardContains(expect, turn, failures);
         CheckTools(expect, turn, failures);
+        CheckToolArguments(expect, turn, failures);
         CheckContext(expect, turn, failures);
         CheckText(expect, turn, failures);
         CheckGuard(expect, turn, failures);
@@ -292,6 +294,10 @@ public static partial class ExpectationChecker
             && !quickReplies.Select(reply => reply.Label).SequenceEqual(expectedLabels, StringComparer.Ordinal))
             failures.Add($"quickReplyLabels: expected [{string.Join(" | ", expectedLabels)}], got [{string.Join(" | ", quickReplies.Select(reply => reply.Label))}]");
 
+        // One button is enough: its id and its questions are the model's words, so a scenario can only count what is asked.
+        if (expect.MinFormFields is { } minFormFields && !quickReplies.Any(reply => reply.Fields?.Count >= minFormFields))
+            failures.Add($"minFormFields: expected a button asking for at least {minFormFields} values, got {FormatForms(quickReplies)}");
+
         // Each forbidden id must be absent from the buttons.
         foreach (string id in expect.NoQuickReplyIds ?? [])
         {
@@ -384,6 +390,29 @@ public static partial class ExpectationChecker
             // A turn that opened otherwise, such as one that answered before looking a value up.
             if (!matches)
                 failures.Add($"toolsCalledFirst: expected the turn to open with {FormatList(prefix)}, got {FormatList(invoked)}");
+        }
+    }
+
+    /// <summary>What the model handed to the tools, read from its own answers since a span carries their names alone.</summary>
+    private static void CheckToolArguments(ExpectSpec expect, TurnResult turn, List<string> failures)
+    {
+        // Each tool is checked against every call that the turn made to it.
+        foreach ((string tool, List<string> requiredTexts) in expect.ToolArguments ?? [])
+        {
+            // The arguments of each call, compact so that a text such as "quantity":2 is found whatever the spacing.
+            List<string> argumentsOfCalls =
+            [
+                .. turn.Calls
+                    .Where(call => call.OutputMessages is not null)
+                    .SelectMany(call => JsonNode.Parse(call.OutputMessages!)!.AsArray())
+                    .SelectMany(message => message!["parts"]!.AsArray())
+                    .Where(part => (string?)part!["type"] == "tool_call" && string.Equals((string?)part["name"], tool, StringComparison.OrdinalIgnoreCase))
+                    .Select(part => part!["arguments"]?.ToJsonString() ?? string.Empty)
+            ];
+
+            // One call must carry them all: values spread over two calls are two wrong calls.
+            if (!argumentsOfCalls.Any(arguments => requiredTexts.All(text => arguments.Contains(text, StringComparison.OrdinalIgnoreCase))))
+                failures.Add($"toolArguments: no call to '{tool}' carries {FormatList(requiredTexts)} (got {FormatList(argumentsOfCalls)})");
         }
     }
 
@@ -487,6 +516,11 @@ public static partial class ExpectationChecker
     /// <summary>Renders quick-reply ids for a failure message.</summary>
     private static string FormatIds(IReadOnlyList<QuickReply> quickReplies)
         => quickReplies.Count == 0 ? "none" : string.Join(", ", quickReplies.Select(reply => reply.Id));
+
+    /// <summary>Renders the questions that each button asks for a failure message.</summary>
+    private static string FormatForms(IReadOnlyList<QuickReply> quickReplies)
+        => string.Join(", ", quickReplies.Where(reply => reply.Fields is { Count: > 0 })
+            .Select(reply => $"{reply.Id} [{string.Join(" / ", reply.Fields!.Select(field => field.Label))}]")) is { Length: > 0 } forms ? forms : "no form";
 
     /// <summary>Renders a list for a failure message.</summary>
     private static string FormatList(IReadOnlyCollection<string> values)

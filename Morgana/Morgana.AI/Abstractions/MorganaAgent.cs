@@ -383,12 +383,31 @@ public class MorganaAgent : MorganaActor
             // the conversation back whatever the model emitted, so the exit can never loop.
             bool isCompleted = isExitPress || (wantsEnding && !hasQuickReplies && !hasRichCard);
 
+            // A channel that draws no form would send the placeholders of a button as they stand. Its forms are undone
+            // before the answer is recorded, so the history keeps what the user was shown. A farewell asks for nothing.
+            string deliveredText = llmResponseText;
+            bool awaitsWrittenValues = false;
+            if (!isExitPress && req.Capabilities?.SupportsForms == false && quickReplies?.Any(quickReply => quickReply.Fields is { Count: > 0 }) == true)
+            {
+                // The only step on offer needs no press: its questions close the text and the user answers in their own words.
+                awaitsWrittenValues = quickReplies.Count == 1;
+                if (awaitsWrittenValues)
+                    deliveredText += "\n\n" + string.Join(" / ", quickReplies[0].Fields!.Select(field => field.Label));
+
+                // Among several steps each stays a button: once pressed it is the only one left and its values are asked for.
+                else
+                    quickReplies = [.. quickReplies.Select(quickReply => quickReply.WithoutFields())];
+            }
+
             // The buttons the user receives. The pair is withheld only from the farewell and from an answer awaiting
             // free text: every other turn keeps the agent in service and must show the user the way out of it.
-            List<QuickReply>? deliveredQuickReplies = new Records.TurnOffer(isExitPress, hasQuickReplies, hasRichCard) switch
+            List<QuickReply>? deliveredQuickReplies = new Records.TurnOffer(isExitPress, hasQuickReplies, hasRichCard, awaitsWrittenValues) switch
             {
                 // The farewell carries none: the conversation is already on its way back to Morgana.
                 { IsExitPress: true } => null,
+
+                // Buttons of any kind would shut the prompt that the user is about to write the values in.
+                { AwaitsWrittenValues: true } => null,
 
                 // The pair goes under the model's own buttons, so the user is never trapped among them. A model button
                 // carrying one of the pair's ids is a forgery of Morgana's own: left in, the user would see the pair twice
@@ -435,7 +454,7 @@ public class MorganaAgent : MorganaActor
 
             // The answer is recorded as the channel is given it, escape pair included, so a transcript redraws what the user had
             // on screen rather than what the model asked for. A turn that wrote no text has no answer to mark.
-            finalAssistantMessage?.StampDeliveredAnswer(llmResponseText, deliveredQuickReplies, deliveredRichCard);
+            finalAssistantMessage?.StampDeliveredAnswer(deliveredText, deliveredQuickReplies, deliveredRichCard);
 
             // Written last, so what lands in the database is the history already stripped of the
             // consultations and already carrying the user-facing marks the history endpoint reads
@@ -447,7 +466,7 @@ public class MorganaAgent : MorganaActor
 
             // Dated as the history keeps it, so a client catching up recognises the reply it was pushed
             senderRef.Tell(new Records.AgentResponse(
-                llmResponseText, isCompleted, deliveredQuickReplies, deliveredRichCard, finalAssistantMessage?.CreatedAt?.UtcDateTime));
+                deliveredText, isCompleted, deliveredQuickReplies, deliveredRichCard, finalAssistantMessage?.CreatedAt?.UtcDateTime));
         }
         // The supervisor stopped waiting: the run was cut and what it had already done is kept.
         catch (OperationCanceledException) when (req.TurnCancellation.IsCancellationRequested)

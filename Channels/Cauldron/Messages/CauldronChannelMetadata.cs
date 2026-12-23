@@ -21,6 +21,7 @@ public static class CauldronChannelMetadata
             SupportsQuickReplies: true,
             SupportsStreaming: true,
             SupportsMarkdown: true,
+            SupportsForms: true,
             MaxMessageLength: null)
     };
 }

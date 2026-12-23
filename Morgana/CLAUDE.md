@@ -75,14 +75,13 @@ reference. That is what keeps every one of them replaceable by a customer's own.
 
 | Folder | Purpose |
 |---|---|
-| `Abstractions/` | `MorganaActor`, `MorganaAgent`, `MorganaLanguageModel`, `MorganaHostedAgent` (the `AIAgent` publishing an intent over A2A, with its session and the session store that decides which conversation an inbound A2A request is served on) |
+| `Abstractions/` | `MorganaActor`, `MorganaAgent`, `MorganaTool`, `MorganaLanguageModel`, `MorganaHostedAgent` (the `AIAgent` publishing an intent over A2A, with its session and the session store that decides which conversation an inbound A2A request is served on) |
 | `Actors/` | `ConversationManagerActor`, `ConversationSupervisorActor`, `GuardActor`, `ClassifierActor`, `RouterActor` |
 | `Adapters/` | `MorganaAgentAdapter` (agent builder, peer-consultation surface), `MorganaToolAdapter` (tool to `AIFunction`), `MorganaChannelAdapter` (rich to plain degradation) |
 | `Attributes/` | `[HandlesIntent]`, `[RequiresLLMTier]`, `[ProvidesToolForIntent]`, `[UsesMCPServer]`, `[ConsultsAgent]` |
 | `ChatClients/` | `IChatClient` decorators: `DustAccountingChatClient`, `ContentFilterChatClient` |
 | `Interfaces/` · `Services/` | Every service contract and its default implementation |
 | `Providers/` | `MorganaAIContextProvider` (context variables plus the shared registry), `MorganaChatHistoryProvider` |
-| `Tools/` | `MorganaTool`: the base class of every tool class and the base tools every agent holds ahead of its own |
 | `Records.cs` | Every immutable record: actor messages, configuration, DTOs |
 | `Constants.cs` | The glossary: **every literal that is a contract between two parties who cannot see each other**, `PromptProperties` included. Deliberately absent: log text, prompt prose, `IConfiguration` keys. The test is a *resolver*, not a mention |
 | `Telemetry.cs` | The activity source and the meter, holding their own span and attribute glossary |
@@ -279,7 +278,7 @@ Two consumption modes: `CompleteWithSystemPromptAsync` (stateless, always on the
 
 ## Tool System
 
-Every agent gets the **base tools** of `Tools/MorganaTool` (`GetContextVariable`, `SetContextVariable`,
+Every agent gets the **base tools** of `Abstractions/MorganaTool` (`GetContextVariable`, `SetContextVariable`,
 `SetTurnEnding`, `SetQuickReplies`, `SetRichCard`) plus its domain tools.
 
 A parameter resolving an *input* declares a scope through `[ToolParameter]`: `Request` (asked of the user), `Context`
@@ -393,7 +392,7 @@ LLM-guided rewrite, then a Markdig template fallback. Never throws.
 ## Persistence
 
 Per-conversation SQLite at `{StoragePath}/morgana-{conversationId}.sqlite`, schema version in
-`PRAGMA user_version` (currently 6), idempotent initialization.
+`PRAGMA user_version` (currently 7), idempotent initialization.
 
 | Table | Purpose |
 |---|---|

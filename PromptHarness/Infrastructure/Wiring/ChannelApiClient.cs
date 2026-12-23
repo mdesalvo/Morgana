@@ -90,7 +90,7 @@ public sealed class ChannelApiClient(MorganaHostFixture fixture)
     /// </summary>
     public Task<HttpResponseMessage> StartAsync(string conversationId) =>
         PostJsonAsync("/api/morgana/conversation/start",
-            """{"conversationId":"{id}","channelMetadata":{"coordinates":{"channelName":"harness","deliveryMode":"webhook","callbackUrl":"http://127.0.0.1:1/hook"},"capabilities":{"supportsRichCards":true,"supportsQuickReplies":true,"supportsStreaming":true,"supportsMarkdown":true}}}"""
+            """{"conversationId":"{id}","channelMetadata":{"coordinates":{"channelName":"harness","deliveryMode":"webhook","callbackUrl":"http://127.0.0.1:1/hook"},"capabilities":{"supportsRichCards":true,"supportsQuickReplies":true,"supportsStreaming":true,"supportsMarkdown":true,"supportsForms":true}}}"""
                 .Replace("{id}", conversationId));
 
     /// <summary>Puts a conversation on record without starting it, as a previous process would have left it: its handshake and, when asked, the agent carrying it.</summary>
@@ -112,7 +112,7 @@ public sealed class ChannelApiClient(MorganaHostFixture fixture)
                 ? new ChannelCoordinates { ChannelName = "harness", DeliveryMode = "signalr" }
                 : new ChannelCoordinates { ChannelName = "harness", DeliveryMode = "webhook", CallbackUrl = callbackUrl },
             Capabilities = new ChannelCapabilities(
-                SupportsRichCards: true, SupportsQuickReplies: true, SupportsStreaming: true, SupportsMarkdown: true, MaxMessageLength: null)
+                SupportsRichCards: true, SupportsQuickReplies: true, SupportsStreaming: true, SupportsMarkdown: true, SupportsForms: true, MaxMessageLength: null)
         });
 
         // A conversation Morgana is holding herself has no agent row.

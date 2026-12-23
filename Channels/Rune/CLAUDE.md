@@ -36,7 +36,7 @@ shared `Morgana.Contracts` types **already stripped by the adapter upstream**, w
 ```csharp
 Coordinates  = { ChannelName = "rune", DeliveryMode = "webhook", CallbackUrl = "<Rune:CallbackURL>" }
 Capabilities = { SupportsRichCards: false, SupportsQuickReplies: false, SupportsStreaming: false,
-                 SupportsMarkdown: false, MaxMessageLength: <Rune:MaxMessageLength, default 500> }
+                 SupportsMarkdown: false, SupportsForms: false, MaxMessageLength: <Rune:MaxMessageLength, default 500> }
 ```
 
 Morgana requires `callbackUrl` to be an **absolute** URI when `deliveryMode=webhook`. A

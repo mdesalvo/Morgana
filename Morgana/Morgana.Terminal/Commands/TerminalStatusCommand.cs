@@ -123,6 +123,8 @@ public sealed class TerminalStatusCommand : TerminalCommand
             features.Add("streaming");
         if (capabilities.SupportsMarkdown)
             features.Add("markdown");
+        if (capabilities.SupportsForms)
+            features.Add("forms");
 
         // A capped channel is where a newcomer wonders why replies are short, so the cap is said in their terms
         string length = capabilities.MaxMessageLength is { } maxMessageLength

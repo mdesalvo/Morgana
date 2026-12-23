@@ -44,11 +44,17 @@ public sealed class ScenarioDefinition
 /// <summary>A single user turn and its expectations.</summary>
 public sealed class TurnDefinition
 {
-    /// <summary>What the user says; exactly one of <c>say:</c> and <c>press:</c> is set.</summary>
+    /// <summary>What the user says; exactly one of <c>say:</c>, <c>press:</c> and <c>fillForm:</c> is set.</summary>
     public string Say { get; init; } = string.Empty;
 
     /// <summary>The exact id of a button on the last answer (a welcome or disambiguation button is an intent name) that this turn presses instead of typing.</summary>
     public string? Press { get; init; }
+
+    /// <summary>What the customer wants and knows, from which <see cref="LLMCustomer"/> answers a form of the last answer instead of typing.</summary>
+    public string? FillForm { get; init; }
+
+    /// <summary>Propositions that the judge must find true of the sentence that the form sent; optional.</summary>
+    public List<string>? JudgeSentence { get; init; }
 
     /// <summary>The structural expectations, evaluated deterministically; optional.</summary>
     public ExpectSpec? Expect { get; init; }
@@ -77,6 +83,12 @@ public sealed class ExpectSpec
 
     /// <summary>Quick-reply ids that must all be absent.</summary>
     public List<string>? NoQuickReplyIds { get; init; }
+
+    /// <summary>For each tool, texts that must all appear in the arguments of one of its calls, read as compact JSON.</summary>
+    public Dictionary<string, List<string>>? ToolArguments { get; init; }
+
+    /// <summary>The fewest fields that the form of at least one delivered button must carry.</summary>
+    public int? MinFormFields { get; init; }
 
     /// <summary>Rich card presence: <c>absent</c> or <c>present</c>.</summary>
     public string? RichCard { get; init; }
@@ -212,15 +224,16 @@ public static class ScenarioLoader
         if (string.IsNullOrWhiteSpace(scenario.Id))
             throw new InvalidOperationException($"Scenario file {path} declares no id.");
 
-        // A turn that says and presses acts twice and one that does neither acts not at all: both are a typo caught before any paid run.
+        // A turn that declares two acts would play only one and one that declares none has nothing to send: both are a typo caught before any paid run.
         for (int turnIndex = 0; turnIndex < scenario.Turns.Count; turnIndex++)
         {
-            bool says = !string.IsNullOrWhiteSpace(scenario.Turns[turnIndex].Say);
-            bool presses = !string.IsNullOrWhiteSpace(scenario.Turns[turnIndex].Press);
+            // The three ways in which a customer can act, whichever of them the turn declares.
+            TurnDefinition turnDefinition = scenario.Turns[turnIndex];
+            int declaredActs = new[] { turnDefinition.Say, turnDefinition.Press, turnDefinition.FillForm }.Count(act => !string.IsNullOrWhiteSpace(act));
 
-            // Both or neither: the turn number tells the author where to look.
-            if (says == presses)
-                throw new InvalidOperationException($"Scenario file {path}: turn {turnIndex + 1} must declare exactly one of 'say' and 'press'.");
+            // The turn number tells the author where to look.
+            if (declaredActs != 1)
+                throw new InvalidOperationException($"Scenario file {path}: turn {turnIndex + 1} must declare exactly one of 'say', 'press' and 'fillForm'.");
         }
 
         // A scenario whose every turn acts exactly once.
