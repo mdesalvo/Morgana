@@ -76,7 +76,7 @@ You write all three messages in `Morgana:DustLimiting`. The pouch lasts the whol
 
 ## The dust of my voice {#voice}
 
-In Cauldron I can [speak my answers]({{ '/channels/#voice' | relative_url }}). The voice spends the same coin from **a pouch of its own**, so a customer who listens gets as many answers as one who reads. The pouch holds 20 dust by default, which is US$ 0.30: about 30 answers of 600 characters with the voice I ship with.
+In Cauldron I can [speak my answers]({{ '/channels/#voice' | relative_url }}). The voice spends the same coin from **a pouch of its own**, so a customer who listens gets as many answers as one who reads. The pouch holds 20 dust by default, which is US$ 0.30: a little over 20 answers of 600 characters with the voice I ship with.
 
 When it is empty I say so once and go on in writing. Nothing else changes: the conversation ends only when my main pouch does.
 

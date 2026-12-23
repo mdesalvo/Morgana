@@ -10,9 +10,6 @@ namespace Cauldron.Services;
 /// <summary>Speaks with the Gemini voices through Google's Interactions API, which tells the language from the text by itself.</summary>
 public class GoogleTextToSpeechService : ITextToSpeechService
 {
-    /// <summary>The name of the option holding what this installation asks of every speaker, in a few plain words such as <c>soft British accent</c>.</summary>
-    private const string StyleOption = "Style";
-
     /// <summary>Opens the connections to Google, apart from the ones to Morgana, whose token must never reach a vendor.</summary>
     private readonly IHttpClientFactory httpClientFactory;
 
@@ -74,14 +71,9 @@ public class GoogleTextToSpeechService : ITextToSpeechService
 
         // The speaker is told by its tags, each in plain words: DownToEarth is asked for as down-to-earth.
         // Google wants a style of a few words, so the personality written at length stays out.
-        string?[] manners =
-        [
-            settings.Options.AdditionalProperties.GetValueOrDefault(StyleOption),
-            .. fingerprint?.Tags.Select(tag => JsonNamingPolicy.KebabCaseLower.ConvertName(tag.ToString())) ?? []
-        ];
-        string style = string.Join(", ", manners.Where(manner => !string.IsNullOrWhiteSpace(manner)));
+        string style = string.Join(", ", fingerprint?.Tags.Select(tag => JsonNamingPolicy.KebabCaseLower.ConvertName(tag.ToString())) ?? []);
 
-        // Without a style the voice speaks in its own manner.
+        // A reply that comes with no tags is spoken in the voice's own manner.
         object[] annotations = style.Length > 0 ? [new { type = "speech_metadata", style }] : [];
 
         // The field names are Google's own, so they are written as its API spells them.

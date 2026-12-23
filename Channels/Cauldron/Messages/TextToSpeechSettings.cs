@@ -43,9 +43,6 @@ public record TextToSpeechOptions
 
     /// <summary>The name under which the vendor serves the voice.</summary>
     public string VoiceId { get; init; } = string.Empty;
-
-    /// <summary>The options that only one vendor reads, such as the <c>Style</c> of Google or the stability of others, by name.</summary>
-    public Dictionary<string, string> AdditionalProperties { get; init; } = [];
 }
 
 /// <summary>The prices of the vendor, which charges for the characters it reads, for the sound it makes or for both.</summary>

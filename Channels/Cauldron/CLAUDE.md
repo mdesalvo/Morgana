@@ -141,7 +141,7 @@ Optional, off unless `Cauldron:TextToSpeech:Enabled`: a cloud vendor speaks the 
   with the history, so a recovered reply sounds as its push would have. It stays on the server and goes to the vendor alone.
   An implementation uses the richest of its three levels that the vendor understands: Google takes the tags as a short style
 - **One audio format**: `ITextToSpeechService` delivers raw PCM, 24 kHz, 16 bit little-endian, mono, whatever the vendor. A new vendor is
-  one implementation plus its name among the providers of `Program.cs`. What only it reads comes from `Options:AdditionalProperties`
+  one implementation plus its name among the providers of `Program.cs`
 - **A vendor that fails is never told on the page**, whose text is whole: it goes to the Warning log and to
   `cauldron.speech.failures`. The next reply tries again
 - **The voice has dust of its own**, the same coin as Morgana's, counted in memory by conversation: Cauldron has no database, so
@@ -191,7 +191,7 @@ collide with the widget's CSS or inherit into its shadow root.
 | `Cauldron:TrustedImageDomains` | Bare host names Cauldron shows images from, over https only, emitted as CSP `img-src` beside `'self'`. An image from anywhere else is not rendered: Markdown shows its alt text and a card keeps only its caption |
 | `Cauldron:TextToSpeech` | `Enabled` (default false), `Provider` (`Google`), `TimeoutSeconds`: the longest silence allowed to the vendor |
 | `Cauldron:TextToSpeech:Connection` | `Endpoint` and `ApiKey`, a secret |
-| `Cauldron:TextToSpeech:Options` | `ModelId`, `VoiceId` and the `AdditionalProperties` that one vendor alone reads: for Google `Style`, a few words asked of every speaker ahead of the tags, such as an accent. Empty by default |
+| `Cauldron:TextToSpeech:Options` | `ModelId` and `VoiceId`, under the names the vendor serves them |
 | `Cauldron:TextToSpeech:Pricing` | `UsdPerMillionCharacters` and `UsdPerMinute`: a vendor that charges one way leaves the other at zero. They belong to the model, so they change with it |
 | `Cauldron:TextToSpeech:DustLimiting` | `Enabled`, `BudgetPerConversation` (20) and `SpentMessage` |
 | `Cauldron:OpenTelemetry:*` | `Enabled`, `ServiceName`, `OtlpEndpoint`. Metric `cauldron.security.events` counts each image withheld from a delivered reply, tagged by `security.door` (`markdown_image` or `card_image`) and `security.outcome`, never by domain: the host goes to the Warning log alone, never the whole URL. `cauldron.dust.consumed` and `cauldron.speech.failures` tell what the voice spends and when it fails |
