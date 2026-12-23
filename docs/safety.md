@@ -89,8 +89,9 @@ The refusals you will meet on your first day:
 | Two plugins claim the same subject | Rename one of them |
 | A key is shorter than 32 bytes, or a name appears twice in the list of mirrors | Forge a new key with `openssl rand -base64 32` |
 | A mirror's `CallbackOrigins` holds a path, a query or a scheme other than http(s) | Write the scheme, host and port alone, such as `http://grimoire:5004` |
+| A tome declares a voice tag I do not know or the same one twice | Pick different ones from [the list]({{ '/prompts/#voice-tags' | relative_url }}) |
 | A witch asks a sister I cannot find | Check the name in `[ConsultsAgent]` and, for a faraway coven, its entry in `Partners` |
 
-In all, I run nine families of checks. Every one of them guards the same thing: an installation that looks fine and then fails in front of a customer.
+In all, I run ten families of checks. Every one of them guards the same thing: an installation that looks fine and then fails in front of a customer.
 
 My [alembic]({{ '/alembic/' | relative_url }}) runs the same checks while you are still writing your tomes, when a fix costs nothing.

@@ -264,11 +264,12 @@ public class MigrationReportService : IMigrationReportService
             .Select(parameter => parameter.Required ? $"string {parameter.Name}" : $"string? {parameter.Name} = null"));
 
     /// <summary>
-    /// An agent's five authored sections joined, for a single comparison.
+    /// An agent's five authored sections and its voice tags joined, for a single comparison.
     /// A separator no section contains keeps text moved from one section to the next from reading as unchanged.
     /// </summary>
     private static string Prose(AgentDraft agent) =>
-        string.Join("\u001F", agent.Target, agent.Instructions, agent.Personality, agent.Formatting, agent.Territory);
+        string.Join("\u001F", agent.Target, agent.Instructions, agent.Personality, agent.Formatting, agent.Territory,
+            string.Join(", ", agent.VoiceTags ?? []));
 
     /// <summary>Finds an intent by name case-insensitively, as the classifier is indifferent to casing.</summary>
     private static IntentDraft? Find(List<IntentDraft> intents, string? name) =>

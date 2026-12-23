@@ -7,7 +7,7 @@ namespace Alembic.Services;
 
 /// <summary>
 /// The default <see cref="IDraftImportService"/>: parses an uploaded <c>agents.json</c> with Morgana's own record types and projects it onto a <see cref="DomainDraft"/>.
-/// It reads the agents' prose and carries every AdditionalProperties key verbatim; the toolkit is the interview's to author, its contracts living in the client's C#.
+/// It reads the agents' prose and voice tags and carries every other AdditionalProperties key verbatim; the toolkit is the interview's to author, its contracts living in the client's C#.
 /// </summary>
 public class DraftImportService : IDraftImportService
 {
@@ -107,18 +107,19 @@ public class DraftImportService : IDraftImportService
         Origin = Provenance.Imported
     };
 
-    /// <summary>Projects an agent prompt onto its Draft element, keeping every AdditionalProperties entry untouched.</summary>
+    /// <summary>Projects an agent prompt onto its Draft element, keeping untouched every AdditionalProperties entry that Alembic does not write.</summary>
     /// <param name="prompt">One entry of the uploaded configuration's <c>Agents</c> array, in the framework's own record shape.</param>
     /// <param name="notices">
     /// Receives one notice per key Alembic does not model; the baseline's projection passes an empty list, so one upload reports each key once.
     /// </param>
     private AgentDraft ToAgentDraft(Records.Prompt prompt, List<string> notices)
     {
-        // Every key is carried as read, since the toolkit does not live in agents.json. Entries that held
-        // nothing disappear rather than being written back empty.
+        // Every key but the voice tags is carried as read, since the toolkit does not live in agents.json. Entries that
+        // held nothing else disappear rather than being written back empty.
         List<Dictionary<string, object>> unmodelled =
             [.. prompt.AdditionalProperties
-                      .Select(entry => entry.ToDictionary(pair => pair.Key, pair => pair.Value))
+                      .Select(entry => entry.Where(pair => pair.Key != Constants.PromptProperties.VoiceTags)
+                                            .ToDictionary(pair => pair.Key, pair => pair.Value))
                       .Where(entry => entry.Count > 0)];
 
         // The client is told which keys travel through untouched because Alembic has no use for them.
@@ -135,6 +136,7 @@ public class DraftImportService : IDraftImportService
             Instructions = prompt.Instructions,
             Formatting = prompt.Formatting,
             Personality = prompt.Personality,
+            VoiceTags = ReadVoiceTags(prompt),
             Language = prompt.Language,
             Version = prompt.Version,
             Tools = [],
@@ -142,6 +144,21 @@ public class DraftImportService : IDraftImportService
             Code = InferCodeFacts(prompt.ID),
             Origin = Provenance.Imported
         };
+    }
+
+    /// <summary>The voice tags the uploaded agent declares, whatever they say; <c>null</c> when it declares none.</summary>
+    /// <param name="prompt">One entry of the uploaded configuration's <c>Agents</c> array.</param>
+    private static List<string>? ReadVoiceTags(Records.Prompt prompt)
+    {
+        // An agent written before the tags existed says nothing here, which the interview reads as words still to offer.
+        if (prompt.GetAdditionalPropertyOrDefault<JsonElement?>(Constants.PromptProperties.VoiceTags, null) is not { } declaredTags)
+            return null;
+
+        // A single tag written without its brackets is still what the author meant. Any other slip is kept as it was typed,
+        // so that validation can show it instead of the upload failing on it.
+        return declaredTags.ValueKind == JsonValueKind.Array
+            ? [.. declaredTags.EnumerateArray().Select(tag => tag.ToString())]
+            : [declaredTags.ToString()];
     }
 
     /// <summary>

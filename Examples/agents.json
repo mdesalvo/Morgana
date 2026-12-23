@@ -35,7 +35,11 @@
       "Territory": "The money side of this customer's dealings with the nursery: the invoices issued to them, the charges making up any one of them, what is still outstanding and how overdue it is and the payments actually received. Any question about money this nursery charged, is owed or was paid is on these books.",
       "Language": "en-US",
       "Version": "1",
-      "AdditionalProperties": []
+      "AdditionalProperties": [
+        {
+          "VoiceTags": [ "Formal", "Precise" ]
+        }
+      ]
     },
     {
       "ID": "Contract",
@@ -46,7 +50,11 @@
       "Territory": "The Green Care Plan: what the subscription covers, its clauses, its fee and its plant-health guarantee, whether this customer holds one and in what state and the tending calendar — the visits already made and the visits due. Any question about the plan or its visits is on these pages.",
       "Language": "en-US",
       "Version": "1",
-      "AdditionalProperties": []
+      "AdditionalProperties": [
+        {
+          "VoiceTags": [ "Patient", "Gentle" ]
+        }
+      ]
     },
     {
       "ID": "Gardening",
@@ -57,7 +65,11 @@
       "Territory": "The gardener's almanac: how the plants this nursery sells are grown and looked after, what each month of the year asks of them and what to do when one of them wilts, yellows, stops flowering or falls ill. Any question about looking after a plant of this nursery is mine; what it costs, whether it is in stock and its orders are not.",
       "Language": "en-US",
       "Version": "1",
-      "AdditionalProperties": []
+      "AdditionalProperties": [
+        {
+          "VoiceTags": [ "Patient", "DownToEarth" ]
+        }
+      ]
     },
     {
       "ID": "Inventory",
@@ -68,7 +80,11 @@
       "Territory": "The plants and the orders that move them: the catalogue, what is in stock right now and the whole life of an order — its quote, its confirmation, its cancellation and whatever else is recorded against it. Any question about what this nursery sells or about an order is on these registers.",
       "Language": "en-US",
       "Version": "1",
-      "AdditionalProperties": []
+      "AdditionalProperties": [
+        {
+          "VoiceTags": [ "Firm" ]
+        }
+      ]
     }
   ]
 }

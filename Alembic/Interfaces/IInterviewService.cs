@@ -1,4 +1,5 @@
 using Alembic.Models;
+using Morgana.Contracts;
 
 namespace Alembic.Interfaces;
 
@@ -39,8 +40,9 @@ public interface IInterviewService
 
     /// <summary>Records the client's answer and asks the next question, crossing into the next pass when the running one is settled.</summary>
     /// <param name="answer">What the client said.</param>
+    /// <param name="voiceTags">The words of the agent's voice they pressed, which become its voice tags as they stand; <c>null</c> when the answer chose none.</param>
     /// <param name="cancellationToken">Stops the model call.</param>
-    Task<InterviewState> AnswerAsync(string answer, CancellationToken cancellationToken = default);
+    Task<InterviewState> AnswerAsync(string answer, IReadOnlyList<PersonalityTag>? voiceTags = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Steps the interview back one step of the journey, keeping everything already written; going back is the client's claim to make, going on the state machine's.

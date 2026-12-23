@@ -38,6 +38,9 @@ public class MorganaController : ControllerBase
     /// <summary>The record: whether a conversation exists, its active agent and its transcript.</summary>
     private readonly IConversationPersistenceService conversationPersistenceService;
 
+    /// <summary>Tells how each speaker of the transcript sounds.</summary>
+    private readonly IPersonalityFingerprintService personalityFingerprintService;
+
     /// <summary>The gauge a resuming or catching-up client redraws.</summary>
     private readonly IDustLimitService dustLimitService;
 
@@ -57,6 +60,7 @@ public class MorganaController : ControllerBase
         IChannelServiceFactory channelServiceFactory,
         IChannelMetadataStore channelMetadataStore,
         IConversationPersistenceService conversationPersistenceService,
+        IPersonalityFingerprintService personalityFingerprintService,
         IDustLimitService dustLimitService,
         IOptions<Records.DustLimitingOptions> dustLimitingOptions,
         IConfiguration configuration,
@@ -67,6 +71,7 @@ public class MorganaController : ControllerBase
         this.channelServiceFactory = channelServiceFactory;
         this.channelMetadataStore = channelMetadataStore;
         this.conversationPersistenceService = conversationPersistenceService;
+        this.personalityFingerprintService = personalityFingerprintService;
         this.dustLimitService = dustLimitService;
         this.dustLimitingOptions = dustLimitingOptions.Value;
         this.authenticationOptions = authenticationOptions.Value;
@@ -303,11 +308,18 @@ public class MorganaController : ControllerBase
 
         logger.LogInformation("Retrieved {ChatMessagesLength} messages for conversation {ConversationId}", chatMessages.Length, conversationId);
 
+        // Each speaker is told once, however long the transcript: a client catching up on a reply it missed gives it the voice of its push.
+        // The user's own lines are nobody's to speak.
+        Dictionary<string, PersonalityFingerprint> personalityFingerprints = [];
+        foreach (string agentName in chatMessages.Where(message => message.Type == ChatMessageType.Assistant).Select(message => message.AgentName).Distinct())
+            personalityFingerprints[agentName] = await personalityFingerprintService.GetFingerprintAsync(agentName);
+
         // The conversation's description travels with the transcript: a client catching up on replies it missed
         // redraws the gauge and learns the wait as the pushes it missed would have told it
         return Ok(new ConversationHistoryResponse(
             chatMessages,
-            new ConversationMetadata(await dustLimitService.GetRemainingLevelAsync(conversationId), replyTimeoutSeconds)));
+            new ConversationMetadata(await dustLimitService.GetRemainingLevelAsync(conversationId), replyTimeoutSeconds),
+            personalityFingerprints));
     }
 
     /// <summary>

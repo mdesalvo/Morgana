@@ -126,6 +126,7 @@ code { font-family: var(--fontFamilyMonospace); }
 .arow-body { max-width: 165ch; }
 .tool + .tool { margin-top: 6px; }
 .tool-signature { color: var(--alembic-cyan); }
+.voice-tags { margin-top: 6px; }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 

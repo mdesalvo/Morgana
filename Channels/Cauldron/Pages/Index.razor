@@ -524,7 +524,7 @@
         }
 
         // The id reaches the browser on the horn, never the words. A second reply to the same turn, as Morgana's closing line is, waits behind the first.
-        if (VoiceService.Prepare(message.ConversationId, message.Text) is { } speechId)
+        if (VoiceService.Prepare(message.ConversationId, message.Text, message.PersonalityFingerprint) is { } speechId)
         {
             // The row carries it too: its words light up while they are heard.
             reply.SpeechId = speechId;

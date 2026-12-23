@@ -5,6 +5,9 @@ namespace Alembic.Models;
 /// </summary>
 public static class AgentSections
 {
+    /// <summary>The rail whose prose stands with the agent's voice tags.</summary>
+    public const int PersonalityRail = 2;
+
     /// <summary>The rail whose content is the tools rather than prose.</summary>
     public const int ToolkitRail = 3;
 
@@ -19,7 +22,7 @@ public static class AgentSections
     {
         // Each prose rail reads its section without the label; any other rail, the Toolkit included, has none.
         1 => AgentRows.Plain(agent.Target),
-        2 => AgentRows.Plain(agent.Personality),
+        PersonalityRail => AgentRows.Plain(agent.Personality),
         4 => AgentRows.Plain(agent.Territory),
         5 => AgentRows.Plain(agent.Instructions),
         6 => AgentRows.Plain(agent.Formatting),

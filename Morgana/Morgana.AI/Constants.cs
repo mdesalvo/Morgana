@@ -161,6 +161,9 @@ public static class Constants
         /// <summary>The framework templates spliced where each has a referent (see <see cref="Constants.Injections"/>).</summary>
         public const string Injections = "Injections";
 
+        /// <summary>The <see cref="Morgana.Contracts.PersonalityTag"/> names telling how the prompt's speaker sounds, which no model ever reads.</summary>
+        public const string VoiceTags = "VoiceTags";
+
         /// <summary>What the user is told when a turn fails, authored rather than hard-coded.</summary>
         public const string ErrorAnswers = "ErrorAnswers";
 

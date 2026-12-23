@@ -1,7 +1,7 @@
 using System.ComponentModel;
-using System.Text.Json;
 using Alembic.Interfaces;
 using Alembic.Models;
+using Morgana.Contracts;
 
 namespace Alembic.Tools;
 
@@ -27,42 +27,61 @@ public sealed class AgentPersonalityTool : InterviewTool
 
     /// <inheritdoc />
     [Description("Returns the agent as it currently stands: the intent it answers, what it is for, where it stops, how it sounds and what it can reach. Each step runs with a fresh memory and only the configuration carries over, so this is the whole of what you know about it. On an agent already in the client's domain, all of it was written before today.")]
-    public override string GetAgentSoFar() => base.GetAgentSoFar();
+    public override string GetAgentSoFar()
+    {
+        // Read back in this pass alone, the only one that can offer them: the model learns here whether the words are still owed
+        // to an agent that already exists.
+        string voiceTags = interviewState.Agent.VoiceTags switch
+        {
+            // Nobody has pressed a word yet, on a new agent as on one uploaded without tags.
+            null => "not chosen yet",
+
+            // The client turned every word down.
+            [] => "none, it sounds as Morgana does",
+
+            // The words the client pressed, as they pressed them.
+            _ => string.Join(", ", interviewState.Agent.VoiceTags)
+        };
+
+        // The tags stand under the sections, as part of how the agent sounds.
+        return $"{base.GetAgentSoFar()}\n\nVoice tags: {voiceTags}";
+    }
 
     /// <summary>
-    /// Offers words for the agent's voice, to be picked from freely, several at a time.
-    /// They are not buttons, since none is a whole answer; the model writes them because they must fit this domain and Morgana's voice.
+    /// Offers voice tags for the agent, to be picked from freely, several at a time: the whole of <see cref="PersonalityTag"/> reaches the model as the values a tag admits.
+    /// They are not buttons, since none is a whole answer; the model chooses them because they must fit this domain and Morgana's voice.
     /// </summary>
-    [Description("Offers words for this agent's voice under the question you are about to ask, to be picked from freely: several, one or none. The text box stays open beside them. Call it BEFORE writing the question. Every word must be a way Morgana herself could speak: this section specialises her voice and never replaces it.")]
+    [Description("Offers words for this agent's voice under the question you are about to ask, to be picked from freely: several, one or none. Each word is a voice tag said in the client's language and the ones they press are recorded on the agent as its voice tags, exactly as they stand and with no call of yours. The text box stays open beside them. Call it BEFORE writing the question. Every word must be a way Morgana herself could speak: this section specialises her voice and never replaces it.")]
     public string SetTraits(
-        [Description("JSON array of eight to fourteen single adjectives, in the client's language: [\"precise\",\"unhurried\",\"reassuring\"]. Real alternatives rather than shades of one temper, each plausible for THIS domain and none of them a way Morgana would never speak.")] string traits)
+        [Description("Eight to fourteen of them, none twice. Real alternatives rather than shades of one temper, each plausible for THIS domain and none of them a way Morgana would never speak.")] Trait[] traits)
     {
-        try
-        {
-            // The words arrive as a JSON array in one string, the only list shape a tool parameter carries reliably.
-            List<string>? parsed = JsonSerializer.Deserialize<List<string>>(
-                traits, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        // A blank word would draw an empty chip, while a tag offered under two words could be pressed twice.
+        List<Trait> offeredTraits = [.. traits.Where(trait => !string.IsNullOrWhiteSpace(trait.Word)).DistinctBy(trait => trait.Tag)];
 
-            // Blank entries would draw empty chips.
-            List<string> words = [.. (parsed ?? []).Select(w => w.Trim()).Where(w => w.Length > 0)];
+        // Nothing to draw: the model is told so rather than left believing the words are on screen.
+        if (offeredTraits.Count == 0)
+            return "No words offered: the payload held none.";
 
-            // Nothing to draw: the model is told so rather than left believing the words are on screen.
-            if (words.Count == 0)
-                return "No words offered: the payload held none.";
+        // What the client chose before has to stand among the words, since the next press records only what is lit on the screen.
+        List<string> forgottenTags =
+        [
+            .. Enum.GetNames<PersonalityTag>()
+                .Intersect(interviewState.Agent.VoiceTags ?? [], StringComparer.OrdinalIgnoreCase)
+                .Except(offeredTraits.Select(trait => trait.Tag.ToString()))
+        ];
 
-            // This call's words replace any offered earlier in the turn.
-            interviewState.PendingTraits.Clear();
-            interviewState.PendingTraits.AddRange(words);
+        // The model is told which ones, so that no choice of the client's is lost without anybody saying so.
+        if (forgottenTags.Count > 0)
+            return $"No words offered: this agent already carries {string.Join(", ", forgottenTags)}, which would be lost as soon as another word is pressed. "
+                   + "Call again with everything it carries among the words.";
 
-            // The model learns the text box stays open beside the words.
-            return $"{words.Count} words will be drawn under your question, to be picked from freely. "
-                   + "The text box stays open, so the answer may still come in the client's own words.";
-        }
-        catch (JsonException ex)
-        {
-            // A payload that is not a JSON array is reported with the parser's reason, so the model can resend it right.
-            return $"No words offered: the payload is not a JSON array of words ({ex.Message}).";
-        }
+        // This call's words replace any offered earlier in the turn.
+        interviewState.PendingTraits.Clear();
+        interviewState.PendingTraits.AddRange(offeredTraits);
+
+        // The model learns the text box stays open beside the words.
+        return $"{offeredTraits.Count} words will be drawn under your question, to be picked from freely. "
+               + "The text box stays open, so the answer may still come in the client's own words.";
     }
 
     /// <summary>

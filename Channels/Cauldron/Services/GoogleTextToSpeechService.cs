@@ -3,13 +3,14 @@ using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Cauldron.Interfaces;
 using Cauldron.Messages;
+using Morgana.Contracts;
 
 namespace Cauldron.Services;
 
 /// <summary>Speaks with the Gemini voices through Google's Interactions API, which tells the language from the text by itself.</summary>
 public class GoogleTextToSpeechService : ITextToSpeechService
 {
-    /// <summary>The name of the option holding the manner of speaking, in a few plain words such as <c>warm</c>.</summary>
+    /// <summary>The name of the option holding what this installation asks of every speaker, in a few plain words such as <c>soft British accent</c>.</summary>
     private const string StyleOption = "Style";
 
     /// <summary>Opens the connections to Google, apart from the ones to Morgana, whose token must never reach a vendor.</summary>
@@ -26,12 +27,12 @@ public class GoogleTextToSpeechService : ITextToSpeechService
     }
 
     /// <inheritdoc />
-    public async IAsyncEnumerable<ReadOnlyMemory<byte>> GetStreamingAudioAsync(string text, [EnumeratorCancellation] CancellationToken cancellationToken)
+    public async IAsyncEnumerable<ReadOnlyMemory<byte>> GetStreamingAudioAsync(string text, PersonalityFingerprint? fingerprint, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         // The key travels in a header: in the address it would end up in the logs of every proxy on the way.
         using HttpRequestMessage request = new(HttpMethod.Post, new Uri(new Uri(settings.Connection.Endpoint), "/v1beta/interactions"));
         request.Headers.Add("x-goog-api-key", settings.Connection.ApiKey);
-        request.Content = JsonContent.Create(GetInteraction(text));
+        request.Content = JsonContent.Create(GetInteraction(text, fingerprint));
 
         // The answer is read while it is being made: waiting for it whole would add seconds of silence before the first word.
         using HttpClient httpClient = httpClientFactory.CreateClient("TextToSpeech");
@@ -66,15 +67,22 @@ public class GoogleTextToSpeechService : ITextToSpeechService
     }
 
     /// <summary>Writes what Google is asked: the words, the manner, the voice and the one format that Cauldron plays.</summary>
-    private object GetInteraction(string text)
+    private object GetInteraction(string text, PersonalityFingerprint? fingerprint)
     {
         // Google reads angle brackets and pipes in the text as stage directions and offers no way to escape them.
         string transcript = text.Replace('<', ' ').Replace('>', ' ').Replace('|', ' ');
 
+        // The speaker is told by its tags, each in plain words: DownToEarth is asked for as down-to-earth.
+        // Google wants a style of a few words, so the personality written at length stays out.
+        string?[] manners =
+        [
+            settings.Options.AdditionalProperties.GetValueOrDefault(StyleOption),
+            .. fingerprint?.Tags.Select(tag => JsonNamingPolicy.KebabCaseLower.ConvertName(tag.ToString())) ?? []
+        ];
+        string style = string.Join(", ", manners.Where(manner => !string.IsNullOrWhiteSpace(manner)));
+
         // Without a style the voice speaks in its own manner.
-        object[] annotations = settings.Options.AdditionalProperties.TryGetValue(StyleOption, out string? style) && !string.IsNullOrWhiteSpace(style)
-            ? [new { type = "speech_metadata", style }]
-            : [];
+        object[] annotations = style.Length > 0 ? [new { type = "speech_metadata", style }] : [];
 
         // The field names are Google's own, so they are written as its API spells them.
         return new

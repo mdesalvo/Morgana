@@ -36,7 +36,7 @@ A world has two halves: the **subjects** your customers ask about and one **witc
 </li>
 <li markdown="1">
 
-**Each witch, chapter by chapter**: her purpose and its limits, her character (I offer, you choose), her spells with their ingredients, her territory for her sisters, her instructions and how she presents what her spells return.
+**Each witch, chapter by chapter**: her purpose and its limits, her character (I offer, you choose: your choices become her [voice tags]({{ '/prompts/#voice-tags' | relative_url }}) too), her spells with their ingredients, her territory for her sisters, her instructions and how she presents what her spells return.
 
 </li>
 <li markdown="1">

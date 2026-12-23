@@ -15,7 +15,7 @@ public record TextToSpeechSettings
     /// <summary>Where the vendor answers and under which key.</summary>
     public TextToSpeechConnection Connection { get; init; } = new();
 
-    /// <summary>Which voice speaks and in what manner.</summary>
+    /// <summary>Which voice speaks; its manner is each speaker's own and comes with the reply.</summary>
     public TextToSpeechOptions Options { get; init; } = new();
 
     /// <summary>What the vendor charges.</summary>

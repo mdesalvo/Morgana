@@ -2,6 +2,8 @@
     An agent's sections, one row each: a long section lengthens its row instead of fraying the columns.
 *@
 
+@using Morgana.AI
+
 <FluentGrid Spacing="3">
     @foreach (int rail in Rails)
     {
@@ -54,6 +56,19 @@
             else
             {
                 <FluentText Size="TextSize.Size400">@(AgentSections.Prose(Agent, rail) ?? "—")</FluentText>
+
+                @* What a channel that speaks reads this agent's answers with, under the prose that says the same manner. *@
+                @if (rail == AgentSections.PersonalityRail && Agent.VoiceTags is { Count: > 0 } voiceTags)
+                {
+                    <FluentStack Orientation="Orientation.Horizontal" Wrap="true" VerticalAlignment="VerticalAlignment.Center" HorizontalGap="10px" VerticalGap="6px" Class="voice-tags">
+                        <FluentText Font="TextFont.Monospace" Size="TextSize.Size300">@Constants.PromptProperties.VoiceTags</FluentText>
+
+                        @foreach (string voiceTag in voiceTags)
+                        {
+                            <FluentBadge Appearance="BadgeAppearance.Filled" Color="BadgeColor.Brand" Shape="BadgeShape.Circular">@voiceTag</FluentBadge>
+                        }
+                    </FluentStack>
+                }
             }
         </FluentGridItem>
     }

@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Abstractions;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -491,6 +492,31 @@ public sealed class ConversationApiTests
         ConversationHistoryResponse? history = await response.Content.ReadFromJsonAsync<ConversationHistoryResponse>(TestContext.Current.CancellationToken);
         Assert.NotNull(history);
         Assert.Empty(history.Messages);
+    }
+
+    [Fact]
+    public async Task History_tells_how_Morgana_sounds_and_says_nothing_of_the_user()
+    {
+        string conversationId = ChannelApiClient.NewConversationId();
+        await api.SeedConversationOnRecordAsync(conversationId, activeAgent: null);
+
+        // A question that no agent was holding and Morgana's own answer, both kept on her side of the record.
+        await api.HostPersistenceService().AppendOrchestratorMessagesAsync(conversationId,
+        [
+            new ChatMessage(ChatRole.User, "Good morning") { CreatedAt = DateTimeOffset.UtcNow.AddSeconds(-1) },
+            new ChatMessage(ChatRole.Assistant, "Welcome back") { CreatedAt = DateTimeOffset.UtcNow }
+        ]);
+
+        // The transcript as a client catching up on a reply it missed reads it.
+        HttpResponseMessage response = await api.SendAsync("GET", "/api/morgana/conversation/{id}/history", conversationId, api.HarnessToken());
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        JsonElement body = await response.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
+        Assert.Equal(["Good morning", "Welcome back"], body.GetProperty("messages").EnumerateArray().Select(message => message.GetProperty("text").GetString()!));
+
+        // One entry for the one speaker who can be heard, under the very name that signs her messages: the user's own words are nobody's to speak.
+        JsonProperty fingerprint = Assert.Single(body.GetProperty("personalityFingerprints").EnumerateObject());
+        Assert.Equal("Morgana", fingerprint.Name);
+        Assert.Equal(["Warm"], fingerprint.Value.GetProperty("tags").EnumerateArray().Select(tag => tag.GetString()!));
     }
 
     [Fact]

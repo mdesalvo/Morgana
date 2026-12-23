@@ -49,6 +49,11 @@ public sealed record ChannelMessage
     [JsonPropertyName("agentName")]
     public string AgentName { get; init; } = "Morgana";
 
+    /// <summary>The manner of that agent, for a channel that gives its messages a voice; absent from the wire when there is none.</summary>
+    [JsonPropertyName("personalityFingerprint")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PersonalityFingerprint? PersonalityFingerprint { get; init; }
+
     /// <summary>True when the specialized agent has completed its task and control returns to the base Morgana orchestrator.</summary>
     [JsonPropertyName("agentCompleted")]
     public bool AgentCompleted { get; init; }

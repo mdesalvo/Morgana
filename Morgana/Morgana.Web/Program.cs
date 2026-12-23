@@ -79,6 +79,7 @@ builder.Services.AddSingleton<AdaptingChannelService>(sp =>
         sp.GetRequiredService<IChannelServiceFactory>(),
         sp.GetRequiredService<IChannelMetadataStore>(),
         sp.GetRequiredService<MorganaChannelAdapter>(),
+        sp.GetRequiredService<IPersonalityFingerprintService>(),
         sp.GetRequiredService<IConfiguration>()));
 builder.Services.AddSingleton<IChannelService>(sp => sp.GetRequiredService<AdaptingChannelService>());
 
@@ -153,6 +154,7 @@ using (ILoggerFactory bootstrapLoggerFactory = LoggerFactory.Create(b => b.AddCo
 // - IHostAddressService: where this installation is reached, what Kestrel bound or the declared public address
 // - IAgentDirectoryService: the agents described to one another as A2A cards
 // - IPromptResolverService / IPromptComposerService: the prompts by id and everything a model reads
+// - IPersonalityFingerprintService: how each speaker sounds, for the channels that give Morgana a voice
 // - IAgentRegistryService: the agent type of each intent
 // - IGuardRailService: the guards on users' messages, tool results, offers and partners' questions
 // - IClassifierService / IPresenterService: the intent of a message and Morgana's welcome
@@ -166,6 +168,7 @@ builder.Services.AddSingleton<IHostAddressService, KestrelHostAddressService>();
 builder.Services.AddSingleton<IAgentDirectoryService, ConfigurationAgentDirectoryService>();
 builder.Services.AddSingleton<IPromptResolverService, ConfigurationPromptResolverService>();
 builder.Services.AddSingleton<IPromptComposerService, ConfigurationPromptComposerService>();
+builder.Services.AddSingleton<IPersonalityFingerprintService, ConfigurationPersonalityFingerprintService>();
 builder.Services.AddSingleton<IAgentRegistryService, HandlesIntentAgentRegistryService>();
 builder.Services.AddSingleton<IGuardRailService, LLMGuardRailService>();
 builder.Services.AddSingleton<IClassifierService, LLMClassifierService>();
@@ -341,6 +344,10 @@ await app.Services.GetRequiredService<IAgentConfigurationService>().GetIntentsAs
 
 // The registry validates when it is first asked for an intent, never when it is merely resolved.
 _ = app.Services.GetRequiredService<IAgentRegistryService>().GetAllIntents();
+
+// Every speaker's fingerprint is composed with the first one asked for, so Morgana's own is enough to refuse a voice tag that
+// does not exist. Nothing else needs one before a message leaves: the fault would reach a user as a reply never delivered.
+await app.Services.GetRequiredService<IPersonalityFingerprintService>().GetFingerprintAsync(Constants.Morgana);
 
 // The catalogue validates on construction, so resolving it is the whole check.
 app.Services.GetRequiredService<ICommandRegistryService>();

@@ -32,10 +32,10 @@
             @if (Traits is { Count: > 0 })
             {
                 <FluentStack Orientation="Orientation.Horizontal" Wrap="true" HorizontalGap="7px" VerticalGap="7px" Class="traits">
-                    @foreach (string trait in Traits)
+                    @foreach (Trait trait in Traits)
                     {
                         <FluentToggleButton Shape="ButtonShape.Circular"
-                                            Pressed="@pickedTraits.Contains(trait)" OnClick="() => Toggle(trait)">@trait</FluentToggleButton>
+                                            Pressed="@pickedTraits.Contains(trait.Tag)" OnClick="() => Toggle(trait.Tag)">@trait.Word</FluentToggleButton>
                     }
                 </FluentStack>
             }
@@ -44,7 +44,7 @@
                Tall and on the recessed ground, so an answer is read back whole. *@
             <FluentTextArea @key="Turn" @bind-Value="answer" Immediate="true" Autofocus="true"
                             Appearance="TextAreaAppearance.FilledDarker"
-                            Resize="TextAreaResize.Vertical" Size="TextAreaSize.Large" Width="100%" Height="45vh"
+                            Size="TextAreaSize.Large" Width="100%" Height="45vh"
                             AriaLabel="Your answer" @onfocusout="RestoreIfEmptied" />
 
             @if (Error is { } error)
@@ -101,13 +101,13 @@
     /// Words offered for the agent's voice, on the question that asks for it.
     /// </summary>
     [Parameter]
-    public IReadOnlyList<string>? Traits { get; set; }
+    public IReadOnlyList<Trait>? Traits { get; set; }
 
     /// <summary>
     /// The offered words the agent's voice already carries, lit from the start.
     /// </summary>
     [Parameter]
-    public IReadOnlyList<string>? Taken { get; set; }
+    public IReadOnlyList<PersonalityTag>? Taken { get; set; }
 
     /// <summary>
     /// Whether this question corrects an agent behind the frontier.
@@ -140,10 +140,10 @@
     public RenderFragment? Keep { get; set; }
 
     /// <summary>
-    /// Raised with what the client said.
+    /// Raised with what the client said and the voice tags they pressed; <c>null</c> when the cloud adds nothing to the answer.
     /// </summary>
     [Parameter]
-    public EventCallback<string> OnAnswer { get; set; }
+    public EventCallback<(string Said, IReadOnlyList<PersonalityTag>? VoiceTags)> OnAnswer { get; set; }
 
     /// <summary>
     /// Raised with the button they pressed instead.
@@ -168,9 +168,14 @@
     private string lastSentAnswer = string.Empty;
 
     /// <summary>
-    /// The voice words the client holds lit.
+    /// The voice tags the client holds lit, in the order they pressed them.
     /// </summary>
-    private readonly HashSet<string> pickedTraits = new(StringComparer.OrdinalIgnoreCase);
+    private readonly List<PersonalityTag> pickedTraits = [];
+
+    /// <summary>
+    /// The voice tags sent with the last answer, lit again when its turn fails.
+    /// </summary>
+    private IReadOnlyList<PersonalityTag>? lastSentTraits;
 
     /// <summary>
     /// Whether the client touched the cloud this question.
@@ -196,23 +201,28 @@
     /// <summary>
     /// The answer as it reaches Alembic: what was typed and what was done with the cloud.
     /// </summary>
-    private string Said => string.Join(" ", new[] { answer.Trim(), Voice(answer.Trim()) }
+    private string Said => string.Join(" ", new[] { answer.Trim(), Voice }
         .Where(part => part.Length > 0));
 
-    /// <summary>What the cloud adds to the answer; nothing when it is not the client speaking.</summary>
-    private string Voice(string typed)
+    /// <summary>
+    /// The voice tags the cloud adds to the answer; <c>null</c> when it is not the client speaking, which is a sentence typed
+    /// beside an untouched cloud or a cloud with nothing lit that nobody touched.
+    /// </summary>
+    private IReadOnlyList<PersonalityTag>? VoiceTags =>
+        hasClientTouchedTraits || (answer.Trim().Length == 0 && pickedTraits.Count > 0) ? [.. pickedTraits] : null;
+
+    /// <summary>The same tags as the client would say them, which is how the model reads them.</summary>
+    private string Voice => VoiceTags switch
     {
-        // A sentence typed beside an untouched cloud is the client's whole answer.
-        if (!hasClientTouchedTraits && typed.Length > 0)
-            return string.Empty;
+        // The cloud adds nothing.
+        null => string.Empty,
 
-        // Words held lit are the client's choice of voice, said in their first person.
-        if (pickedTraits.Count > 0)
-            return $"The voice I would want here: {string.Join(", ", pickedTraits)}.";
+        // Emptied on purpose, it says that none of the words fits.
+        [] => "None of those words is the voice I want.",
 
-        // A cloud the client emptied on purpose says none of the words fits; an untouched empty one says nothing.
-        return hasClientTouchedTraits ? "None of those words is the voice I want." : string.Empty;
-    }
+        // Words held lit are the client's choice of voice, said in their first person and in their own language.
+        { } voiceTags => $"The voice I would want here: {string.Join(", ", voiceTags.Select(tag => Traits?.FirstOrDefault(trait => trait.Tag == tag)?.Word ?? tag.ToString()))}."
+    };
 
     /// <summary>
     /// The example the box was last primed with.
@@ -227,6 +237,15 @@
         // A failed turn gives the client their answer back rather than asking them to type it again.
         if (Error is not null && answer.Length == 0 && lastSentAnswer.Length > 0)
             answer = lastSentAnswer;
+
+        // The words they had pressed light up again with it, once, so that what they press next is theirs to decide.
+        if (Error is not null && lastSentTraits is { } sentTraits)
+        {
+            pickedTraits.Clear();
+            pickedTraits.AddRange(sentTraits);
+            hasClientTouchedTraits = true;
+            lastSentTraits = null;
+        }
 
         // The same question still standing: the box keeps what the client wrote.
         if (Turn == primedTurn)
@@ -244,11 +263,11 @@
         primedExample = Prompting;
         answer = Prompting;
         hasClientTouchedTraits = false;
+        lastSentTraits = null;
         pickedTraits.Clear();
 
-        // The words the Personality already carries start lit, so the client is not asked to say them again.
-        foreach (string trait in Taken ?? [])
-            pickedTraits.Add(trait);
+        // The words the voice already carries start lit, so the client is not asked to say them again.
+        pickedTraits.AddRange(Taken ?? []);
     }
 
     /// <summary>
@@ -264,7 +283,7 @@
     /// <summary>
     /// Takes a word for the voice or gives it back.
     /// </summary>
-    private void Toggle(string trait)
+    private void Toggle(PersonalityTag trait)
     {
         // From the first touch the cloud is the client speaking.
         hasClientTouchedTraits = true;
@@ -279,16 +298,17 @@
     /// </summary>
     private async Task SendAsync()
     {
-        // What travels: the typed words and what the cloud says, as one answer.
-        string said = Said;
+        // What travels: the typed words and what the cloud says as one answer, beside the tags themselves.
+        (string Said, IReadOnlyList<PersonalityTag>? VoiceTags) reply = (Said, VoiceTags);
 
         // Kept for a turn that fails, then the box and the cloud are cleared for the next question.
-        lastSentAnswer = said;
+        lastSentAnswer = answer;
+        lastSentTraits = reply.VoiceTags;
         answer = string.Empty;
         hasClientTouchedTraits = false;
         pickedTraits.Clear();
 
         // The shell sends it as the client's turn.
-        await OnAnswer.InvokeAsync(said);
+        await OnAnswer.InvokeAsync(reply);
     }
 }

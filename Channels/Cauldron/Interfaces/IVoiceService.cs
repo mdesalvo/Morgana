@@ -1,3 +1,5 @@
+using Morgana.Contracts;
+
 namespace Cauldron.Interfaces;
 
 /// <summary>Decides which of Morgana's replies may be heard and keeps the account of what each conversation spends on listening.</summary>
@@ -13,7 +15,8 @@ public interface IVoiceService
     bool IsSpent(string conversationId);
 
     /// <summary>Sets a reply aside for the browser to hear and returns the id it is asked with, null when it holds nothing to say aloud.</summary>
-    string? Prepare(string conversationId, string text);
+    /// <param name="fingerprint">How whoever wrote the reply sounds, null when Morgana did not tell.</param>
+    string? Prepare(string conversationId, string text, PersonalityFingerprint? fingerprint);
 
     /// <summary>Drops a reply that nobody will ask to hear any more.</summary>
     void Discard(string speechId);

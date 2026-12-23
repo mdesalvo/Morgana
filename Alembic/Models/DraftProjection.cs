@@ -16,7 +16,7 @@ public static class DraftProjection
             intent.DefaultValue ?? string.Empty);
 
     /// <summary>
-    /// Rebuilds an agent prompt from its Draft element, carrying through the unmodelled AdditionalProperties.
+    /// Rebuilds an agent prompt from its Draft element, carrying through the unmodelled AdditionalProperties beside its voice tags.
     /// The toolkit is not written, since Morgana reads a tool from its C# declaration.
     /// </summary>
     public static Records.Prompt ToPrompt(AgentDraft agent) =>
@@ -28,7 +28,10 @@ public static class DraftProjection
             agent.Territory,
             agent.Language,
             agent.Version,
-            agent.UnmodelledProperties);
+            // An agent nobody has chosen the tags for goes back without the key, exactly as it was uploaded.
+            agent.VoiceTags is null
+                ? agent.UnmodelledProperties
+                : [.. agent.UnmodelledProperties, new Dictionary<string, object> { [Constants.PromptProperties.VoiceTags] = agent.VoiceTags }]);
 
     /// <summary>Rebuilds a tool definition from its Draft element.</summary>
     public static Records.ToolDefinition ToToolDefinition(ToolDraft tool) =>

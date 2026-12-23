@@ -56,6 +56,28 @@ Before a witch speaks, I brew her potion from three ingredients, always in the s
 
 That is why my accounts witch can be formal and my contracts witch patient while a customer always feels they are talking to me.
 
+## How a witch sounds {#voice-tags}
+
+Where a mirror [gives me a voice]({{ '/channels/#voice' | relative_url }}), the voice is always mine and each witch bends it a little. She says how with her `VoiceTags`, beside her five chapters:
+
+```json
+"AdditionalProperties": [
+  {
+    "VoiceTags": [ "Formal", "Precise" ]
+  }
+]
+```
+
+Pick them among these: `Warm`, `Gentle`, `Patient`, `Reassuring`, `Calm`, `Unhurried`, `Brisk`, `Lively`, `Playful`, `Firm`, `Formal`, `Precise`, `Solemn`, `DownToEarth`.
+
+- **They are added to mine.** I am `Warm`, so my accounts witch is heard warm, formal and precise. Choose what goes well with warmth.
+- **They name a lasting manner**, never the mood of a moment. A few that agree with each other are heard better than many.
+- **My [alembic]({{ '/alembic/' | relative_url }}) writes them for you**: the words your expert picks for the witch are her voice tags.
+- **They are not part of the potion.** The AI never reads them: they change how she is heard and nothing of what she says.
+- A witch with no `VoiceTags` sounds like me.
+
+A tag I do not know [stops me from waking up]({{ '/safety/#when-i-refuse-to-start' | relative_url }}). So does the same one twice.
+
 ## The rules of my coven
 
 My tome carries nine **global policies**, rules I wrote once for my whole coven. They are why your tomes can stay short. In plain words, they make every witch:

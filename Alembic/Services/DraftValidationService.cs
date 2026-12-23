@@ -3,6 +3,7 @@ using Alembic.Models;
 using Morgana.AI;
 using Morgana.AI.Adapters;
 using Morgana.AI.Abstractions;
+using Morgana.Contracts;
 
 namespace Alembic.Services;
 
@@ -299,6 +300,15 @@ public class DraftValidationService : IDraftValidationService
             findings.Add(new ValidationFinding(FindingSeverity.Warning, where,
                 "The agent has no Formatting.",
                 "Formatting is where an agent says how its own tools' output should be presented, which no global policy can know for it.") { Step = InterviewStep.AgentFormatting });
+
+        // Only an upload can carry a wrong tag, since the interview offers them from the list itself.
+        List<string> voiceTags = agent.VoiceTags ?? [];
+
+        // A tag outside the list and one said twice are the two slips Morgana refuses alike.
+        if (Enum.GetNames<PersonalityTag>().Intersect(voiceTags, StringComparer.OrdinalIgnoreCase).Count() != voiceTags.Count)
+            findings.Add(new ValidationFinding(FindingSeverity.Error, where,
+                $"The agent declares the {Constants.PromptProperties.VoiceTags} [{string.Join(", ", voiceTags)}].",
+                $"Morgana refuses to start: an agent declares different ones among {string.Join(", ", Enum.GetNames<PersonalityTag>())}.") { Step = InterviewStep.AgentPersonality });
 
         // Not a finding: whether zero native tools means an agent served by MCP or one whose author forgot
         // is undecidable without the MCP servers it reaches, a C# fact no agents.json and no unmorganized save file

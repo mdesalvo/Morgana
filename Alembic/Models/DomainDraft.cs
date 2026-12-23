@@ -179,6 +179,12 @@ public sealed class AgentDraft
     /// <summary>Tone and voice, optional in the framework; <c>null</c> until the AgentPersonality pass and legitimately so even once accepted.</summary>
     public string? Personality { get; set; }
 
+    /// <summary>
+    /// The words of its voice as the client pressed them, which say how the agent sounds where its answers are read aloud; <c>null</c> until they press one.
+    /// An empty list is an answer too, an agent that sounds as Morgana does; they stay names so that an upload's misspelt tag reaches validation.
+    /// </summary>
+    public List<string>? VoiceTags { get; set; }
+
     /// <summary>BCP 47 language code, such as <c>en-US</c>.</summary>
     public string Language { get; set; } = "en-US";
 
@@ -189,7 +195,7 @@ public sealed class AgentDraft
     public List<ToolDraft> Tools { get; set; } = [];
 
     /// <summary>
-    /// AdditionalProperties entries, kept verbatim and written back as read, so a key Alembic has no use for survives a round trip.
+    /// AdditionalProperties entries other than <see cref="VoiceTags"/>, kept verbatim and written back as read, so a key Alembic has no use for survives a round trip.
     /// </summary>
     public List<Dictionary<string, object>> UnmodelledProperties { get; set; } = [];
 

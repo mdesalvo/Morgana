@@ -7,6 +7,7 @@ using Microsoft.Extensions.AI;
 using Morgana.AI;
 using Morgana.AI.Adapters;
 using Morgana.AI.Interfaces;
+using Morgana.Contracts;
 
 namespace Alembic.Services;
 
@@ -409,7 +410,7 @@ public class InterviewService : IInterviewService
             : (int)frontier.Pass;
 
     /// <summary>Records the client's answer and asks the next question, crossing into the next pass when the running one is settled.</summary>
-    public async Task<InterviewState> AnswerAsync(string answer, CancellationToken cancellationToken = default)
+    public async Task<InterviewState> AnswerAsync(string answer, IReadOnlyList<PersonalityTag>? voiceTags = null, CancellationToken cancellationToken = default)
     {
         // An answer arriving while a turn runs is the same answer again: the page sees the interview as it stands.
         if (!EnterTurn())
@@ -417,7 +418,7 @@ public class InterviewService : IInterviewService
 
         try
         {
-            return await AnsweredAsync(answer, cancellationToken);
+            return await AnsweredAsync(answer, voiceTags, cancellationToken);
         }
         finally
         {
@@ -426,7 +427,7 @@ public class InterviewService : IInterviewService
     }
 
     /// <summary>One answer, carried through every pass it settles.</summary>
-    private async Task<InterviewState> AnsweredAsync(string answer, CancellationToken cancellationToken)
+    private async Task<InterviewState> AnsweredAsync(string answer, IReadOnlyList<PersonalityTag>? voiceTags, CancellationToken cancellationToken)
     {
         // Answering when nothing is open starts the interview.
         InterviewState interviewState = Current ?? await StartCoreAsync(cancellationToken);
@@ -466,6 +467,11 @@ public class InterviewService : IInterviewService
                 return interviewState;
             }
         }
+
+        // What the client pressed is the agent's voice as it stands and the model has no say in it: it reads the same words in the
+        // answer and writes the prose on them. Recorded before the turn, so one that fails leaves the choice made.
+        if (voiceTags is not null)
+            interviewState.Agent.VoiceTags = [.. voiceTags.Select(tag => tag.ToString())];
 
         // The model reads the answer and writes through its tools.
         await ExchangeAsync(interviewState, answer, cancellationToken);

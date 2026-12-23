@@ -292,6 +292,11 @@ entry only, with every other description read back first, which is what keeps th
 voice is *recognised* — nobody has a ready sentence about how their own staff should sound — so it gets
 its own screen and its own form (several adjectives at a time, text box still open).
 
+**The words the client presses are the agent's `VoiceTags`, as they stand.** Every word on offer is one of Morgana's voice tags said in
+the client's language: the model chooses which to offer, the client which to press and C# records them, so nothing in between can
+reinterpret the choice. The list is the framework's own `PersonalityTag`, which reaches the model through the schema of `SetTraits`
+and is copied nowhere. `null` is an agent nobody has chosen them for, an empty list one that sounds as Morgana does.
+
 The `AgentFormatting` pass is the one place the loop stops for the client: letting a finished agent into
 the domain is the single decision of the interview that is theirs.
 
@@ -404,7 +409,7 @@ tool whose description has not been asked for is a different state from one whos
 deliberately empty and only a nullable field distinguishes them. **Every nullable string in
 `DomainDraft.cs` means "not asked yet."**
 
-**What survives that Alembic does not understand.** Every `AdditionalProperties` key is kept verbatim in
+**What survives that Alembic does not understand.** Every `AdditionalProperties` key but `VoiceTags` is kept verbatim in
 `AgentDraft.UnmodelledProperties` and written back untouched — the round-trip invariant must not depend on
 Alembic having a use for every key it meets.
 

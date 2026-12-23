@@ -216,6 +216,7 @@ Extension points follow one pattern: interface in `Interfaces/`, default impleme
 | `CompactHistoryCommand` | `ICommand` | `/compact`: folds the active agent's history on the record, reporting a progress widget. Like every command, it works with its own DI stack and never enters the turn pipeline |
 | `ConfigurationPromptResolverService` | `IPromptResolverService` | Two-tier resolution: framework prompts from `morgana.json`, domain from `agents.json`. Throws if one ID is declared in both |
 | `ConfigurationPromptComposerService` | `IPromptComposerService` | Assembles everything the model reads: the fenced two-layer prompt, tool descriptions, the per-turn held-context declaration, the colleagues declaration, a colleague's question |
+| `ConfigurationPersonalityFingerprintService` | `IPersonalityFingerprintService` | How each speaker sounds, for the channels that give Morgana a voice: the two personalities, the `VoiceTags` of the two JSON files and two numbers. Composed once at startup with no model. Refuses a tag outside `PersonalityTag` or one declared twice |
 | `ConfigurationAgentDirectoryService` | `IAgentDirectoryService` | Both halves of A2A discovery, plus `ValidateTrustConfiguration` and `ValidatePublishedAddress` |
 | `EmbeddedAgentConfigurationService` | `IAgentConfigurationService` | Merges every plugin's `agents.json`. Refuses a duplicated intent or prompt id, `other` and the seven framework prompt ids. Its refusals are fatal |
 | `HandlesIntentAgentRegistryService` | `IAgentRegistryService` | Discovers agents by attribute; bidirectional intent validation; validates `[ConsultsAgent]` |
@@ -342,6 +343,10 @@ entry is follows from the array it lives in**, never from a field inside it:
   `LandingDeclaration` (per turn, on the turn the user chose the agent by pressing Morgana's button),
   `QuarantinedToolResult` (in place of a tool result the guard withheld — a fact as well).
 
+A third property, **`VoiceTags`**, sits beside them and in each agent's entry of `agents.json`: how the speaker
+sounds, never composed into any prompt. An agent's tags are added to Morgana's, who declares only what holds beside
+every agent.
+
 Every injection opens with a **bracketed all-caps label at the head of its first line** — the idiom
 the prompt layers already use for `[TARGET]`. A template arrives spliced into somebody else's text,
 so where it begins has to be visible without being read. What may share that line is the block's own
@@ -388,6 +393,10 @@ a catch-up tell a missed reply from one already shown.
 
 **Adaptation** (`MorganaChannelAdapter.AdaptAsync`): short-circuit if it fits the budget, then an
 LLM-guided rewrite, then a Markdig template fallback. Never throws.
+
+**The fingerprint** (`PersonalityFingerprint`) tells a channel with a voice how the speaker sounds. `AdaptingChannelService`
+puts it on a message only once adapted, since the adapter hands the whole message to a paid model. The history carries one
+per speaker beside the messages, never on each of them. Its prompt is prose of the system prompt: a channel keeps it on its server.
 
 ## Persistence
 
@@ -440,7 +449,7 @@ names. Exporters configured under `Morgana:OpenTelemetry:Exporters`.
 
 ## Startup Validation
 
-Nine checks, each fatal, all guarding one failure shape: **a topology that validates cleanly and then
+Ten checks, each fatal, all guarding one failure shape: **a topology that validates cleanly and then
 fails or opens, silently.**
 
 1. Every configured intent has an agent and every agent an intent
@@ -453,6 +462,7 @@ fails or opens, silently.**
 7. Every admitted issuer — channel, partner and the ring alike — carries a name and a key of at least 256 bits and no name is admitted twice; every channel's `CallbackOrigins` is a bare http(s) origin
 8. `ValidateTrustConfiguration`: each `Partners[]` entry names somebody once, does something, is coherent per open direction and carries a key that can sign
 9. `ValidatePublishedAddress`: `PublicUrl`, where declared, is absolute, on a bearer-carrying scheme and names one interface
+10. Every prompt's `VoiceTags` are different ones of `PersonalityTag`
 
 **Where they run matters**: a refusal is a *startup* refusal only because `Program.cs` resolves the
 configuration and registry services immediately after building the container. Left lazy, the same

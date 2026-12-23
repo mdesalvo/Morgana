@@ -341,10 +341,10 @@
     /// <summary>
     /// Sends a typed answer; the answer that settles the last step hands the shell to the domain.
     /// </summary>
-    private async Task SendAsync(string said)
+    private async Task SendAsync((string Said, IReadOnlyList<PersonalityTag>? VoiceTags) reply)
     {
         // The answer is one engine turn, after which the shell follows wherever the interview went.
-        await TurnAsync(() => InterviewService.AnswerAsync(said));
+        await TurnAsync(() => InterviewService.AnswerAsync(reply.Said, reply.VoiceTags));
         AfterTurn();
     }
 
@@ -357,8 +357,8 @@
         if (InterviewService.Current is { } interview)
             interview.Chosen = true;
 
-        // The answer the button carries goes as if typed.
-        return SendAsync(choice.Value);
+        // The answer the button carries goes as if typed and chooses no voice.
+        return SendAsync((choice.Value, null));
     }
 
     /// <summary>

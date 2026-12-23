@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using Cauldron.Interfaces;
 using Cauldron.Messages;
+using Morgana.Contracts;
 
 namespace Cauldron.Services;
 
@@ -14,8 +15,8 @@ public class VoiceService : IVoiceService
     /// <summary>The bytes of a second of speech in the one format that every vendor's service delivers.</summary>
     private const double AudioBytesPerSecond = 24_000 * 2;
 
-    /// <summary>A reply waiting to be asked for: the conversation that pays for it and its words as they are said.</summary>
-    private sealed record PreparedSpeech(string ConversationId, string Text);
+    /// <summary>A reply waiting to be asked for: the conversation that pays for it, its words as they are said and the manner of whoever wrote them.</summary>
+    private sealed record PreparedSpeech(string ConversationId, string Text, PersonalityFingerprint? Fingerprint);
 
     /// <summary>The replies set aside, by the id that the browser asks with.</summary>
     private readonly ConcurrentDictionary<string, PreparedSpeech> preparedSpeeches = new();
@@ -59,7 +60,7 @@ public class VoiceService : IVoiceService
         => settings.DustLimiting.Enabled && spentDust.GetValueOrDefault(conversationId) >= settings.DustLimiting.BudgetPerConversation;
 
     /// <inheritdoc />
-    public string? Prepare(string conversationId, string text)
+    public string? Prepare(string conversationId, string text, PersonalityFingerprint? fingerprint)
     {
         // A reply made of emoji or of a picture alone has nothing for the vendor to say.
         string spokenText = markdownRenderer.ToSpokenText(text);
@@ -68,7 +69,7 @@ public class VoiceService : IVoiceService
 
         // The endpoint has no other guard than this id, so it must be impossible to guess: whoever held one could spend the visitor's dust.
         string speechId = RandomNumberGenerator.GetHexString(32, lowercase: true);
-        preparedSpeeches[speechId] = new PreparedSpeech(conversationId, spokenText);
+        preparedSpeeches[speechId] = new PreparedSpeech(conversationId, spokenText, fingerprint);
         return speechId;
     }
 
@@ -99,7 +100,7 @@ public class VoiceService : IVoiceService
         long audioBytes = 0;
         try
         {
-            await foreach (ReadOnlyMemory<byte> piece in textToSpeechService.GetStreamingAudioAsync(speech.Text, silenceDeadline.Token))
+            await foreach (ReadOnlyMemory<byte> piece in textToSpeechService.GetStreamingAudioAsync(speech.Text, speech.Fingerprint, silenceDeadline.Token))
             {
                 // The vendor has given a sign of life. How long the visitor's own connection takes to carry it is not its silence.
                 silenceDeadline.CancelAfter(Timeout.InfiniteTimeSpan);

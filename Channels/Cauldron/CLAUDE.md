@@ -137,6 +137,9 @@ Optional, off unless `Cauldron:TextToSpeech:Enabled`: a cloud vendor speaks the 
   leafs on their own is left alone until they come back to her screenful
 - **A page that goes away takes the voice with it**: a reload, a closed tab or a closed browser stops both the sound and the
   vendor's call. After a reload the horn is still on and Morgana speaks from the next reply
+- **Whoever wrote the reply decides its manner**: Morgana sends a `PersonalityFingerprint` with every message and once per speaker
+  with the history, so a recovered reply sounds as its push would have. It stays on the server and goes to the vendor alone.
+  An implementation uses the richest of its three levels that the vendor understands: Google takes the tags as a short style
 - **One audio format**: `ITextToSpeechService` delivers raw PCM, 24 kHz, 16 bit little-endian, mono, whatever the vendor. A new vendor is
   one implementation plus its name among the providers of `Program.cs`. What only it reads comes from `Options:AdditionalProperties`
 - **A vendor that fails is never told on the page**, whose text is whole: it goes to the Warning log and to
@@ -188,7 +191,7 @@ collide with the widget's CSS or inherit into its shadow root.
 | `Cauldron:TrustedImageDomains` | Bare host names Cauldron shows images from, over https only, emitted as CSP `img-src` beside `'self'`. An image from anywhere else is not rendered: Markdown shows its alt text and a card keeps only its caption |
 | `Cauldron:TextToSpeech` | `Enabled` (default false), `Provider` (`Google`), `TimeoutSeconds`: the longest silence allowed to the vendor |
 | `Cauldron:TextToSpeech:Connection` | `Endpoint` and `ApiKey`, a secret |
-| `Cauldron:TextToSpeech:Options` | `ModelId`, `VoiceId` and the `AdditionalProperties` that one vendor alone reads: `Style` for Google |
+| `Cauldron:TextToSpeech:Options` | `ModelId`, `VoiceId` and the `AdditionalProperties` that one vendor alone reads: for Google `Style`, a few words asked of every speaker ahead of the tags, such as an accent. Empty by default |
 | `Cauldron:TextToSpeech:Pricing` | `UsdPerMillionCharacters` and `UsdPerMinute`: a vendor that charges one way leaves the other at zero. They belong to the model, so they change with it |
 | `Cauldron:TextToSpeech:DustLimiting` | `Enabled`, `BudgetPerConversation` (20) and `SpentMessage` |
 | `Cauldron:OpenTelemetry:*` | `Enabled`, `ServiceName`, `OtlpEndpoint`. Metric `cauldron.security.events` counts each image withheld from a delivered reply, tagged by `security.door` (`markdown_image` or `card_image`) and `security.outcome`, never by domain: the host goes to the Warning log alone, never the whole URL. `cauldron.dust.consumed` and `cauldron.speech.failures` tell what the voice spends and when it fails |

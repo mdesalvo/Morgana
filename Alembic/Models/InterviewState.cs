@@ -147,22 +147,26 @@ public sealed class InterviewState
 
     /// <summary>
     /// Words offered for the agent's voice, picked several at a time; the pending list holds the ones Alembic is about to offer.
-    /// Nobody has a ready sentence about how their staff should sound, so the client recognises words instead of dictating them.
+    /// Nobody has a ready sentence about how their staff should sound, so the client recognises words instead of dictating them;
+    /// the ones they press become the agent's voice tags as they stand.
     /// </summary>
-    public IReadOnlyList<string> Traits { get; set; } = [];
+    public IReadOnlyList<Trait> Traits { get; set; } = [];
 
     /// <inheritdoc cref="Traits" />
-    public List<string> PendingTraits { get; } = [];
+    public List<Trait> PendingTraits { get; } = [];
 
     /// <summary>
-    /// The offered words the agent's voice already carries, so the cloud opens showing the voice that exists.
-    /// A word is lit only because the prose contains it, whole and ignoring case, never because it means something similar:
-    /// the words are the client's to recognise, not Alembic's to put in their mouth.
+    /// The offered tags the agent's voice already carries, so the cloud opens showing the voice that exists.
+    /// An agent nobody has chosen tags for is read off its prose, where a word is lit only because it stands there, whole and ignoring case,
+    /// never because it means something similar: the words are the client's to recognise, not Alembic's to put in their mouth.
     /// </summary>
-    public IReadOnlyList<string> TraitsTaken =>
-        Agent.Personality is { Length: > 0 } voice
-            ? [.. Traits.Where(trait => Carries(voice, trait))]
-            : [];
+    public IReadOnlyList<PersonalityTag> TraitsTaken =>
+    [
+        // The tags in the order the client pressed them, which reopening the cloud must not shuffle; else the words the prose already says.
+        .. (Agent.VoiceTags?.SelectMany(voiceTag => Traits.Where(trait => string.Equals(trait.Tag.ToString(), voiceTag, StringComparison.OrdinalIgnoreCase)))
+            ?? Traits.Where(trait => Carries(Agent.Personality ?? string.Empty, trait.Word)))
+           .Select(trait => trait.Tag)
+    ];
 
     /// <summary>
     /// Whether a piece of prose uses a word, as a word and not as part of a longer one.
@@ -206,6 +210,7 @@ public sealed class InterviewState
         ["agentTarget"] = Agent.Target,
         ["agentTerritory"] = Agent.Territory,
         ["agentPersonality"] = Agent.Personality,
+        ["agentVoiceTags"] = Agent.VoiceTags is null ? null : string.Join(", ", Agent.VoiceTags),
         ["agentInstructions"] = Agent.Instructions,
         ["agentFormatting"] = Agent.Formatting,
 

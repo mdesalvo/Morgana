@@ -404,7 +404,9 @@ public class ConversationLifecycleService : IConversationLifecycleService, IDisp
         return
         [
             .. missed.Select((message, index) => ToChannelMessage(
-                message, index == missed.Length - 1 ? history.ConversationMetadata : null))
+                message,
+                index == missed.Length - 1 ? history.ConversationMetadata : null,
+                history.PersonalityFingerprints?.GetValueOrDefault(message.AgentName)))
         ];
     }
 
@@ -489,7 +491,7 @@ public class ConversationLifecycleService : IConversationLifecycleService, IDisp
     /// Turns a reply read back from the history into the message a push would have carried.
     /// It goes on screen through the same path as a reply that was never missed.
     /// </summary>
-    private static ChannelMessage ToChannelMessage(MorganaChatMessage message, ConversationMetadata? conversationMetadata) =>
+    private static ChannelMessage ToChannelMessage(MorganaChatMessage message, ConversationMetadata? conversationMetadata, PersonalityFingerprint? personalityFingerprint) =>
         // The push the reply would have been.
         new()
         {
@@ -498,6 +500,7 @@ public class ConversationLifecycleService : IConversationLifecycleService, IDisp
             Text = message.Text,
             Timestamp = message.Timestamp,
             AgentName = message.AgentName,
+            PersonalityFingerprint = personalityFingerprint,
             AgentCompleted = message.AgentCompleted,
             QuickReplies = message.QuickReplies,
             RichCard = message.RichCard

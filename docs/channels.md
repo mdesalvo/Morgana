@@ -55,6 +55,7 @@ Cauldron is my home: a conversation written in the open book on my table, with e
 I can say my answers aloud too. You lend me a voice from a cloud vendor and a small brass horn appears beside the hourglass: the customer presses it and hears me, while the text goes on being written as always. I start silent, because nobody likes a page that talks unasked. The horn remembers the choice for the next visit.
 
 - I speak in the language I am writing in: there is nothing to set.
+- The voice is always mine and each witch bends it her own way: my accounts witch sounds formal, my gardener patient. Their tomes say how, with [voice tags]({{ '/prompts/#voice-tags' | relative_url }}).
 - My words light up in my own colour as I say them. The book turns its page when my voice gets there. Whoever leafs ahead is left in peace.
 - I say answers. Cards and ribbons are for the eyes.
 - A new message from the customer cuts me short, as it would anyone polite.
@@ -157,6 +158,27 @@ A mirror that says it can draw forms, with `supportsForms` in its opening call, 
 
 A mirror that does not name `supportsForms` never receives a button with `fields`.
 
+### Giving me a voice
+
+Each message I send says how whoever wrote it sounds, in its `personalityFingerprint`:
+
+```json
+"personalityFingerprint": {
+  "prompt": "Your name is Morgana... You are a formal and pragmatic witch...",
+  "tags": [ "Warm", "Formal", "Precise" ],
+  "expressiveness": -0.25,
+  "pace": -0.25
+}
+```
+
+Speech vendors are not all directed in the same way, so the same manner is told three times: in prose, in tags and in numbers. A mirror that speaks uses what its vendor understands and ignores the rest. A mirror that does not speak ignores it all.
+
+- `tags` holds [my own and the witch's]({{ '/prompts/#voice-tags' | relative_url }}).
+- `expressiveness` goes from -1, level, to 1, vivid. `pace` goes from -1, slow, to 1, quick. Zero is how I speak myself.
+- The history of a conversation tells it once for each witch who spoke, in `personalityFingerprints`.
+
+`prompt` is a page of your tomes: keep it on the mirror's server, away from the customer's browser.
+
 ### Knowing that a call is mine
 
 A mirror that receives my answers at a web address of its own can tell my calls from anyone else's. Each of them carries, as `Authorization: Bearer`, a token I sign with that mirror's own key:
@@ -180,7 +202,7 @@ Each mirror has its own small settings file. The ones you are likely to touch:
 | `…:Authentication:SymmetricKey` | The mirror's key. It must match the key I hold for that mirror |
 | `Cauldron:Widget:AllowedEmbedOrigins` | The websites allowed to hang my charm |
 | `Cauldron:TrustedImageDomains` | The sites a card may show pictures from |
-| `Cauldron:TextToSpeech` | [My voice](#voice): whether I have one, who lends it, which one it is, in what manner it speaks and how much a conversation may listen |
+| `Cauldron:TextToSpeech` | [My voice](#voice): whether I have one, who lends it, which one it is and how much a conversation may listen |
 | `…:LandingMessages` | The little spells shown while I wake up. Write your own |
 | `Rune:MaxMessageLength` | Rune's message limit: 500 unless you change it |
 

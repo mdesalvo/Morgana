@@ -1,3 +1,5 @@
+using Morgana.Contracts;
+
 namespace Cauldron.Interfaces;
 
 /// <summary>Turns text into speech through the vendor that a customer subscribes to.</summary>
@@ -5,5 +7,9 @@ namespace Cauldron.Interfaces;
 public interface ITextToSpeechService
 {
     /// <summary>Speaks <paramref name="text"/> in the language it is written in, piece by piece as the vendor makes it, throwing when the vendor refuses or breaks off.</summary>
-    IAsyncEnumerable<ReadOnlyMemory<byte>> GetStreamingAudioAsync(string text, CancellationToken cancellationToken);
+    /// <param name="fingerprint">
+    /// How the speaker sounds, on three levels of which an implementation uses the richest that its vendor understands;
+    /// null leaves the voice to its own manner.
+    /// </param>
+    IAsyncEnumerable<ReadOnlyMemory<byte>> GetStreamingAudioAsync(string text, PersonalityFingerprint? fingerprint, CancellationToken cancellationToken);
 }

@@ -33,9 +33,14 @@ public record ResumeConversationResponse(
 /// </summary>
 /// <param name="Messages">Conversation messages in chronological order across all participating agents.</param>
 /// <param name="ConversationMetadata">The conversation as every pushed message describes it: the dust level and the channel's reply wait.</param>
+/// <param name="PersonalityFingerprints">
+/// How each agent of the transcript sounds, by its AgentName, so that a reply recovered from here sounds as its push would have.
+/// Told once for each speaker: the messages of a long conversation would otherwise repeat the same few personalities.
+/// </param>
 public record ConversationHistoryResponse(
     MorganaChatMessage[] Messages,
-    ConversationMetadata ConversationMetadata);
+    ConversationMetadata ConversationMetadata,
+    IReadOnlyDictionary<string, PersonalityFingerprint>? PersonalityFingerprints = null);
 
 /// <summary>
 /// Response body of <c>GET /api/morgana/commands</c> (200 OK) listing every command Morgana executes on a conversation's behalf.
