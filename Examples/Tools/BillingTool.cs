@@ -5,7 +5,7 @@ using Examples.Data;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
 using Morgana.AI;
-using Morgana.AI.Tools;
+using Morgana.AI.Abstractions;
 using Morgana.AI.Attributes;
 
 namespace Examples.Tools;

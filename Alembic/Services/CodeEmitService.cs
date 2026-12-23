@@ -140,7 +140,7 @@ public class CodeEmitService : ICodeEmitService
         sb.AppendLine("using Microsoft.Extensions.Logging;");
         sb.AppendLine("using Morgana.AI;");
         sb.AppendLine("using Morgana.AI.Attributes;");
-        sb.AppendLine("using Morgana.AI.Tools;");
+        sb.AppendLine("using Morgana.AI.Abstractions;");
         sb.AppendLine();
         sb.AppendLine(CultureInfo.InvariantCulture, $"namespace {codeNamespace}.Tools;");
         sb.AppendLine();

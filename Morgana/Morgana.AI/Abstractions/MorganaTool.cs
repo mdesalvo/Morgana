@@ -3,11 +3,10 @@ using System.Text.Json;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
-using Morgana.AI.Abstractions;
 using Morgana.AI.Providers;
 using Morgana.Contracts;
 
-namespace Morgana.AI.Tools;
+namespace Morgana.AI.Abstractions;
 
 /// <summary>
 /// Base class of every tool class, holding the base tools every agent has ahead of its own and the session of the turn in flight.
@@ -178,25 +177,25 @@ public class MorganaTool
         foreach (QuickReply quickReply in quickReplies)
         {
             // The sentence with the place of every field taken out: a brace still standing is a placeholder without its field.
-            List<QuickReplyField> fields = quickReply.Fields ?? [];
-            string sentenceWithoutFields = fields.Aggregate(quickReply.Value,
+            List<QuickReplyField> quickReplyFields = quickReply.Fields ?? [];
+            string sentenceWithoutFields = quickReplyFields.Aggregate(quickReply.Value,
                 (sentence, field) => sentence.Replace($"{{{field.Id}}}", string.Empty, StringComparison.Ordinal));
 
             // The first fault found is the one that the model is told, a button at a time.
             string? refusal = quickReply switch
             {
                 // The exit must leave at the first press.
-                { Termination: true } when fields.Count > 0 => "the exit button carries no 'fields'",
+                { Termination: true } when quickReplyFields.Count > 0 => "the exit button carries no 'fields'",
 
                 // A field that the sentence never names would ask for a value and lose it.
-                _ when fields.Any(field => !quickReply.Value.Contains($"{{{field.Id}}}", StringComparison.Ordinal))
+                _ when quickReplyFields.Any(field => !quickReply.Value.Contains($"{{{field.Id}}}", StringComparison.Ordinal))
                     => "every field's 'id' must appear between braces in 'value'",
 
                 // A placeholder without its field would reach the agent as it stands.
                 _ when sentenceWithoutFields.Contains('{') => "every placeholder in 'value' needs its field",
 
                 // A list with nothing in it could never be answered and the form never sent.
-                _ when fields.Any(field => field is { Input: QuickReplyFieldInput.Choice, Options: not { Count: > 0 } })
+                _ when quickReplyFields.Any(field => field is { Input: QuickReplyFieldInput.Choice, Options: not { Count: > 0 } })
                     => "a 'choice' field needs its 'options'",
 
                 // Any other button can be drawn and sent.

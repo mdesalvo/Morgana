@@ -5,7 +5,7 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging.Abstractions;
 using Morgana.AI.Providers;
 using Morgana.AI.Services;
-using Morgana.AI.Tools;
+using Morgana.AI.Abstractions;
 using Morgana.Contracts;
 using PromptHarness.Infrastructure;
 using Xunit;

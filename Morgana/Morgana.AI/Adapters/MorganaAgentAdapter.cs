@@ -13,7 +13,7 @@ using Morgana.AI.ChatClients;
 using Morgana.AI.Interfaces;
 using Morgana.AI.Providers;
 using Morgana.AI.Services;
-using Morgana.AI.Tools;
+using Morgana.AI.Abstractions;
 
 namespace Morgana.AI.Adapters;
 

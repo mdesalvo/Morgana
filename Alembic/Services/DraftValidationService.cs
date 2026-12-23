@@ -2,7 +2,7 @@ using Alembic.Interfaces;
 using Alembic.Models;
 using Morgana.AI;
 using Morgana.AI.Adapters;
-using Morgana.AI.Tools;
+using Morgana.AI.Abstractions;
 
 namespace Alembic.Services;
 

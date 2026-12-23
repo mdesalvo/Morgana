@@ -1,6 +1,6 @@
 using System.ComponentModel;
 using Microsoft.Extensions.Logging;
-using Morgana.AI.Tools;
+using Morgana.AI.Abstractions;
 using Morgana.AI.Attributes;
 
 namespace PoisonedPlugin;
