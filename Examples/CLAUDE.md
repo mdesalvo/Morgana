@@ -14,7 +14,7 @@ its tools from. It is what an author reads to learn how a domain is written for 
   `Gardening` consult each other: what to buy depends on the season and what the season suggests has to be
   in stock. A colleague never consults a further one, so neither shape can loop.
 - **Tools acquired at runtime**: `GardeningAgent` has no tool class and an empty context vocabulary;
-  its tools come from `GardeningMCP`, which reads the almanac from four tables grafted onto `Products`
+  its tools come from `GardeningMCP`, which reads the almanac from five tables grafted onto `Products`
   by `Sku`. A plant without a care sheet has no page. A page is found from the customer's own words for
   the plant, through the names it goes by; the sku is only a second door.
 

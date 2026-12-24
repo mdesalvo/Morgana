@@ -125,6 +125,9 @@ public sealed class HarnessSmokeTests
         ];
         Assert.Equal([.. expectedSkus.Order(StringComparer.Ordinal)], listedSkus);
 
+        // A season missing from the listing sends the gardener to open that plant's page to find it.
+        Assert.All(plantListing.GetProperty("plants").EnumerateArray(), listedPlant => Assert.True(listedPlant.GetProperty("monthsInSeason").GetArrayLength() > 0, $"ListPlants listed no month in season for {listedPlant.GetProperty("sku").GetString()}."));
+
         // An alias shared by two plants would send the customer's words to the wrong page.
         HashSet<string> seenAliases = new HashSet<string>(StringComparer.Ordinal);
         foreach (JsonElement listedPlant in plantListing.GetProperty("plants").EnumerateArray())
@@ -227,6 +230,9 @@ public sealed class HarnessSmokeTests
             // A plant without a calendar leaves the gardener with nothing to say about the year.
             Assert.True(plantPage.GetProperty("calendar").GetArrayLength() > 0, $"GetPlantPage listed no calendar for {listedSku}.");
 
+            // A plant without a season is never offered to a customer who asks what to buy now.
+            Assert.True(plantPage.GetProperty("monthsInSeason").GetArrayLength() > 0, $"GetPlantPage listed no month in season for {listedSku}.");
+
             // A photographed plant carries the address of its photo and every other plant carries none.
             if (photographedSkus.Contains(listedSku))
             {
@@ -243,6 +249,9 @@ public sealed class HarnessSmokeTests
         // The plants that the twelve months mention, to be compared with the listing.
         HashSet<string> skusWithTasks = new HashSet<string>(StringComparer.Ordinal);
 
+        // The plants that the twelve months hold in season, to be compared with the same listing.
+        HashSet<string> skusInSeason = new HashSet<string>(StringComparer.Ordinal);
+
         // Every month of the year must have something to do.
         for (int month = 1; month <= 12; month++)
         {
@@ -256,10 +265,21 @@ public sealed class HarnessSmokeTests
             // The plants that this month mentions join the ones seen so far.
             foreach (JsonElement seasonalTask in seasonalTasks.GetProperty("tasks").EnumerateArray())
                 skusWithTasks.Add(seasonalTask.GetProperty("sku").GetString() ?? string.Empty);
+
+            // A month with nothing in season would send the gardener back to opening every page.
+            JsonElement plantsInSeason = seasonalTasks.GetProperty("plantsInSeason");
+            Assert.True(plantsInSeason.GetArrayLength() > 0, $"GetSeasonalTasks listed no plant in season for month {month}.");
+
+            // The plants in season this month join the ones seen so far.
+            foreach (JsonElement plantInSeason in plantsInSeason.EnumerateArray())
+                skusInSeason.Add(plantInSeason.GetProperty("sku").GetString() ?? string.Empty);
         }
 
         // A plant that no month mentions has a calendar that never reaches the user.
         Assert.Equal([.. listedSkus.Order(StringComparer.Ordinal)], [.. skusWithTasks.Order(StringComparer.Ordinal)]);
+
+        // A plant that no month holds in season would never be suggested.
+        Assert.Equal([.. listedSkus.Order(StringComparer.Ordinal)], [.. skusInSeason.Order(StringComparer.Ordinal)]);
     }
 
     /// <summary>Opens a client on the gardening server at the address that the shipped agent names.</summary>

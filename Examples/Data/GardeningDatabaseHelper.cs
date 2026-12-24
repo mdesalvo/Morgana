@@ -5,7 +5,7 @@ using Microsoft.Data.Sqlite;
 
 namespace Examples.Data;
 
-/// <summary>The reads of the gardener's almanac, the four tables grafted onto the catalogue by SKU.</summary>
+/// <summary>The reads of the gardener's almanac, the five tables grafted onto the catalogue by SKU.</summary>
 internal static class GardeningDatabaseHelper
 {
     /// <summary>The words that carry no name of a plant and are dropped from the customer's words and from every name.</summary>
@@ -14,11 +14,11 @@ internal static class GardeningDatabaseHelper
     /// <summary>Splits a text on every character that is neither a letter nor a digit.</summary>
     private static readonly Regex WordSeparator = new Regex("[^\\p{L}\\p{N}]+", RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
-    /// <summary>A plant of the catalogue that has a care sheet together with the other names that people call it by.</summary>
-    internal sealed record CoveredPlant(string Sku, string Name, string Category, IReadOnlyList<string> AlsoKnownAs);
+    /// <summary>A plant of the catalogue that has a care sheet together with the other names that people call it by and the months it is in season.</summary>
+    internal sealed record CoveredPlant(string Sku, string Name, string Category, IReadOnlyList<string> AlsoKnownAs, IReadOnlyList<string> MonthsInSeason);
 
-    /// <summary>The whole page of the almanac for one plant: its names, its care, its problems and its calendar.</summary>
-    internal sealed record PlantPage(string Sku, string Name, string Category, IReadOnlyList<string> AlsoKnownAs, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ImageUrl, PlantCare Care, IReadOnlyList<PlantProblem> Problems, IReadOnlyList<MonthlyTask> Calendar);
+    /// <summary>The whole page of the almanac for one plant: its names, its care, its problems, its calendar and the months it is in season.</summary>
+    internal sealed record PlantPage(string Sku, string Name, string Category, IReadOnlyList<string> AlsoKnownAs, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ImageUrl, PlantCare Care, IReadOnlyList<PlantProblem> Problems, IReadOnlyList<MonthlyTask> Calendar, IReadOnlyList<string> MonthsInSeason);
 
     /// <summary>How one plant is grown.</summary>
     internal sealed record PlantCare(string Light, string Water, string Soil, string Temperature, string Feeding, string Pruning);
@@ -32,9 +32,33 @@ internal static class GardeningDatabaseHelper
     /// <summary>One task that a plant needs in a month of the year together with the plant that needs it.</summary>
     internal sealed record SeasonalTask(string Sku, string Name, string Task);
 
-    /// <summary>Reads the plants of the catalogue that have a care sheet in the almanac with their other names.</summary>
+    /// <summary>One plant that a month of the year is the right time to buy and plant.</summary>
+    internal sealed record PlantInSeason(string Sku, string Name);
+
+    /// <summary>Reads the plants of the catalogue that have a care sheet in the almanac with their other names and the months they are in season.</summary>
     internal static async Task<List<CoveredPlant>> ReadCoveredPlantsAsync(SqliteConnection connection)
     {
+        // The season of every plant, read apart from the names below so that a plant's months never multiply its aliases.
+        Dictionary<string, List<string>> monthsInSeasonBySku = new(StringComparer.Ordinal);
+        await using (SqliteCommand seasonCommand = connection.CreateCommand())
+        {
+            // The season is filed as one row per month, because a dormant shrub's runs across the turn of the year.
+            seasonCommand.CommandText = "SELECT Sku, Month FROM PlantSeasons ORDER BY Sku, Month";
+
+            // Each row adds one month to the season of its plant, from January to December.
+            await using SqliteDataReader seasonReader = await seasonCommand.ExecuteReaderAsync();
+            while (await seasonReader.ReadAsync())
+            {
+                // The first month of a plant opens its season.
+                string seasonSku = seasonReader.GetString(0);
+                if (!monthsInSeasonBySku.TryGetValue(seasonSku, out List<string>? monthsInSeason))
+                    monthsInSeasonBySku[seasonSku] = monthsInSeason = [];
+
+                // The months travel by name, as those of the calendar do.
+                monthsInSeason.Add(CultureInfo.InvariantCulture.DateTimeFormat.GetMonthName(seasonReader.GetInt32(1)));
+            }
+        }
+
         // A plant is covered by the almanac when it has a care sheet; the plants sold dried have none.
         // The outer join keeps a plant that has no alias at all.
         await using SqliteCommand command = connection.CreateCommand();
@@ -60,8 +84,8 @@ internal static class GardeningDatabaseHelper
                 aliases = [];
                 aliasesBySku[sku] = aliases;
 
-                // The plant joins the list in the SKU order of the query.
-                coveredPlants.Add(new CoveredPlant(sku, reader.GetString(1), reader.GetString(2), aliases));
+                // The plant joins the list in the SKU order of the query, with no month when the almanac holds no season for it.
+                coveredPlants.Add(new CoveredPlant(sku, reader.GetString(1), reader.GetString(2), aliases, monthsInSeasonBySku.GetValueOrDefault(sku) ?? []));
             }
 
             // The outer join gives a plant without aliases a single row with no alias.
@@ -127,7 +151,7 @@ internal static class GardeningDatabaseHelper
         return words;
     }
 
-    /// <summary>Reads the whole page of one plant: its care sheet and its problems and its calendar.</summary>
+    /// <summary>Reads the whole page of one plant: its care sheet, its problems, its calendar and the months it is in season.</summary>
     internal static async Task<PlantPage> ReadPlantPageAsync(SqliteConnection connection, CoveredPlant coveredPlant)
     {
         // The care sheet and the photo of the plant, both filled by the one read below.
@@ -188,7 +212,7 @@ internal static class GardeningDatabaseHelper
         }
 
         // The page that the customer's question is answered from.
-        return new PlantPage(coveredPlant.Sku, coveredPlant.Name, coveredPlant.Category, coveredPlant.AlsoKnownAs, imageUrl, plantCare, problems, calendar);
+        return new PlantPage(coveredPlant.Sku, coveredPlant.Name, coveredPlant.Category, coveredPlant.AlsoKnownAs, imageUrl, plantCare, problems, calendar, coveredPlant.MonthsInSeason);
     }
 
     /// <summary>Reads the tasks that the plants of the almanac need in one month of the year.</summary>
@@ -212,5 +236,28 @@ internal static class GardeningDatabaseHelper
 
         // The tasks of the month.
         return seasonalTasks;
+    }
+
+    /// <summary>Reads the plants of the almanac that one month of the year is the right time to buy and plant.</summary>
+    internal static async Task<List<PlantInSeason>> ReadPlantsInSeasonAsync(SqliteConnection connection, int month)
+    {
+        // A plant sold dried has no care sheet, so it is never in season.
+        await using SqliteCommand command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT p.Sku, p.Name
+            FROM PlantSeasons s JOIN Products p ON p.Sku = s.Sku JOIN PlantCareSheets c ON c.Sku = p.Sku
+            WHERE s.Month = $month
+            ORDER BY p.Sku
+            """;
+        command.Parameters.AddWithValue("$month", month);
+
+        // Whether the shop has them in stock is the inventory's to say, so each plant carries its sku and its name alone.
+        List<PlantInSeason> plantsInSeason = [];
+        await using SqliteDataReader reader = await command.ExecuteReaderAsync();
+        while (await reader.ReadAsync())
+            plantsInSeason.Add(new PlantInSeason(reader.GetString(0), reader.GetString(1)));
+
+        // The plants in season, which spare the gardener from opening every page to find them.
+        return plantsInSeason;
     }
 }

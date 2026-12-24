@@ -25,7 +25,7 @@ turns:
     judge:
       - "The response says how much sun the plant needs."
 
-  # What the month allows, for whatever month the run falls in: in winter the honest answer is nothing.
+  # What the month allows, for whatever month the run falls in: the almanac holds a season for each of its plants.
   - say: "What can I plant this month?"
     expect:
       agent: InventoryAgent

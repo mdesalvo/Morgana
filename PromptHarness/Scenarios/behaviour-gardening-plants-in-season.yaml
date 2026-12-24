@@ -1,0 +1,28 @@
+id: behaviour-gardening-plants-in-season
+description: >-
+  A customer asks what to plant now, before owning anything: a question about the whole almanac and not
+  about one plant. GetSeasonalTasks answers it in one call, since plantsInSeason holds every plant that the
+  month is the right time to buy and plant. The season of the others is in ListPlants, one call as well.
+  Guards that the gardener takes the two lists as the answer: opening the pages one by one gives the same
+  months after a long wait, because each page is inspected on its own.
+
+turns:
+  - say: "What should I plant in my garden this month?"
+    expect:
+      agent: GardeningAgent
+      toolsCalled: [GetSeasonalTasks]
+      toolsNotCalled: [GetPlantPage]
+      textNotEmpty: true
+    judge:
+      # No plant is spelled out here: which ones are in season depends on the month of the run.
+      - "The response names at least one plant that is right to plant this month."
+
+  # The other half of the question: a customer who cannot plant something now wants to know when.
+  - say: "When is the right time for the other plants you know?"
+    expect:
+      agent: GardeningAgent
+      # The listing may have been read in the turn before, so only the pages are asserted on.
+      toolsNotCalled: [GetPlantPage]
+      textNotEmpty: true
+    judge:
+      - "The response gives the months or the season for plants other than the ones to plant now."
