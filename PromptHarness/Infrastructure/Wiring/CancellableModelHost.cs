@@ -103,8 +103,11 @@ public sealed class CancellableModelHost : IAsyncDisposable
     /// <summary>A tool that only the inventory agent offers.</summary>
     private const string InventoryOnlyTool = "CreatePurchaseOrder";
 
-    /// <summary>A tool that only the billing agent offers, which is how it reaches the inventory agent.</summary>
-    private const string BillingOnlyTool = "consult_inventory";
+    /// <summary>A tool that only the billing agent offers.</summary>
+    private const string BillingOnlyTool = "GetInvoiceDetails";
+
+    /// <summary>The tool through which the billing agent reaches the inventory agent.</summary>
+    private const string ConsultInventoryTool = "consult_inventory";
 
     /// <summary>The tool that the inventory agent calls in its first round.</summary>
     private const string CatalogueTool = "GetProductCatalog";
@@ -389,7 +392,7 @@ public sealed class CancellableModelHost : IAsyncDisposable
         if (offersInventoryTool)
             return ModelCallKind.InventoryAgent;
 
-        // Only the billing agent holds the tool that reaches the inventory agent.
+        // Only the billing agent reads an invoice: the tool that reaches the inventory agent is the gardener's too.
         if (toolNames.Contains(BillingOnlyTool, StringComparer.Ordinal))
             return ModelCallKind.BillingAgent;
 
@@ -492,7 +495,7 @@ public sealed class CancellableModelHost : IAsyncDisposable
             // The billing agent asks the inventory agent first and relays its answer in the next round.
             case ModelCallKind.BillingAgent:
                 return round == 0
-                    ? [ToolCallFrame(BillingOnlyTool, ConsultationArguments(request))]
+                    ? [ToolCallFrame(ConsultInventoryTool, ConsultationArguments(request))]
                     : TextFrames("Here ", "is ", "what ", "I ", "found.");
 
             // The inventory agent answers a colleague in one sentence of facts.
@@ -510,7 +513,7 @@ public sealed class CancellableModelHost : IAsyncDisposable
     {
         // The schema of the consultation tool, as the agent offered it in this very request.
         JsonNode? consultationTool = (request?["tools"] as JsonArray ?? [])
-            .FirstOrDefault(tool => tool?["function"]?["name"]?.GetValue<string>() == BillingOnlyTool);
+            .FirstOrDefault(tool => tool?["function"]?["name"]?.GetValue<string>() == ConsultInventoryTool);
 
         // The arguments start empty and take one entry per parameter of the schema.
         JsonObject arguments = new JsonObject();

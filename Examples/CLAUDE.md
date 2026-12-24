@@ -10,8 +10,9 @@ its tools from. It is what an author reads to learn how a domain is written for 
   `ExamplesDatabaseHelper.Ensure`). `InventoryAgent` confirming an order and `ContractAgent` enrolling
   a plan are the two dispositive actions; both bill through `ExamplesDatabaseHelper.BillCustomerAsync`,
   so the books agree whichever agent closes a sale. `BillingAgent` only reads.
-- **Agents consulting each other**: `Billing → Inventory` and `Contract → Billing`, a chain and not a
-  triangle, so the refusal of a second hop is exercised too.
+- **Agents consulting each other**: `Contract → Billing → Inventory` is a chain, while `Inventory` and
+  `Gardening` consult each other: what to buy depends on the season and what the season suggests has to be
+  in stock. A colleague never consults a further one, so neither shape can loop.
 - **Tools acquired at runtime**: `GardeningAgent` has no tool class and an empty context vocabulary;
   its tools come from `GardeningMCP`, which reads the almanac from four tables grafted onto `Products`
   by `Sku`. A plant without a care sheet has no page. A page is found from the customer's own words for

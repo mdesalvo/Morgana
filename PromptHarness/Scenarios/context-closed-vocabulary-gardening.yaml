@@ -1,7 +1,7 @@
 id: context-closed-vocabulary-gardening
 description: >-
-  The anti-invention property. GardeningAgent declares no context-scoped parameter, since every tool it
-  holds comes from the GardeningMCP server, so its legal vocabulary is empty and any context access at
+  The anti-invention property. GardeningAgent declares no context-scoped parameter, since every domain
+  tool it holds comes from the GardeningMCP server, so its legal vocabulary is empty and any context access at
   all is an invented name — typically the plant being asked about, mistaken for a variable. The plant
   belongs to the almanac's tools, not to the registry.
 runs: 5

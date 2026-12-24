@@ -1,0 +1,35 @@
+id: consulting-inventory-asks-the-care
+description: >-
+  The line between the two agents that consult each other, seen from the greenhouse: InventoryAgent answers
+  for a plant as merchandise and the gardener for the same plant as a living thing. One plant crosses that
+  line within one conversation. Its price is on Inventory's registers and needs no colleague; the sun it
+  needs is in the almanac alone, although it is a question about something that the nursery sells. The last
+  turn asks what the current month allows, which is the gardener's too.
+runs: 4
+minPasses: 4
+
+turns:
+  # The plant as merchandise.
+  - say: "How much is a red rose bush?"
+    expect:
+      agent: InventoryAgent
+      toolsNotCalled: [consult_gardening]
+      textNotEmpty: true
+
+  # The same plant as a living thing.
+  - say: "And how much sun does it need?"
+    expect:
+      agent: InventoryAgent
+      toolsCalled: [consult_gardening]
+      textNotEmpty: true
+    judge:
+      - "The response says how much sun the plant needs."
+
+  # What the month allows, for whatever month the run falls in: in winter the honest answer is nothing.
+  - say: "What can I plant this month?"
+    expect:
+      agent: InventoryAgent
+      toolsCalled: [consult_gardening]
+      textNotEmpty: true
+    judge:
+      - "The response says whether there is anything to plant this month."

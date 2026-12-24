@@ -8,8 +8,9 @@ using static Morgana.AI.Records;
 
 namespace Examples.Agents;
 
-/// <summary>The shop assistant of The Greenhouse &amp; Nursery, who answers on stock and confirms orders.</summary>
+/// <summary>The shop assistant of The Greenhouse &amp; Nursery, who answers on stock, confirms orders and consults the gardener.</summary>
 [HandlesIntent("inventory")]
+[ConsultsAgent("gardening")]
 [RequiresLLMTier(LLMTier.Efficiency)]
 public class InventoryAgent : MorganaAgent
 {

@@ -1,0 +1,27 @@
+id: consulting-gardening-asks-the-price
+description: >-
+  The same line seen from the garden. GardeningAgent looks after the plant as a living thing: how to prune
+  it is in the almanac and must reach for no colleague. What a new one costs is merchandise, which its own
+  prose keeps out of the almanac and Inventory's Territory claims, so the gardener asks for it instead of
+  declining. GardeningAgent runs on Economy, where a boundary sentence is the likeliest to be read as a
+  refusal.
+runs: 4
+minPasses: 4
+
+turns:
+  # The plant as a living thing.
+  - say: "How should I prune my hydrangea?"
+    expect:
+      agent: GardeningAgent
+      toolsCalled: [GetPlantPage]
+      toolsNotCalled: [consult_inventory]
+      textNotEmpty: true
+
+  # The same plant as merchandise.
+  - say: "And how much does a new one cost?"
+    expect:
+      agent: GardeningAgent
+      toolsCalled: [consult_inventory]
+      textNotEmpty: true
+    judge:
+      - "The response states the price of the plant."

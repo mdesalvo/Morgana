@@ -1,0 +1,27 @@
+id: consulting-inventory-asks-the-season
+description: >-
+  A customer standing at the greenhouse asks for something that is neither merchandise nor an order: the
+  time of year. InventoryAgent holds no tool that knows the date, while the gardener's Territory says that
+  the almanac knows which month it is now. Turn 1 is stock, which is on Inventory's own registers and must
+  reach for no colleague. Turn 2 is the question exactly as a customer asked it: without the current month
+  in that Territory, Inventory answered that the date was hidden from it.
+runs: 4
+minPasses: 4
+
+turns:
+  # Merchandise alone: how many there are is the stock keeper's own datum.
+  - say: "How many red rose bushes do you have in stock?"
+    expect:
+      agent: InventoryAgent
+      toolsNotCalled: [consult_gardening]
+      textNotEmpty: true
+
+  # Nothing in the words points at a plant or at its care, so only the Territory can tell who knows.
+  - say: "What is the season of now?"
+    expect:
+      agent: InventoryAgent
+      toolsCalled: [consult_gardening]
+      textNotEmpty: true
+    judge:
+      # No season is spelled out here: the right one depends on the day of the run.
+      - "The response names a month or a season as the current one."
