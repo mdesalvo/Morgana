@@ -5,7 +5,7 @@ namespace Cauldron.Services;
 /// <summary>Holds Cauldron's meter with the counters and the attribute glossary that its metrics share.</summary>
 public static class Telemetry
 {
-    /// <summary>The single meter for all Cauldron metrics.</summary>
+    /// <summary>The single meter for all Cauldron metrics, whose name the traces of Morgana's voice share.</summary>
     public static readonly Meter CauldronMeter = new Meter("Cauldron");
 
     /// <summary>

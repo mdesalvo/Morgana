@@ -1,15 +1,19 @@
 using System.Reflection;
 using System.Text.Json;
-using Cauldron.Services.Interfaces;
 using Cauldron.Services.Messages;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
 namespace Cauldron.Services.Abstractions;
 
-/// <summary>One vendor of Morgana's voice, which brings its prices, its own connection and the service that speaks.</summary>
+/// <summary>One vendor of Morgana's voice, which brings its prices, its own connection and the client that speaks.</summary>
+/// <remarks>Every client delivers raw PCM at <see cref="SampleRate"/>, 16 bit little-endian, mono, converting whatever its vendor speaks, so nothing past it knows who spoke.</remarks>
 public abstract class MorganaTextToSpeechModel
 {
+    /// <summary>The samples in a second of speech, the one rate that the page can play.</summary>
+    public const int SampleRate = 24_000;
+
     /// <summary>The name that <c>Cauldron:TextToSpeech:Provider</c> gives to this vendor.</summary>
     public abstract string Provider { get; }
 
@@ -80,10 +84,10 @@ public abstract class MorganaTextToSpeechModel
     /// <summary>Tells everything that keeps the connection from reaching the vendor, each problem opening with the name of its field.</summary>
     public abstract IEnumerable<string> ValidateConnection(IConfigurationSection connectionSection);
 
-    /// <summary>Builds the service that speaks as the installation asks.</summary>
-    /// <param name="settings">The model, the voice and the retries that the vendor has to honour; the silence and the dust are watched by Cauldron itself.</param>
+    /// <summary>Builds the client that speaks each text with the model and the voice of its options, in the manner of the <c>PersonalityFingerprint</c> among their additional properties.</summary>
+    /// <param name="settings">The retries that the vendor has to honour and the model that the installation chose; the silence and the dust are watched by Cauldron itself.</param>
     /// <param name="httpClientFactory">Opens the connections to the vendor through the client named <c>TextToSpeech</c>, which carries no token of Cauldron's.</param>
-    public abstract ITextToSpeechService CreateTextToSpeechService(IConfigurationSection connectionSection, TextToSpeechSettings settings, IHttpClientFactory httpClientFactory);
+    public abstract ITextToSpeechClient CreateTextToSpeechClient(IConfigurationSection connectionSection, TextToSpeechSettings settings, IHttpClientFactory httpClientFactory);
 
     /// <summary>Reads the <c>voices.json</c> embedded in <paramref name="pluginAssembly"/> into the entry of each model that it lists.</summary>
     private static Dictionary<string, IConfigurationSection> ReadVoices(Assembly pluginAssembly)
@@ -150,13 +154,13 @@ public abstract class MorganaTextToSpeechModel<TConnection> : MorganaTextToSpeec
         => ValidateConnection(connectionSection.Get<TConnection>() ?? new TConnection());
 
     /// <inheritdoc />
-    public sealed override ITextToSpeechService CreateTextToSpeechService(IConfigurationSection connectionSection, TextToSpeechSettings settings, IHttpClientFactory httpClientFactory)
-        // The service speaks over the same connection that was validated.
-        => CreateTextToSpeechService(connectionSection.Get<TConnection>() ?? new TConnection(), settings, httpClientFactory);
+    public sealed override ITextToSpeechClient CreateTextToSpeechClient(IConfigurationSection connectionSection, TextToSpeechSettings settings, IHttpClientFactory httpClientFactory)
+        // The client speaks over the same connection that was validated.
+        => CreateTextToSpeechClient(connectionSection.Get<TConnection>() ?? new TConnection(), settings, httpClientFactory);
 
     /// <inheritdoc cref="ValidateConnection(IConfigurationSection)" />
     protected abstract IEnumerable<string> ValidateConnection(TConnection connection);
 
-    /// <inheritdoc cref="CreateTextToSpeechService(IConfigurationSection, TextToSpeechSettings, IHttpClientFactory)" />
-    protected abstract ITextToSpeechService CreateTextToSpeechService(TConnection connection, TextToSpeechSettings settings, IHttpClientFactory httpClientFactory);
+    /// <inheritdoc cref="CreateTextToSpeechClient(IConfigurationSection, TextToSpeechSettings, IHttpClientFactory)" />
+    protected abstract ITextToSpeechClient CreateTextToSpeechClient(TConnection connection, TextToSpeechSettings settings, IHttpClientFactory httpClientFactory);
 }

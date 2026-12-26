@@ -32,7 +32,7 @@
      * The horn lists the ids of the replies that may be heard. Each is asked for once, in order, then played while it is
      * still arriving. An id that leaves the list belongs to a turn that is over: she stops, as anyone interrupted does.
      */
-    // What every vendor's service delivers: 24000 samples a second, 16 bit, one channel.
+    // What every vendor's client delivers: 24000 samples a second, 16 bit, one channel.
     const RATE = 24000;
     // Sound kept ahead of the ear at the start, so that a late piece does not break a word. Seconds.
     const HEAD_START = .15;

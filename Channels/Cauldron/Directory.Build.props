@@ -13,6 +13,12 @@
     <AssemblyVersion>$(VersionPrefix)</AssemblyVersion>
     <FileVersion>$(VersionPrefix)</FileVersion>
 
+    <!-- The same version as in Morgana's own Directory.Build.props: the two move together. -->
+    <MicrosoftExtensionsAIVersion>10.11.1</MicrosoftExtensionsAIVersion>
+
+    <!-- The text-to-speech abstractions of Microsoft.Extensions.AI are marked experimental, yet they are the contract that every vendor of the voice answers to. -->
+    <NoWarn>$(NoWarn);MEAI001</NoWarn>
+
     <!-- Package Metadata -->
     <Authors>Marco De Salvo</Authors>
     <Company>Marco De Salvo</Company>

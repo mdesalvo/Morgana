@@ -1,8 +1,8 @@
 using Cauldron.Services.Abstractions;
-using Cauldron.Services.Interfaces;
 using Cauldron.Services.Messages;
 using Google.GenAI;
 using Google.GenAI.Types;
+using Microsoft.Extensions.AI;
 
 namespace Cauldron.TextToSpeechModels.Google;
 
@@ -27,7 +27,7 @@ public class GoogleTextToSpeechModel : MorganaTextToSpeechModel<GoogleConnection
     }
 
     /// <inheritdoc />
-    protected override ITextToSpeechService CreateTextToSpeechService(GoogleConnection connection, TextToSpeechSettings settings, IHttpClientFactory httpClientFactory)
+    protected override ITextToSpeechClient CreateTextToSpeechClient(GoogleConnection connection, TextToSpeechSettings settings, IHttpClientFactory httpClientFactory)
     {
         HttpOptions httpOptions = new HttpOptions
         {
@@ -42,10 +42,10 @@ public class GoogleTextToSpeechModel : MorganaTextToSpeechModel<GoogleConnection
         // Cauldron's own client for the vendor sets no limit on the whole call, which would cut a long reply short.
         ClientOptions clientOptions = new ClientOptions { HttpClientFactory = () => httpClientFactory.CreateClient("TextToSpeech") };
 
-        // One client speaks for every conversation, since the key and the voice are the installation's.
+        // One client speaks for every conversation, since the key is the installation's.
         // The connection alone decides how Google is reached, so no environment variable can switch it to Vertex AI or to another key.
         Client googleClient = new Client(enterprise: false, vertexAI: false, apiKey: connection.ApiKey, httpOptions: httpOptions, clientOptions: clientOptions);
-        return new GoogleTextToSpeechService(googleClient, settings.Options);
+        return new GoogleTextToSpeechClient(googleClient, settings.Options.ModelId!);
     }
 }
 

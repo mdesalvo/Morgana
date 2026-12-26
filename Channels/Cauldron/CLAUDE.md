@@ -143,7 +143,7 @@ Optional, off unless `Cauldron:TextToSpeech:Enabled`: a cloud vendor speaks the 
   it. **The horn serves what is there and never makes or replaces a recording**, so playing with it costs nothing. No conversation pays for
   the welcome. A failed recording is not kept: the next welcome tries again. No other reply is ever kept, being private to its conversation
 - **The horn's list is the only signal.** Ids are added as replies come and all leave when a turn is sent: an id gone from the list
-  is a voice cut short, which cancels the vendor's call too. The horn itself on and off is a pause that resumes from the same word,
+  is a voice cut short, which closes the vendor's call too and is a failure to nobody: not to the log, the metrics or the traces. The horn itself on and off is a pause that resumes from the same word,
   as is the widget's panel closed and opened again
 - **The words light up as they are heard**, in the colour of whoever speaks. No vendor tells which word is being said: `speech.js` counts the
   sounds each word makes, sets itself right at every pause of the voice and trusts nothing else. How letters become sounds is the `PHONETICS` of a language:
@@ -155,11 +155,13 @@ Optional, off unless `Cauldron:TextToSpeech:Enabled`: a cloud vendor speaks the 
 - **Whoever wrote the reply decides its manner**: Morgana sends a `PersonalityFingerprint` with every message and once per speaker
   with the history, so a recovered reply sounds as its push would have. It stays on the server and goes to the vendor alone.
   An implementation uses the richest of its three levels that the vendor understands: Google takes the tags as a short style
-- **One audio format**: `ITextToSpeechService` delivers raw PCM, 24 kHz, 16 bit little-endian, mono, whatever the vendor
+- **One audio format**: every vendor's client delivers raw PCM, 24 kHz, 16 bit little-endian, mono, whatever the vendor speaks
+- **The contract of a vendor is Microsoft's `ITextToSpeechClient`**, traced by its own OpenTelemetry wrapper. The fingerprint travels in the
+  additional properties of the options, under its type name. It holds prose of the prompts, so the wrapper never records sensitive data
 - **Cauldron knows no vendor**, neither in its code nor in its shipped settings, whose `Provider`, `Connection` and `Options`
   hold override markers that user-secrets or the environment replace. They are checked only while the voice is on
 - **A vendor is a plugin**: a `MorganaTextToSpeechModel<TConnection>` in a project of its own, which brings its name, the connection
-  that only it understands, the `ITextToSpeechService` that speaks and its `voices.json`. A new one is a new project with its line in
+  that only it understands, the `ITextToSpeechClient` that speaks and its `voices.json`. A new one is a new project with its line in
   `Cauldron.Blazor.csproj` or a DLL dropped into a plugin directory: `LoadPlugins` finds it by its type and no code of Cauldron changes
 - **A plugin is held to its contract as it loads**: one without a well-formed `voices.json` is logged and left out, which refuses startup
   only if it was the chosen one. Two plugins under the same `Provider` name refuse startup too
@@ -220,7 +222,7 @@ collide with the widget's CSS or inherit into its shadow root.
 | `Cauldron:TextToSpeech:Options` | `ModelId` and `VoiceId`, under the names the vendor serves them |
 | `Cauldron:TextToSpeech:Pricing` | Not shipped: the price of the model comes from the vendor's `voices.json`. `UsdPerMillionCharacters` and `UsdPerMinute` are declared here for a negotiated price or for a model that the file does not list |
 | `Cauldron:TextToSpeech:DustLimiting` | `Enabled`, `BudgetPerConversation` (20) and `SpentMessage` |
-| `Cauldron:OpenTelemetry:*` | `Enabled`, `ServiceName`, `OtlpEndpoint`. Metric `cauldron.security.events` counts each image withheld from a delivered reply, tagged by `security.door` (`markdown_image` or `card_image`) and `security.outcome`, never by domain: the host goes to the Warning log alone, never the whole URL. `cauldron.dust.consumed` and `cauldron.speech.failures` tell what the voice spends and when it fails |
+| `Cauldron:OpenTelemetry:*` | `Enabled`, `ServiceName`, `OtlpEndpoint`. Metric `cauldron.security.events` counts each image withheld from a delivered reply, tagged by `security.door` (`markdown_image` or `card_image`) and `security.outcome`, never by domain: the host goes to the Warning log alone, never the whole URL. `cauldron.dust.consumed` and `cauldron.speech.failures` tell what the voice spends and when it fails. Each call to its vendor is a trace, timed by `gen_ai.client.operation.duration` too |
 
 ## The book
 

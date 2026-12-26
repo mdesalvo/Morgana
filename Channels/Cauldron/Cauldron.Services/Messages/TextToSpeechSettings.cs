@@ -1,3 +1,4 @@
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 
 namespace Cauldron.Services.Messages;
@@ -14,7 +15,7 @@ public record TextToSpeechSettings
     /// <summary>How much patience the vendor is given, whichever it is.</summary>
     public TextToSpeechReliability Reliability { get; init; } = new TextToSpeechReliability();
 
-    /// <summary>Which voice speaks; its manner is each speaker's own and comes with the reply.</summary>
+    /// <summary>Which model speaks and with which voice, under the names that the vendor serves them; its manner is each speaker's own and comes with the reply.</summary>
     public TextToSpeechOptions Options { get; init; } = new TextToSpeechOptions();
 
     /// <summary>What the vendor charges for the model, as its <c>voices.json</c> says unless the installation declares a price of its own.</summary>
@@ -48,16 +49,6 @@ public record TextToSpeechReliability
 
     /// <summary>The seconds that the vendor may stay silent, before the first sound and between one piece and the next, before the reply is left to be read.</summary>
     public int TimeoutSeconds { get; init; }
-}
-
-/// <summary>The voice that Morgana speaks with.</summary>
-public record TextToSpeechOptions
-{
-    /// <summary>The name under which the vendor serves the model.</summary>
-    public string ModelId { get; init; } = string.Empty;
-
-    /// <summary>The name under which the vendor serves the voice.</summary>
-    public string VoiceId { get; init; } = string.Empty;
 }
 
 /// <summary>The prices of the vendor, which charges for the characters it reads, for the sound it makes or for both.</summary>

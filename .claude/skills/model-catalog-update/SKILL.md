@@ -132,7 +132,7 @@ A model enters a file only when all of these hold:
 
 - it is **generally available to the public** and **not retired**, by the same rules as the models;
 - it is a **text-to-speech model**: never transcription, live, translation, music or a chat model that also emits audio;
-- it **answers the API that the plugin's `ITextToSpeechService` calls**, streaming its sound. A model that only
+- it **answers the API that the plugin's `ITextToSpeechClient` calls**, streaming its sound. A model that only
   another API of the vendor serves would be priced but never heard;
 - the vendor publishes **the price of its sound**.
 

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net.Mime;
 using Cauldron.Blazor.Interfaces;
 using Cauldron.Blazor.Services;
 using Cauldron.Services;
@@ -7,8 +8,10 @@ using Cauldron.Services.Handlers;
 using Cauldron.Services.Interfaces;
 using Cauldron.Services.Messages;
 using Microsoft.AspNetCore.SignalR.Client;
+using Microsoft.Extensions.AI;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
 
 // Invariant before anything else runs, so no thread or circuit inherits the host's locale: the page
 // reads the same on a workstation set to it-IT and in a container with no LANG at all.
@@ -162,16 +165,21 @@ builder.Services.AddSingleton<ILogger>(sp =>
 // 3.1 OPENTELEMETRY
 // ==============================================================================
 // Cauldron exports its own metrics, the security events of the images it withheld and the dust and
-// failures of Morgana's voice, to an OTLP collector. Switched off by Cauldron:OpenTelemetry:Enabled set to false.
+// failures of Morgana's voice, to an OTLP collector together with a trace of each reply she speaks. Switched off by Cauldron:OpenTelemetry:Enabled set to false.
 
 // Nothing is registered while the exporter is off, so the counter then records into the void.
 if (builder.Configuration.GetValue<bool>("Cauldron:OpenTelemetry:Enabled"))
 {
-    // Metrics only: the one meter Cauldron owns goes to the collector the gate has already validated.
+    // The one meter and the one source that Cauldron owns go to the collector the gate has already validated.
     builder.Services.AddOpenTelemetry()
         .ConfigureResource(resource => resource.AddService(builder.Configuration["Cauldron:OpenTelemetry:ServiceName"] ?? "Cauldron"))
         .WithMetrics(metrics => metrics
             .AddMeter(Telemetry.CauldronMeter.Name)
+            .AddOtlpExporter(otlp => otlp.Endpoint = new Uri(builder.Configuration["Cauldron:OpenTelemetry:OtlpEndpoint"]!)))
+        .WithTracing(tracing => tracing
+            .AddSource(Telemetry.CauldronMeter.Name)
+            // The page asks for a reply through a web request that is not traced, which by default would leave the voice inside it untraced too.
+            .SetSampler(new AlwaysOnSampler())
             .AddOtlpExporter(otlp => otlp.Endpoint = new Uri(builder.Configuration["Cauldron:OpenTelemetry:OtlpEndpoint"]!)));
 }
 
@@ -196,9 +204,13 @@ builder.Services.AddSingleton<IMarkdownRendererService, MarkdownRendererService>
 // Morgana's voice: the vendor that configuration names, behind the one service that decides who may listen and what it costs.
 builder.Services.AddSingleton(textToSpeech);
 // With the voice off nobody ever speaks, whatever vendor the configuration names.
-builder.Services.AddSingleton<ITextToSpeechService>(sp => textToSpeech.Enabled && textToSpeechModel is not null
-    ? textToSpeechModel.CreateTextToSpeechService(textToSpeechSection.GetSection("Connection"), textToSpeech, sp.GetRequiredService<IHttpClientFactory>())
-    : new SilentTextToSpeechService());
+TextToSpeechClientBuilder textToSpeechClientBuilder = builder.Services.AddTextToSpeechClient(sp => textToSpeech.Enabled && textToSpeechModel is not null
+    ? textToSpeechModel.CreateTextToSpeechClient(textToSpeechSection.GetSection("Connection"), textToSpeech, sp.GetRequiredService<IHttpClientFactory>())
+    : new SilentTextToSpeechClient());
+// The tracing layer keeps the sound of a reply in memory until its end, which nobody should pay for without a collector to read the trace.
+if (builder.Configuration.GetValue<bool>("Cauldron:OpenTelemetry:Enabled"))
+    // The fingerprint of whoever speaks holds prose of the prompts, which must reach the vendor alone and never a trace.
+    textToSpeechClientBuilder.UseOpenTelemetry(sourceName: Telemetry.CauldronMeter.Name, configure: otel => otel.EnableSensitiveData = false);
 builder.Services.AddSingleton<IVoiceService, VoiceService>();
 
 // The conversation id kept encrypted in the browser, which a returning visitor resumes from.
@@ -274,8 +286,8 @@ if (textToSpeech.Enabled)
 {
     app.MapPost("/speech/{speechId}", async (string speechId, IVoiceService voiceService, HttpContext context) =>
     {
-        // Raw samples, as every vendor's service delivers them. They are the visitor's own conversation, so nothing on the way may keep a copy.
-        context.Response.ContentType = "audio/l16;rate=24000;channels=1";
+        // Raw samples, as every vendor's client delivers them. They are the visitor's own conversation, so nothing on the way may keep a copy.
+        context.Response.ContentType = MediaTypeNames.Application.Octet;
         context.Response.Headers.CacheControl = "no-store";
 
         // A reply heard to its end closes like any other response.

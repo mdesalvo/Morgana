@@ -21,6 +21,7 @@
        <PackageReference Include="HtmlSanitizer" Version="10.0.1120" />
        <PackageReference Include="Markdig" Version="1.8.0" />
        <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" Version="10.0.16" />
+       <PackageReference Include="Microsoft.Extensions.AI.Abstractions" Version="$(MicrosoftExtensionsAIVersion)" />
        <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.26.0" />
     </ItemGroup>
 

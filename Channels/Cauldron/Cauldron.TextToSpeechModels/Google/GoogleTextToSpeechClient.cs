@@ -1,35 +1,44 @@
 using System.Runtime.CompilerServices;
 using System.Text.Json;
-using Cauldron.Services.Interfaces;
-using Cauldron.Services.Messages;
+using Cauldron.Services.Abstractions;
 using Google.GenAI;
 using Google.GenAI.Interactions.Models.Interactions;
 using Google.GenAI.Interactions.Models.Requests;
+using Microsoft.Extensions.AI;
 using Morgana.Contracts;
+using TextContent = Google.GenAI.Interactions.Models.Interactions.TextContent;
 
 namespace Cauldron.TextToSpeechModels.Google;
 
 /// <summary>Speaks with the Gemini voices through Google's Interactions API, which tells the language from the text by itself.</summary>
-public class GoogleTextToSpeechService : ITextToSpeechService
+public class GoogleTextToSpeechClient : ITextToSpeechClient
 {
+    /// <summary>Google's name in the OpenTelemetry conventions for generative AI, the same that its SDK reports for the language models.</summary>
+    private const string TelemetryProviderName = "gcp.gen_ai";
+
     /// <summary>Google's own client, bound to the key and to the address of this installation.</summary>
     private readonly Client googleClient;
 
-    /// <summary>The model and the voice that this installation chose.</summary>
-    private readonly TextToSpeechOptions options;
+    /// <summary>Who speaks and with which model unless a text names another, as the traces of each reply tell it.</summary>
+    private readonly TextToSpeechClientMetadata metadata;
 
-    /// <summary>Binds the service to the connection and to the voice of the installation.</summary>
-    public GoogleTextToSpeechService(Client googleClient, TextToSpeechOptions options)
+    /// <summary>Binds the client to the connection of the installation and to the model that it chose.</summary>
+    public GoogleTextToSpeechClient(Client googleClient, string? defaultModelId)
     {
         this.googleClient = googleClient;
-        this.options = options;
+        metadata = new TextToSpeechClientMetadata(TelemetryProviderName, defaultModelId: defaultModelId);
     }
 
     /// <inheritdoc />
-    public async IAsyncEnumerable<ReadOnlyMemory<byte>> GetStreamingAudioAsync(string text, PersonalityFingerprint? fingerprint, [EnumeratorCancellation] CancellationToken cancellationToken)
+    public Task<TextToSpeechResponse> GetAudioAsync(string text, TextToSpeechOptions? options = null, CancellationToken cancellationToken = default)
+        // Google charges the same either way, so the whole reply is the streamed one gathered up.
+        => GetStreamingAudioAsync(text, options, cancellationToken).ToTextToSpeechResponseAsync(cancellationToken);
+
+    /// <inheritdoc />
+    public async IAsyncEnumerable<TextToSpeechResponseUpdate> GetStreamingAudioAsync(string text, TextToSpeechOptions? options = null, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         // A refusal is thrown here with Google's own words, which say whether the key, the quota or the voice is at fault.
-        CreateInteractionResponse response = await googleClient.Interactions.CreateAsync(GetInteraction(text, fingerprint), cancellationToken: cancellationToken);
+        CreateInteractionResponse response = await googleClient.Interactions.CreateAsync(GetInteraction(text, options), cancellationToken: cancellationToken);
 
         // A gateway that gathers the whole answer before passing it on leaves nothing to play while it is being made.
         IAsyncEnumerable<InteractionSSEStreamEvent> interactionEvents = response.InteractionSSEStreamEvent
@@ -49,13 +58,41 @@ public class GoogleTextToSpeechService : ITextToSpeechService
 
             // Every other event reports the progress of the interaction and carries no sound.
             if (interactionEvent.Data.StepDelta?.Delta?.AudioDelta?.Data is { } audioData)
-                yield return Convert.FromBase64String(audioData);
+                yield return new TextToSpeechResponseUpdate([new DataContent(Convert.FromBase64String(audioData), AudioResponseFormatMimeType.AudioL16.Value)])
+                {
+                    Kind = TextToSpeechResponseUpdateKind.AudioUpdating
+                };
         }
     }
 
-    /// <summary>Writes what Google is asked: the words, the manner, the voice and the one format that Cauldron plays.</summary>
-    private CreateModelInteraction GetInteraction(string text, PersonalityFingerprint? fingerprint)
+    /// <inheritdoc />
+    public object? GetService(Type serviceType, object? serviceKey = null)
     {
+        // This client answers under no key, so whoever names one is looking for another.
+        if (serviceKey is not null)
+            return null;
+
+        // The telemetry laid over the client asks here who speaks and with which model.
+        return serviceType == typeof(TextToSpeechClientMetadata) ? metadata
+            : serviceType.IsInstanceOfType(this) ? this
+            : null;
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        // Google's client was made for this voice alone, so its connections close with it.
+        googleClient.Dispose();
+        GC.SuppressFinalize(this);
+    }
+
+    /// <summary>Writes what Google is asked: the words, the manner, the voice and the one format that Cauldron plays.</summary>
+    private CreateModelInteraction GetInteraction(string text, TextToSpeechOptions? options)
+    {
+        // Whoever wrote the reply decides its manner, which travels beside the voice because no vendor shares it with another.
+        PersonalityFingerprint? fingerprint = null;
+        options?.AdditionalProperties?.TryGetValue(nameof(PersonalityFingerprint), out fingerprint);
+
         // Google reads angle brackets and pipes in the text as stage directions and offers no way to escape them.
         string transcript = text.Replace('<', ' ').Replace('>', ' ').Replace('|', ' ');
 
@@ -68,12 +105,12 @@ public class GoogleTextToSpeechService : ITextToSpeechService
 
         return new CreateModelInteraction
         {
-            Model = options.ModelId,
+            Model = options?.ModelId ?? metadata.DefaultModelId ?? string.Empty,
             Stream = true,
             Store = false,
             Input = new List<Step> { new UserInputStep { Content = [new TextContent { Text = transcript, Annotations = annotations }] } },
-            ResponseFormat = new AudioResponseFormat { MimeType = AudioResponseFormatMimeType.AudioL16, SampleRate = 24_000 },
-            GenerationConfig = new GenerationConfig { SpeechConfig = new List<SpeechConfig> { new SpeechConfig { Voice = options.VoiceId } } }
+            ResponseFormat = new AudioResponseFormat { MimeType = AudioResponseFormatMimeType.AudioL16, SampleRate = MorganaTextToSpeechModel.SampleRate },
+            GenerationConfig = new GenerationConfig { SpeechConfig = new List<SpeechConfig> { new SpeechConfig { Voice = options?.VoiceId } } }
         };
     }
 }

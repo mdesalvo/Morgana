@@ -1,7 +1,9 @@
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
+using Cauldron.Services.Abstractions;
 using Cauldron.Services.Interfaces;
 using Cauldron.Services.Messages;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 using Morgana.Contracts;
 
@@ -13,8 +15,8 @@ namespace Cauldron.Services;
 /// </summary>
 public class VoiceService : IVoiceService
 {
-    /// <summary>The bytes of a second of speech in the one format that every vendor's service delivers.</summary>
-    private const double AudioBytesPerSecond = 24_000 * 2;
+    /// <summary>The bytes of a second of speech in the one format that every vendor's client delivers.</summary>
+    private const double AudioBytesPerSecond = MorganaTextToSpeechModel.SampleRate * 2;
 
     /// <summary>Stands for the conversation in the account and in the logs of a recording, which belongs to every visitor and is charged to none.</summary>
     private const string PresentationConversationId = "presentation";
@@ -35,7 +37,7 @@ public class VoiceService : IVoiceService
     private readonly ConcurrentDictionary<string, double> spentDust = new();
 
     /// <summary>The vendor that speaks.</summary>
-    private readonly ITextToSpeechService textToSpeechService;
+    private readonly ITextToSpeechClient textToSpeechClient;
 
     /// <summary>Takes from a reply the words that can be said aloud.</summary>
     private readonly IMarkdownRendererService markdownRenderer;
@@ -47,9 +49,9 @@ public class VoiceService : IVoiceService
     private readonly ILogger logger;
 
     /// <summary>Binds the voice to its vendor and to the settings of the installation.</summary>
-    public VoiceService(ITextToSpeechService textToSpeechService, IMarkdownRendererService markdownRenderer, TextToSpeechSettings settings, ILogger logger)
+    public VoiceService(ITextToSpeechClient textToSpeechClient, IMarkdownRendererService markdownRenderer, TextToSpeechSettings settings, ILogger logger)
     {
-        this.textToSpeechService = textToSpeechService;
+        this.textToSpeechClient = textToSpeechClient;
         this.markdownRenderer = markdownRenderer;
         this.settings = settings;
         this.logger = logger;
@@ -155,25 +157,41 @@ public class VoiceService : IVoiceService
         });
 
         // The vendor is given up on when it goes silent, however far into the reply that happens.
+        // The visitor who leaves has no part in it: cancelling the call for them would be traced as a failure of the vendor.
         TimeSpan longestSilence = TimeSpan.FromSeconds(settings.Reliability.TimeoutSeconds);
-        using CancellationTokenSource silenceDeadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        using CancellationTokenSource silenceDeadline = new CancellationTokenSource();
         silenceDeadline.CancelAfter(longestSilence);
+
+        // Every reply has options of its own: two of them may be spoken at once, each in the manner of whoever wrote it.
+        TextToSpeechOptions options = settings.Options.Clone();
+
+        // A reply that comes with no fingerprint leaves the voice to its own manner.
+        if (speech.PersonalityFingerprint is not null)
+            options.AdditionalProperties = new AdditionalPropertiesDictionary { [nameof(PersonalityFingerprint)] = speech.PersonalityFingerprint };
 
         // What was heard is what gets charged, whatever ends the reply.
         long audioBytes = 0;
         try
         {
-            await foreach (ReadOnlyMemory<byte> piece in textToSpeechService.GetStreamingAudioAsync(speech.Text, speech.PersonalityFingerprint, silenceDeadline.Token))
+            await foreach (TextToSpeechResponseUpdate update in textToSpeechClient.GetStreamingAudioAsync(speech.Text, options, silenceDeadline.Token))
             {
                 // The vendor has given a sign of life. How long the visitor's own connection takes to carry it is not its silence.
                 silenceDeadline.CancelAfter(Timeout.InfiniteTimeSpan);
 
-                // Counted before it leaves: the vendor charges for it even when the visitor is gone.
-                audioBytes += piece.Length;
+                // Nobody listens any more: the vendor's call is simply closed here and nothing went wrong.
+                if (cancellationToken.IsCancellationRequested)
+                    return false;
 
-                // Each piece leaves at once: Morgana starts speaking while the vendor is still making the rest.
-                await audio.WriteAsync(piece, cancellationToken);
-                await audio.FlushAsync(cancellationToken);
+                // A vendor may tell of its progress too: only the sound is for the page.
+                foreach (DataContent piece in update.Contents.OfType<DataContent>())
+                {
+                    // Counted before it leaves: the vendor charges for it even when the visitor is gone.
+                    audioBytes += piece.Data.Length;
+
+                    // Each piece leaves at once: Morgana starts speaking while the vendor is still making the rest.
+                    await audio.WriteAsync(piece.Data, cancellationToken);
+                    await audio.FlushAsync(cancellationToken);
+                }
 
                 // The wait for the next piece starts here.
                 silenceDeadline.CancelAfter(longestSilence);

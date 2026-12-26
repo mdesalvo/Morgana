@@ -106,9 +106,9 @@ public class AcmeTextToSpeechModel : MorganaTextToSpeechModel<AcmeConnection>
             yield return "ApiKey is required.";
     }
 
-    protected override ITextToSpeechService CreateTextToSpeechService(
+    protected override ITextToSpeechClient CreateTextToSpeechClient(
         AcmeConnection connection, TextToSpeechSettings settings, IHttpClientFactory httpClientFactory)
-        => new AcmeTextToSpeechService(httpClientFactory, connection, settings);
+        => new AcmeTextToSpeechClient(httpClientFactory, connection, settings);
 }
 
 // Whatever the vendor asks for, read from Cauldron:TextToSpeech:Connection
@@ -118,7 +118,7 @@ public record AcmeConnection
 }
 ```
 
-- **The service that speaks** is your `ITextToSpeechService`. It receives a text with the [manner of whoever wrote it](#giving-me-a-voice) and gives back sound as raw PCM: 24 kHz, 16 bit little-endian, mono.
+- **The client that speaks** is an `ITextToSpeechClient` of Microsoft.Extensions.AI: use the one your vendor offers, if it has it, or write it. It receives a text with its options, where `PersonalityFingerprint` among the additional properties is the [manner of whoever wrote it](#giving-me-a-voice). It gives back sound as raw PCM: 24 kHz, 16 bit little-endian, mono. Microsoft marks this interface as experimental, so your project has to silence the warning `MEAI001`.
 - **The price list** is a `voices.json`, embedded in the library as a resource. It is mandatory. With an empty `Voices` list the prices are yours to give in the settings:
 
 ```json

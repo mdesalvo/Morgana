@@ -63,12 +63,13 @@ What you will see:
 | `morgana.dust.consumed` | The dust spent, by who spent it. Beside it the vendor's token counts, `gen_ai.usage.*` |
 | `morgana.security.events` | What happened at each of my doors: admitted, refused, or refused because nobody could check |
 
-Cauldron keeps a few measures of its own. `Cauldron:OpenTelemetry` sends them to the same tools:
+Cauldron keeps a few measures of its own and a trace of each call to the vendor of my voice. `Cauldron:OpenTelemetry` sends them to the same tools:
 
 | What | Tells you |
 |---|---|
 | `cauldron.dust.consumed` | The dust spent by [my voice]({{ '/dust/#voice' | relative_url }}) |
 | `cauldron.speech.failures` | The answers I could not say aloud. The reason is in Cauldron's log |
+| `gen_ai.client.operation.duration` | How long the vendor took to say an answer, with its model and the kind of failure when there was one |
 | `cauldron.security.events` | The pictures Cauldron did not show, because they came from a site you do not trust |
 
 The text of messages never goes into traces unless you set `EnableSensitiveData`. Leave it off wherever conversations hold personal data.
