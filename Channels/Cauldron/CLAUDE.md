@@ -135,7 +135,11 @@ Optional, off unless `Cauldron:TextToSpeech:Enabled`: a cloud vendor speaks the 
 - **Never heard before it is read**: a reply is offered to the voice once it is on the page, being typed or whole when Morgana
   does not stream. The second reply of a turn waits both for its place on the page and for the first voice to end
 - **The browser asks, with an id and never with a text.** `speech.js` sends `POST /speech/{id}` only while the visitor wants the voice
-  and the browser may play it, so a voice that is off costs nothing. The id is spent by asking: a reply is paid for once at most
+  and the browser may play it, so a voice that is off costs nothing but the welcome. The id is spent by asking: a reply is paid for once at most
+- **The welcome is recorded once for everybody**, when Morgana sends it and not when a visitor asks for it. She writes it once until she
+  restarts, so `VoiceService` keeps its sound by its words: new words replace the old recording, which stays only with the pages that still show
+  it. **The horn serves what is there and never makes or replaces a recording**, so playing with it costs nothing. No conversation pays for
+  the welcome. A failed recording is not kept: the next welcome tries again. No other reply is ever kept, being private to its conversation
 - **The horn's list is the only signal.** Ids are added as replies come and all leave when a turn is sent: an id gone from the list
   is a voice cut short, which cancels the vendor's call too. The horn itself on and off is a pause that resumes from the same word,
   as is the widget's panel closed and opened again

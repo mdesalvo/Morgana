@@ -14,16 +14,18 @@ public interface IVoiceService
     /// <summary>Tells whether <paramref name="conversationId"/> has spent the whole budget of its voice.</summary>
     bool IsSpent(string conversationId);
 
-    /// <summary>Sets a reply aside for the browser to hear and returns the id it is asked with, null when it holds nothing to say aloud.</summary>
-    /// <param name="fingerprint">How whoever wrote the reply sounds, null when Morgana did not tell.</param>
-    string? Prepare(string conversationId, string text, PersonalityFingerprint? fingerprint);
+    /// <summary>
+    /// Sets a reply aside for the browser to hear and returns the id it is asked with, null when it holds nothing to say aloud.
+    /// A welcome with new words starts being recorded here, for all the visitors.
+    /// </summary>
+    string? Prepare(ChannelMessage message);
 
     /// <summary>Drops a reply that nobody will ask to hear any more.</summary>
     void Discard(string speechId);
 
     /// <summary>
     /// Speaks into <paramref name="audio"/> the reply set aside as <paramref name="speechId"/>, telling whether it was heard to its end.
-    /// The id is spent by asking, so a reply is paid for once at most.
+    /// The id is spent by asking, so a reply is paid for once at most; Morgana's welcome is paid for once for all the visitors.
     /// </summary>
     Task<bool> SpeakAsync(string speechId, Stream audio, CancellationToken cancellationToken);
 }

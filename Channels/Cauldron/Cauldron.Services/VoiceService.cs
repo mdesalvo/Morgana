@@ -16,11 +16,17 @@ public class VoiceService : IVoiceService
     /// <summary>The bytes of a second of speech in the one format that every vendor's service delivers.</summary>
     private const double AudioBytesPerSecond = 24_000 * 2;
 
-    /// <summary>A reply waiting to be asked for: the conversation that pays for it, its words as they are said and the manner of whoever wrote them.</summary>
-    private sealed record PreparedSpeech(string ConversationId, string Text, PersonalityFingerprint? Fingerprint);
+    /// <summary>Stands for the conversation in the account and in the logs of a recording, which belongs to every visitor and is charged to none.</summary>
+    private const string PresentationConversationId = "presentation";
 
-    /// <summary>The replies set aside, by the id that the browser asks with.</summary>
-    private readonly ConcurrentDictionary<string, PreparedSpeech> preparedSpeeches = new();
+    /// <summary>The replies set aside, by the id that the browser asks with, each with its words as they are said in place of its text.</summary>
+    private readonly ConcurrentDictionary<string, ChannelMessage> preparedSpeeches = new();
+
+    /// <summary>The welcomes set aside, by the id that the browser asks with, each with the recording that its visitor will hear.</summary>
+    private readonly ConcurrentDictionary<string, Task<byte[]>> preparedPresentations = new();
+
+    /// <summary>The sound of the welcome that Morgana gives today, by its words: it holds one at a time.</summary>
+    private readonly ConcurrentDictionary<string, Lazy<Task<byte[]>>> presentationRecordings = new();
 
     /// <summary>
     /// The dust that each conversation has spent on its voice, by conversation.
@@ -61,31 +67,87 @@ public class VoiceService : IVoiceService
         => settings.DustLimiting.Enabled && spentDust.GetValueOrDefault(conversationId) >= settings.DustLimiting.BudgetPerConversation;
 
     /// <inheritdoc />
-    public string? Prepare(string conversationId, string text, PersonalityFingerprint? fingerprint)
+    public string? Prepare(ChannelMessage message)
     {
         // A reply made of emoji or of a picture alone has nothing for the vendor to say.
-        string spokenText = markdownRenderer.ToSpokenText(text);
+        string spokenText = markdownRenderer.ToSpokenText(message.Text);
         if (spokenText.Length == 0)
             return null;
 
         // The endpoint has no other guard than this id, so it must be impossible to guess: whoever held one could spend the visitor's dust.
         string speechId = RandomNumberGenerator.GetHexString(32, lowercase: true);
-        preparedSpeeches[speechId] = new PreparedSpeech(conversationId, spokenText, fingerprint);
+        ChannelMessage speech = message with { Text = spokenText };
+
+        // The welcome alone is the same for every visitor: any other reply is private to its conversation, so it is spoken once and never kept.
+        // Only the words that Morgana sends decide what is recorded, so no visitor can have it made again by playing with the horn.
+        if (string.Equals(message.MessageType, ChannelMessageTypes.Presentation, StringComparison.OrdinalIgnoreCase))
+            // The recording runs apart from the page that received the welcome, which may close at any moment.
+            preparedPresentations[speechId] = presentationRecordings.GetOrAdd(
+                spokenText,
+                _ => new Lazy<Task<byte[]>>(() => Task.Run(() => RecordPresentationAsync(speech)))
+            ).Value;
+        else
+            preparedSpeeches[speechId] = speech;
+
         return speechId;
     }
 
     /// <inheritdoc />
     public void Discard(string speechId)
         // Most visitors never ask, so without this every reply of every conversation would stay in memory.
-        => preparedSpeeches.TryRemove(speechId, out _);
+        => _ = preparedSpeeches.TryRemove(speechId, out _) || preparedPresentations.TryRemove(speechId, out _);
 
     /// <inheritdoc />
     public async Task<bool> SpeakAsync(string speechId, Stream audio, CancellationToken cancellationToken)
     {
         // Taken away before the vendor is called: a second request for the same reply finds nothing to pay for.
-        if (!preparedSpeeches.TryRemove(speechId, out PreparedSpeech? speech))
+        if (preparedSpeeches.TryRemove(speechId, out ChannelMessage? speech))
+            return await SynthesizeAsync(speech, audio, cancellationToken);
+
+        // The id belongs to no reply that is still waiting to be heard.
+        if (!preparedPresentations.TryRemove(speechId, out Task<byte[]>? presentationRecording))
             return false;
 
+        try
+        {
+            // Whoever leaves while the welcome is still being recorded only stops waiting for it.
+            byte[] recording = await presentationRecording.WaitAsync(cancellationToken);
+
+            // The vendor failed: this welcome stays to be read.
+            if (recording.Length == 0)
+                return false;
+
+            // The welcome leaves whole, at no charge for the conversation.
+            await audio.WriteAsync(recording, cancellationToken);
+            return true;
+        }
+        catch (Exception) when (cancellationToken.IsCancellationRequested)
+        {
+            // The visitor chose a button or left before the welcome reached them, which is no failure.
+            return false;
+        }
+    }
+
+    /// <summary>Records Morgana's welcome from its first word to its last, returning no sound when the vendor fails.</summary>
+    private async Task<byte[]> RecordPresentationAsync(ChannelMessage presentation)
+    {
+        // New words mean that Morgana restarted and wrote her welcome again: nobody will be greeted with the old one any more.
+        foreach (string formerWelcome in presentationRecordings.Keys.Where(welcome => welcome != presentation.Text))
+            presentationRecordings.TryRemove(formerWelcome, out _);
+
+        // No visitor can cut it short: only the vendor's own silence ends it early.
+        using MemoryStream recording = new();
+        if (await SynthesizeAsync(presentation with { ConversationId = PresentationConversationId }, recording, CancellationToken.None))
+            return recording.ToArray();
+
+        // A failure is not kept: the next visitor whom Morgana welcomes has it recorded again.
+        presentationRecordings.TryRemove(presentation.Text, out _);
+        return [];
+    }
+
+    /// <summary>Has the vendor speak <paramref name="speech"/> into <paramref name="audio"/> and charges what was heard, telling whether it came to its end.</summary>
+    private async Task<bool> SynthesizeAsync(ChannelMessage speech, Stream audio, CancellationToken cancellationToken)
+    {
         // A single id pulls the whole attempt out of the log stream, beside what the page logged for the same conversation.
         using IDisposable? scope = logger.BeginScope(new Dictionary<string, object>
         {
@@ -101,7 +163,7 @@ public class VoiceService : IVoiceService
         long audioBytes = 0;
         try
         {
-            await foreach (ReadOnlyMemory<byte> piece in textToSpeechService.GetStreamingAudioAsync(speech.Text, speech.Fingerprint, silenceDeadline.Token))
+            await foreach (ReadOnlyMemory<byte> piece in textToSpeechService.GetStreamingAudioAsync(speech.Text, speech.PersonalityFingerprint, silenceDeadline.Token))
             {
                 // The vendor has given a sign of life. How long the visitor's own connection takes to carry it is not its silence.
                 silenceDeadline.CancelAfter(Timeout.InfiniteTimeSpan);

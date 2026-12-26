@@ -40,6 +40,9 @@ public class GoogleTextToSpeechService : ITextToSpeechService
         if (!response.IsSuccessStatusCode)
             throw new HttpRequestException($"Google refused to speak: {(int)response.StatusCode} {await response.Content.ReadAsStringAsync(cancellationToken)}", null, response.StatusCode);
 
+        // How Google says that the interaction went, which only its closing event can tell: until then the reply is not whole.
+        string? closingStatus = null;
+
         // One event a line, each with a piece of the reply in base64.
         await using Stream events = await response.Content.ReadAsStreamAsync(cancellationToken);
         await foreach (SseItem<string> item in SseParser.Create(events).EnumerateAsync(cancellationToken))
@@ -56,12 +59,20 @@ public class GoogleTextToSpeechService : ITextToSpeechService
             if (interactionEvent.TryGetProperty("error", out JsonElement error))
                 throw new HttpRequestException($"Google broke off speaking: {error}");
 
+            // The closing event tells a reply spoken to its end from one that Google cut short.
+            if (interactionEvent.TryGetProperty("event_type", out JsonElement eventType) && eventType.ValueEquals("interaction.completed"))
+                closingStatus = interactionEvent.GetProperty("interaction").GetProperty("status").GetString();
+
             // Every other event reports the progress of the interaction and carries no sound.
             if (interactionEvent.TryGetProperty("delta", out JsonElement delta)
-                && delta.TryGetProperty("type", out JsonElement deltaType) && deltaType.ValueEquals("audio")
-                && delta.TryGetProperty("data", out JsonElement data))
+                 && delta.TryGetProperty("type", out JsonElement deltaType) && deltaType.ValueEquals("audio")
+                 && delta.TryGetProperty("data", out JsonElement data))
                 yield return data.GetBytesFromBase64();
         }
+
+        // Without this a reply cut short would pass for a whole one, which the welcome would then repeat to every visitor.
+        if (closingStatus != "completed")
+            throw new HttpRequestException($"Google stopped speaking before the end of the reply: {closingStatus ?? "no closing event"}");
     }
 
     /// <summary>Writes what Google is asked: the words, the manner, the voice and the one format that Cauldron plays.</summary>
