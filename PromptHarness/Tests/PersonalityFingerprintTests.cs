@@ -25,7 +25,7 @@ public sealed class PersonalityFingerprintTests
     private const string AgentPersonality = "You keep the accounts.";
 
     [Fact]
-    public async Task An_agent_adds_its_tags_to_Morganas_own()
+    public async Task An_agent_sounds_as_its_own_tags_say()
     {
         // Morgana as she ships beside an agent that declares two tags, not in the order the list of tags has them.
         IPersonalityFingerprintService fingerprintService = ShippedMorganaWith(AgentPrompt("""["Precise", "formal"]"""));
@@ -33,32 +33,32 @@ public sealed class PersonalityFingerprintTests
         PersonalityFingerprint morgana = await fingerprintService.GetFingerprintAsync("Morgana");
         PersonalityFingerprint agent = await fingerprintService.GetFingerprintAsync("Morgana (Billing)");
 
-        // She comes first because the agent characterises her, then the agent's in the order its author gave them.
-        Assert.Equal([PersonalityTag.Warm], morgana.Tags);
-        Assert.Equal([PersonalityTag.Warm, PersonalityTag.Precise, PersonalityTag.Formal], agent.Tags);
+        // What Morgana declares is hers alone, while the agent keeps its own in the order its author gave them.
+        Assert.Equal([PersonalityTag.Warm, PersonalityTag.Gentle, PersonalityTag.Mysterious], morgana.Tags);
+        Assert.Equal([PersonalityTag.Precise, PersonalityTag.Formal], agent.Tags);
 
         // A service directed in words reads both personalities, hers above the agent's.
         Assert.Equal($"{morgana.Prompt}\n{AgentPersonality}", agent.Prompt);
 
-        // A service that takes numbers alone finds hers at zero and the agent's a small step away from it.
-        Assert.Equal((0d, 0d), (morgana.Expressiveness, morgana.Pace));
-        Assert.Equal((-0.25, -0.25), (agent.Expressiveness, agent.Pace));
+        // A service that takes numbers alone finds each of the two where its own tags put it, away from a voice with no style.
+        Assert.Equal((-0.15, -0.35), (morgana.Variation, morgana.Speed));
+        Assert.Equal((-0.25, -0.15), (agent.Variation, agent.Speed));
     }
 
     [Theory]
     [InlineData(null)]
     [InlineData("[]")]
-    [InlineData("""["Warm"]""")]
-    public async Task An_agent_that_adds_no_tag_sounds_like_Morgana(string? voiceTags)
+    [InlineData("""["Warm", "Gentle", "Mysterious"]""")]
+    public async Task An_agent_with_no_tag_of_its_own_sounds_like_Morgana(string? voiceTags)
     {
-        // The property left out, left empty or saying again what Morgana is already.
+        // The property left out, left empty or saying what Morgana is already.
         IPersonalityFingerprintService fingerprintService = ShippedMorganaWith(AgentPrompt(voiceTags));
 
         PersonalityFingerprint agent = await fingerprintService.GetFingerprintAsync("Morgana (Billing)");
 
-        // Her tag appears once and nothing moves the voice from hers.
-        Assert.Equal([PersonalityTag.Warm], agent.Tags);
-        Assert.Equal((0d, 0d), (agent.Expressiveness, agent.Pace));
+        // Each of her tags appears once and nothing moves the voice from hers.
+        Assert.Equal([PersonalityTag.Warm, PersonalityTag.Gentle, PersonalityTag.Mysterious], agent.Tags);
+        Assert.Equal((-0.15, -0.35), (agent.Variation, agent.Speed));
     }
 
     [Fact]
@@ -91,17 +91,21 @@ public sealed class PersonalityFingerprintTests
     }
 
     [Fact]
-    public async Task Every_tag_tells_its_delivery_in_numbers_within_the_range()
+    public async Task Every_tag_tells_a_delivery_of_its_own_in_numbers_within_the_range()
     {
+        // The numbers met so far: two tags sharing them would be one and the same to a service that takes no words.
+        HashSet<(double Variation, double Speed)> deliveries = [];
+
         // Each tag on its own, since a tag forgotten by the numbers would fail the first deployment that declares it.
         foreach (PersonalityTag tag in Enum.GetValues<PersonalityTag>())
         {
             IPersonalityFingerprintService fingerprintService = ShippedMorganaWith(AgentPrompt($"""["{tag}"]"""));
             PersonalityFingerprint agent = await fingerprintService.GetFingerprintAsync("Morgana (Billing)");
 
-            // One tag bends Morgana's own manner and never takes the voice to the end of its range.
-            Assert.InRange(agent.Expressiveness, -0.5, 0.5);
-            Assert.InRange(agent.Pace, -0.5, 0.5);
+            // One tag bends the voice and never takes it to the end of its range.
+            Assert.InRange(agent.Variation, -0.5, 0.5);
+            Assert.InRange(agent.Speed, -0.5, 0.5);
+            Assert.True(deliveries.Add((agent.Variation, agent.Speed)), $"{tag} is told with the numbers of another tag.");
         }
     }
 
@@ -109,26 +113,26 @@ public sealed class PersonalityFingerprintTests
     public async Task Many_tags_leaning_the_same_way_stop_at_the_end_of_the_range()
     {
         // An author may declare as many as describe the agent, here all those that slow it down.
-        IPersonalityFingerprintService fingerprintService = ShippedMorganaWith(AgentPrompt("""["Solemn", "Unhurried", "Calm", "Patient"]"""));
+        IPersonalityFingerprintService fingerprintService = ShippedMorganaWith(AgentPrompt("""["Solemn", "Unhurried", "Calm", "Patient", "Precise", "Gentle", "Mysterious"]"""));
         PersonalityFingerprint agent = await fingerprintService.GetFingerprintAsync("Morgana (Billing)");
 
         // Every one of them reaches the channel while the numbers stay within what the contract promises.
-        Assert.Equal([PersonalityTag.Warm, PersonalityTag.Solemn, PersonalityTag.Unhurried, PersonalityTag.Calm, PersonalityTag.Patient], agent.Tags);
-        Assert.Equal((-0.5, -1d), (agent.Expressiveness, agent.Pace));
+        Assert.Equal([PersonalityTag.Solemn, PersonalityTag.Unhurried, PersonalityTag.Calm, PersonalityTag.Patient, PersonalityTag.Precise, PersonalityTag.Gentle, PersonalityTag.Mysterious], agent.Tags);
+        Assert.Equal((-0.95, -1d), (agent.Variation, agent.Speed));
     }
 
     [Fact]
-    public async Task A_tag_pulling_against_Morgana_leaves_the_numbers_to_her()
+    public async Task The_tags_of_Morgana_move_no_agent()
     {
-        // A Morgana who takes her time, beside an agent that would hurry her and be livelier than she is.
+        // A Morgana who takes her time, beside an agent that is brisk and livelier than she is.
         ScriptedDomain domain = new ScriptedDomain(AgentPrompt("""["Brisk", "Playful"]"""));
         IPersonalityFingerprintService fingerprintService = new ConfigurationPersonalityFingerprintService(
             new ScriptedMorgana(Prompt("Morgana", "You take your time.", """["Unhurried"]""")), domain);
 
         PersonalityFingerprint agent = await fingerprintService.GetFingerprintAsync("Morgana (Billing)");
 
-        // Her pace stands while the liveliness, on which she says nothing, is the agent's to add.
-        Assert.Equal((0.5, 0d), (agent.Expressiveness, agent.Pace));
+        // Her slowness is hers alone: the agent is as quick and as lively as its own tags say.
+        Assert.Equal((0.35, 0.4), (agent.Variation, agent.Speed));
     }
 
     [Fact]
@@ -169,9 +173,9 @@ public sealed class PersonalityFingerprintTests
         // What the channel receives, spelled as a client in any language reads it.
         JsonElement fingerprint = JsonSerializer.SerializeToElement(Assert.Single(channel.Messages)).GetProperty("personalityFingerprint");
         Assert.EndsWith(AgentPersonality, fingerprint.GetProperty("prompt").GetString(), StringComparison.Ordinal);
-        Assert.Equal(["Warm", "DownToEarth"], fingerprint.GetProperty("tags").EnumerateArray().Select(tag => tag.GetString()!));
-        Assert.Equal(0, fingerprint.GetProperty("expressiveness").GetDouble());
-        Assert.Equal(0, fingerprint.GetProperty("pace").GetDouble());
+        Assert.Equal(["DownToEarth"], fingerprint.GetProperty("tags").EnumerateArray().Select(tag => tag.GetString()!));
+        Assert.Equal(-0.05, fingerprint.GetProperty("variation").GetDouble());
+        Assert.Equal(0.05, fingerprint.GetProperty("speed").GetDouble());
     }
 
     /// <summary>The service over the morgana.json that ships and the given agent.</summary>

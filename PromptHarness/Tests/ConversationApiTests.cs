@@ -516,7 +516,7 @@ public sealed class ConversationApiTests
         // One entry for the one speaker who can be heard, under the very name that signs her messages: the user's own words are nobody's to speak.
         JsonProperty fingerprint = Assert.Single(body.GetProperty("personalityFingerprints").EnumerateObject());
         Assert.Equal("Morgana", fingerprint.Name);
-        Assert.Equal(["Warm"], fingerprint.Value.GetProperty("tags").EnumerateArray().Select(tag => tag.GetString()!));
+        Assert.Equal(["Warm", "Gentle", "Mysterious"], fingerprint.Value.GetProperty("tags").EnumerateArray().Select(tag => tag.GetString()!));
     }
 
     [Fact]

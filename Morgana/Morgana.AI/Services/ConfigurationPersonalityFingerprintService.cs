@@ -10,27 +10,25 @@ namespace Morgana.AI.Services;
 public class ConfigurationPersonalityFingerprintService : IPersonalityFingerprintService
 {
     /// <summary>
-    /// How far each tag moves the delivery from Morgana's own, for the speech services that take numbers and no words.
-    /// The steps are small because it is always she who speaks: a wide one would make her sound like somebody else.
+    /// How far each tag moves the delivery from the voice as its vendor made it, for the speech services that take numbers and no words.
     /// </summary>
-    private static readonly Dictionary<PersonalityTag, (double Expressiveness, double Pace)> deliveryShifts = new()
+    private static readonly Dictionary<PersonalityTag, (double Variation, double Speed)> deliveryShifts = new()
     {
-        // Morgana's own manner, which the others are measured from.
-        [PersonalityTag.Warm] = (0, 0),
-        [PersonalityTag.Gentle] = (-0.25, 0),
-        [PersonalityTag.Patient] = (0, -0.25),
-        [PersonalityTag.Reassuring] = (0, -0.25),
-        [PersonalityTag.Calm] = (-0.25, -0.25),
-        [PersonalityTag.Unhurried] = (0, -0.5),
-        [PersonalityTag.Brisk] = (0, 0.5),
-        [PersonalityTag.Lively] = (0.5, 0.25),
-        [PersonalityTag.Playful] = (0.5, 0),
-        [PersonalityTag.Firm] = (-0.25, 0),
-        [PersonalityTag.Formal] = (-0.25, 0),
-        [PersonalityTag.Precise] = (0, -0.25),
-        [PersonalityTag.Solemn] = (-0.25, -0.5),
-        // Heard in the words more than in the delivery: a plain speaker is neither slower nor flatter and a step down would make it Formal.
-        [PersonalityTag.DownToEarth] = (0, 0)
+        [PersonalityTag.Brisk] = (0, 0.35),
+        [PersonalityTag.Calm] = (-0.25, -0.10),
+        [PersonalityTag.DownToEarth] = (-0.05, 0.05),
+        [PersonalityTag.Firm] = (-0.10, 0.05),
+        [PersonalityTag.Formal] = (-0.20, -0.05),
+        [PersonalityTag.Gentle] = (-0.15, -0.15),
+        [PersonalityTag.Lively] = (0.40, 0.15),
+        [PersonalityTag.Mysterious] = (-0.10, -0.20),
+        [PersonalityTag.Patient] = (-0.05, -0.20),
+        [PersonalityTag.Playful] = (0.35, 0.05),
+        [PersonalityTag.Precise] = (-0.05, -0.10),
+        [PersonalityTag.Reassuring] = (0.05, -0.10),
+        [PersonalityTag.Solemn] = (-0.35, -0.30),
+        [PersonalityTag.Unhurried] = (0, -0.35),
+        [PersonalityTag.Warm] = (0.10, 0)
     };
 
     /// <summary>
@@ -57,47 +55,48 @@ public class ConfigurationPersonalityFingerprintService : IPersonalityFingerprin
     private static async Task<Dictionary<string, PersonalityFingerprint>> ComposeFingerprintsAsync(
         IPromptResolverService promptResolverService, IAgentConfigurationService agentConfigurationService)
     {
-        // Hers comes first because every agent's is built on it.
+        // Hers comes first because an agent that declares no tag of its own sounds like her.
         Records.Prompt morganaPrompt = await promptResolverService.ResolveAsync(Constants.Morgana);
         List<PersonalityTag> morganaTags = ReadVoiceTags(morganaPrompt);
 
-        // Her own delivery is the zero that every agent's numbers are told from.
+        // She is one speaker among the others, told in numbers on the same scale as her agents.
         Dictionary<string, PersonalityFingerprint> fingerprints = new(StringComparer.OrdinalIgnoreCase)
         {
-            [Constants.Morgana] = new PersonalityFingerprint(morganaPrompt.Personality ?? string.Empty, morganaTags, 0, 0)
+            [Constants.Morgana] = ComposeFingerprint(morganaPrompt.Personality ?? string.Empty, morganaTags)
         };
-
-        // The way she already leans, which no agent may pull back.
-        double morganaExpressiveness = morganaTags.Sum(tag => deliveryShifts[tag].Expressiveness);
-        double morganaPace = morganaTags.Sum(tag => deliveryShifts[tag].Pace);
 
         // Every installed agent is composed now, so a wrong tag stops the host and never a conversation.
         foreach (Records.Prompt agentPrompt in await agentConfigurationService.GetAgentPromptsAsync())
         {
-            // An agent characterises Morgana and never replaces her, so only what it adds to her is weighed.
-            List<PersonalityTag> addedTags = [.. ReadVoiceTags(agentPrompt).Except(morganaTags)];
-
-            // A tag pulling against her is left out of the numbers: where the two disagree, Morgana's prevails.
-            // Many tags leaning the same way stop at the end of the range that a speech service was promised.
-            double expressiveness = Math.Clamp(addedTags.Select(tag => deliveryShifts[tag].Expressiveness).Where(shift => shift * morganaExpressiveness >= 0).Sum(), -1, 1);
-            double pace = Math.Clamp(addedTags.Select(tag => deliveryShifts[tag].Pace).Where(shift => shift * morganaPace >= 0).Sum(), -1, 1);
+            // What an agent declares is the whole of its manner: Morgana's own tags are hers alone and reach only an agent that declares none.
+            List<PersonalityTag> agentTags = ReadVoiceTags(agentPrompt) is { Count: > 0 } declaredTags ? declaredTags : morganaTags;
 
             // Filed under the name the agent signs with, which is all that a message on its way out says of its speaker.
-            fingerprints[$"Morgana ({agentPrompt.ID})"] = new PersonalityFingerprint(
+            fingerprints[$"Morgana ({agentPrompt.ID})"] = ComposeFingerprint(
                 $"{morganaPrompt.Personality}\n{agentPrompt.Personality}".Trim(),
-                [.. morganaTags, .. addedTags],
-                expressiveness,
-                pace);
+                agentTags);
         }
 
         // Every speaker that a message of this deployment can be signed by.
         return fingerprints;
     }
 
+    /// <summary>Tells a speaker on the three levels, its numbers being the sum of what its tags do to the voice.</summary>
+    private static PersonalityFingerprint ComposeFingerprint(string personality, List<PersonalityTag> voiceTags)
+    {
+        // Many tags leaning the same way stop at the end of the range that a speech service was promised.
+        // Rounded to the two decimals that the tags are weighed in: the channel would otherwise read the noise of the sum.
+        double variation = Math.Round(Math.Clamp(voiceTags.Sum(tag => deliveryShifts[tag].Variation), -1, 1), 2);
+        double speed = Math.Round(Math.Clamp(voiceTags.Sum(tag => deliveryShifts[tag].Speed), -1, 1), 2);
+
+        // A speech service picks the one level that it understands.
+        return new PersonalityFingerprint(personality, voiceTags, variation, speed);
+    }
+
     /// <summary>The voice tags that a prompt declares, none when it leaves its speaker to sound like Morgana.</summary>
     private static List<PersonalityTag> ReadVoiceTags(Records.Prompt prompt)
     {
-        // Leaving the property out is a choice: the agent is heard in Morgana's manner alone.
+        // Leaving the property out is a choice: the agent is heard in Morgana's own manner.
         List<string> declaredNames = prompt.GetAdditionalPropertyOrDefault<List<string>>(Constants.PromptProperties.VoiceTags, []);
 
         // Matched by name and kept in the author's order. Parsing would also accept a number or two names in one string,
@@ -117,7 +116,7 @@ public class ConfigurationPersonalityFingerprintService : IPersonalityFingerprin
                 + $"A prompt declares different ones among: {string.Join(", ", Enum.GetNames<PersonalityTag>())}.");
         }
 
-        // What the author added to the speaker, first the tag that matters most to them.
+        // How the author wants the speaker heard, first the tag that matters most to them.
         return voiceTags;
     }
 }

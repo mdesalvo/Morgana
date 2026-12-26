@@ -52,7 +52,7 @@
       "Version": "1",
       "AdditionalProperties": [
         {
-          "VoiceTags": [ "Patient", "Gentle" ]
+          "VoiceTags": [ "Patient", "Gentle", "Mysterious" ]
         }
       ]
     },
@@ -67,7 +67,7 @@
       "Version": "1",
       "AdditionalProperties": [
         {
-          "VoiceTags": [ "Patient", "DownToEarth" ]
+          "VoiceTags": [ "Warm", "Patient", "DownToEarth" ]
         }
       ]
     },
@@ -82,7 +82,7 @@
       "Version": "1",
       "AdditionalProperties": [
         {
-          "VoiceTags": [ "Firm" ]
+          "VoiceTags": [ "Warm", "Firm", "Mysterious" ]
         }
       ]
     }

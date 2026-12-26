@@ -344,8 +344,8 @@ entry is follows from the array it lives in**, never from a field inside it:
   `QuarantinedToolResult` (in place of a tool result the guard withheld — a fact as well).
 
 A third property, **`VoiceTags`**, sits beside them and in each agent's entry of `agents.json`: how the speaker
-sounds, never composed into any prompt. An agent's tags are added to Morgana's, who declares only what holds beside
-every agent.
+sounds, never composed into any prompt. Each speaker declares the whole of its own manner and inherits nothing: only an
+agent that declares none sounds like Morgana.
 
 Every injection opens with a **bracketed all-caps label at the head of its first line** — the idiom
 the prompt layers already use for `[TARGET]`. A template arrives spliced into somebody else's text,

@@ -164,17 +164,17 @@ Each message I send says how whoever wrote it sounds, in its `personalityFingerp
 
 ```json
 "personalityFingerprint": {
-  "prompt": "Your name is Morgana... You are a formal and pragmatic witch...",
-  "tags": [ "Warm", "Formal", "Precise" ],
-  "expressiveness": -0.25,
-  "pace": -0.25
+  "prompt": "Your name is Morgana... You are a patient and delicate witch...",
+  "tags": [ "Patient", "Gentle", "Mysterious" ],
+  "variation": -0.3,
+  "speed": -0.55
 }
 ```
 
 Speech vendors are not all directed in the same way, so the same manner is told three times: in prose, in tags and in numbers. A mirror that speaks uses what its vendor understands and ignores the rest. A mirror that does not speak ignores it all.
 
-- `tags` holds [my own and the witch's]({{ '/prompts/#voice-tags' | relative_url }}).
-- `expressiveness` goes from -1, level, to 1, vivid. `pace` goes from -1, slow, to 1, quick. Zero is how I speak myself.
+- `tags` holds [the voice tags of whoever is speaking]({{ '/prompts/#voice-tags' | relative_url }}).
+- `variation` goes from -1, level, to 1, vivid. `speed` goes from -1, slow, to 1, quick. Zero is the voice as its vendor made it: I stand on that scale like any of my witches.
 - The history of a conversation tells it once for each witch who spoke, in `personalityFingerprints`.
 
 `prompt` is a page of your tomes: keep it on the mirror's server, away from the customer's browser.

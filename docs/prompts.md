@@ -68,9 +68,9 @@ Where a mirror [gives me a voice]({{ '/channels/#voice' | relative_url }}), the 
 ]
 ```
 
-Pick them among these: `Warm`, `Gentle`, `Patient`, `Reassuring`, `Calm`, `Unhurried`, `Brisk`, `Lively`, `Playful`, `Firm`, `Formal`, `Precise`, `Solemn`, `DownToEarth`.
+Pick them among these: `Brisk`, `Calm`, `DownToEarth`, `Firm`, `Formal`, `Gentle`, `Lively`, `Mysterious`, `Patient`, `Playful`, `Precise`, `Reassuring`, `Solemn`, `Unhurried`, `Warm`.
 
-- **They are added to mine.** I am `Warm`, so my accounts witch is heard warm, formal and precise. Choose what goes well with warmth.
+- **They say all of how she sounds.** Nothing of mine is added to them: I am `Warm`, `Gentle` and `Mysterious`, my accounts witch is formal and precise, with no warmth to spare for an invoice. If yours is to be warm, tell her so.
 - **They name a lasting manner**, never the mood of a moment. A few that agree with each other are heard better than many.
 - **My [alembic]({{ '/alembic/' | relative_url }}) writes them for you**: the words your expert picks for the witch are her voice tags.
 - **They are not part of the potion.** The AI never reads them: they change how she is heard and nothing of what she says.
