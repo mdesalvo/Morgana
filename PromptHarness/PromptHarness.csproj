@@ -77,7 +77,7 @@
     <PackageReference Include="xunit.v3" Version="3.2.2" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
-    <PackageReference Include="YamlDotNet" Version="18.1.1" />
+    <PackageReference Include="YamlDotNet" Version="18.1.2" />
     <PackageReference Include="WireMock.Net" Version="2.37.0" />
     <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.4.1" />
   </ItemGroup>

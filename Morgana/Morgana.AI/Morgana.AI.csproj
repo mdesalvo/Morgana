@@ -66,7 +66,7 @@
     <!-- Services -->
     <PackageReference Include="Markdig" Version="1.8.0" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.16" />
-    <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.25.0" />
+    <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.26.0" />
   </ItemGroup>
 
 </Project>
