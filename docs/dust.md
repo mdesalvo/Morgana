@@ -86,7 +86,7 @@ Vendors charge a voice by the characters it reads, by the minutes it sounds or b
 dust = (characters ÷ 1 000 000 × UsdPerMillionCharacters + minutes × UsdPerMinute) ÷ 0.015
 ```
 
-Each vendor's plugin carries them in a price list of its own, `voices.json`. These are the models that can speak for me, Google's priced as from 1 January 2027 and OpenAI's as of 26 December 2026. The last column says how many answers of 600 characters the default pouch buys, more or less:
+Each vendor's plugin carries them in a price list of its own, `voices.json`. These are the cloud models that can speak for me, Google's priced as from 1 January 2027 and OpenAI's as of 26 December 2026. The last column says how many answers of 600 characters the default pouch buys, more or less:
 
 | Vendor | Model | `UsdPerMillionCharacters` | `UsdPerMinute` | Answers |
 |---|---|---|---|---|
@@ -96,7 +96,9 @@ Each vendor's plugin carries them in a price list of its own, `voices.json`. The
 | OpenAI | `gpt-realtime-2.1` | 7.00 | 0.0768 | 5 |
 | OpenAI | `gpt-realtime-1.5` | 5.00 | 0.0768 | 5 |
 
-Both vendors charge by the token, so these numbers are their prices converted. OpenAI charges my words twice, as the text to read and as the transcript that comes with the sound.
+Google and OpenAI charge by the token, so these numbers are their prices converted. OpenAI charges my words twice, as the text to read and as the transcript that comes with the sound.
+
+An Ollama of your own charges nothing, so its list is empty: set `Cauldron:TextToSpeech:DustLimiting:Enabled` to `false`. If your hardware is not free for you, write what a minute of sound costs you in `UsdPerMinute` and the budget protects that too.
 
 Change `Cauldron:TextToSpeech:Options:ModelId` and the price follows. If you have a negotiated price or want a model that is not here, write the two numbers in `Cauldron:TextToSpeech:Pricing`: yours win over mine, one value at a time. With a model that neither of us has priced, Cauldron does not start. The budget and its message are in `Cauldron:TextToSpeech:DustLimiting`.
 

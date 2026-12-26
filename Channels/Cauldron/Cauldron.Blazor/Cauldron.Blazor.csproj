@@ -28,6 +28,7 @@
     <ItemGroup>
        <!-- The vendors of Morgana's voice are built along and never referenced: Cauldron finds them in plugins/ at startup. -->
        <ProjectReference Include="..\Cauldron.TextToSpeechModels\Google\Cauldron.TextToSpeechModels.Google.csproj" ReferenceOutputAssembly="false" Private="false" TextToSpeechPlugin="true" />
+       <ProjectReference Include="..\Cauldron.TextToSpeechModels\Ollama\Cauldron.TextToSpeechModels.Ollama.csproj" ReferenceOutputAssembly="false" Private="false" TextToSpeechPlugin="true" />
        <ProjectReference Include="..\Cauldron.TextToSpeechModels\OpenAI\Cauldron.TextToSpeechModels.OpenAI.csproj" ReferenceOutputAssembly="false" Private="false" TextToSpeechPlugin="true" />
     </ItemGroup>
 

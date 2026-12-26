@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+       <Title>Cauldron.TextToSpeechModels.Ollama</Title>
+       <PackageId>Cauldron.TextToSpeechModels.Ollama</PackageId>
+       <Description>Ollama as a vendor of Morgana's voice in Cauldron: speaks with the speech models of an installation's own server.</Description>
+       <EnableDynamicLoading>true</EnableDynamicLoading>
+    </PropertyGroup>
+
+    <ItemGroup>
+       <!-- Cauldron loads this plugin and already holds the contract: a second copy beside it would be another type. -->
+       <ProjectReference Include="..\..\Cauldron.Services\Cauldron.Services.csproj">
+          <Private>false</Private>
+          <ExcludeAssets>runtime</ExcludeAssets>
+       </ProjectReference>
+    </ItemGroup>
+
+    <ItemGroup>
+       <!-- Ollama serves its voices through OpenAI's API, so OpenAI's SDK calls it. The package is the one of the OpenAI plugin, whose copy of the SDK lies in the same folder. -->
+       <PackageReference Include="Microsoft.Extensions.AI.OpenAI" Version="$(MicrosoftExtensionsAIVersion)" />
+    </ItemGroup>
+
+    <ItemGroup>
+       <EmbeddedResource Include="voices.json" />
+    </ItemGroup>
+
+</Project>

@@ -126,6 +126,7 @@ maintained like a `models.json` and for text-to-speech models alone:
 | Google | `Channels/Cauldron/Cauldron.TextToSpeechModels/Google/voices.json` | https://ai.google.dev/gemini-api/docs/pricing · https://ai.google.dev/gemini-api/docs/models · https://ai.google.dev/gemini-api/docs/deprecations |
 | OpenAI | `Channels/Cauldron/Cauldron.TextToSpeechModels/OpenAI/voices.json` | https://developers.openai.com/api/docs/pricing · https://developers.openai.com/api/docs/deprecations · `https://developers.openai.com/api/docs/models/<id>` |
 
+The `voices.json` of the Ollama plugin is empty on purpose, since an installation's own server charges nothing: it is left as it is.
 A `voices.json` under `Channels/Cauldron/Cauldron.TextToSpeechModels/` that this table does not name belongs to a vendor added
 since: find its official pages, update the file with the rest and add its row here.
 

@@ -52,16 +52,16 @@ Cauldron is my home: a conversation written in the open book on my table, with e
 
 ### Let me speak {#voice}
 
-I can say my answers aloud too. You lend me a voice from a cloud vendor and a small brass horn appears beside the hourglass: the customer presses it and hears me, while the text goes on being written as always. I start silent, because nobody likes a page that talks unasked. The horn remembers the choice for the next visit.
+I can say my answers aloud too. You lend me a voice from a cloud vendor or from a server of your own. A small brass horn then appears beside the hourglass: the customer presses it and hears me, while the text goes on being written as always. I start silent, because nobody likes a page that talks unasked. The horn remembers the choice for the next visit.
 
-- I speak in the language I am writing in: there is nothing to set.
+- I speak in the language I am writing in: there is nothing to set. With Ollama the model you choose must know that language.
 - The voice is always mine and with Google each witch bends it her own way: my accounts witch sounds formal, my gardener patient. Their tomes say how, with [voice tags]({{ '/prompts/#voice-tags' | relative_url }}).
 - My words light up in my own colour as I say them. The book turns its page when my voice gets there. Whoever leafs ahead is left in peace.
 - I say answers. Cards and ribbons are for the eyes.
 - A new message from the customer cuts me short, as it would anyone polite.
 - If the vendor does not answer, I write and say nothing of it.
 
-I ship with no voice chosen. It takes a vendor, its key, one of its models and one of its voices. Google and OpenAI are the vendors I know today.
+I ship with no voice chosen. It takes a vendor, one of its models and one of its voices, with the key of a cloud vendor or the address of your own server. Google, Ollama and OpenAI are the vendors I know today.
 
 **With Google**, whose Leda is the voice that suits me best:
 
@@ -85,9 +85,22 @@ Cauldron__TextToSpeech__Options__VoiceId=marin
 
 A model that converses would gladly say something of its own, so I order it to read my words exactly as they are written and nothing else. That leaves no room for manners: with OpenAI my witches and I all sound alike. Listen to a few answers before your customers do.
 
-In Docker they are `TTS_ENABLED`, `TTS_PROVIDER`, `TTS_APIKEY`, `TTS_MODEL` and `TTS_VOICE` in `.env`. If your calls must go through a gateway of your own, name it in `Cauldron:TextToSpeech:Connection:Endpoint`, which is `TTS_ENDPOINT` in Docker. Otherwise leave it alone. My voice spends [dust of its own]({{ '/dust/#voice' | relative_url }}).
+**With Ollama**, on a server of your own, where the voice has no bill:
 
-> Listening sends my answers to one more vendor. If they may hold personal data, name that vendor in your privacy notice and use a paid plan: on Google's free one the texts may be used to improve its products.
+```bash
+Cauldron__TextToSpeech__Enabled=true
+Cauldron__TextToSpeech__Provider=Ollama
+Cauldron__TextToSpeech__Connection__Endpoint=http://your-mac:11434
+Cauldron__TextToSpeech__Options__ModelId=phonon
+Cauldron__TextToSpeech__Options__VoiceId="The Snow Queen"
+Cauldron__TextToSpeech__DustLimiting__Enabled=false
+```
+
+`phonon` speaks English and wants its Ollama on a Mac with Apple Silicon, while Cauldron can run anywhere that reaches it. `ollama show phonon` lists its voices. Here too my witches and I all sound alike. An answer longer than 4,096 characters stays in writing, because Ollama reads no more than that at once. It asks nobody for a key either: keep that server where only Cauldron can call it.
+
+In Docker they are `TTS_ENABLED`, `TTS_PROVIDER`, `TTS_APIKEY`, `TTS_MODEL` and `TTS_VOICE` in `.env`. `Cauldron:TextToSpeech:Connection:Endpoint`, which is `TTS_ENDPOINT` in Docker, is the address of your Ollama. With Google and OpenAI it only serves to go through a gateway of your own: otherwise leave it alone. My voice spends [dust of its own]({{ '/dust/#voice' | relative_url }}).
+
+> Listening sends my answers to one more vendor, unless it is an Ollama of yours. If they may hold personal data, name that vendor in your privacy notice and use a paid plan: on Google's free one the texts may be used to improve its products.
 {: .warn}
 
 ### When something is wrong with my voice
@@ -97,8 +110,8 @@ Cauldron tells you every mistake in the settings at once, when it wakes up. With
 | Cauldron refuses to start because | What to do |
 |---|---|
 | `Provider` names a vendor that no plugin brings | Pick one of the vendors listed in the message. If yours is missing, the log above it says why its plugin was left out |
-| The key, the model or the voice is missing | Bring it: Cauldron ships with a placeholder in each |
-| The model has no price | Fix its name or [give its two prices]({{ '/dust/#voice' | relative_url }}) |
+| The key, the address, the model or the voice is missing | Bring it: Cauldron ships with a placeholder in each |
+| The model has no price | Fix its name or [give its two prices]({{ '/dust/#voice' | relative_url }}). If it is free, switch the dust of my voice off |
 | Two plugins bring the same vendor | Keep one |
 
 A wrong key or a voice the vendor does not have is only found out when I first speak, because trying it at every start would cost you a call. From then on nobody is left waiting: the answer stays on the page to be read, the reason goes to Cauldron's log and I try again with the next one. A call that the vendor refuses because it is busy is tried twice more, as `Cauldron:TextToSpeech:Reliability:MaxRetries` says. All of it has to happen within 15 seconds of silence, which are `TimeoutSeconds` beside it.

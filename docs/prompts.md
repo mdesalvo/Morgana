@@ -75,7 +75,7 @@ Pick them among these: `Brisk`, `Calm`, `DownToEarth`, `Firm`, `Formal`, `Gentle
 - **My [alembic]({{ '/alembic/' | relative_url }}) writes them for you**: the words your expert picks for the witch are her voice tags.
 - **They are not part of the potion.** The AI never reads them: they change how she is heard and nothing of what she says.
 - A witch with no `VoiceTags` sounds like me.
-- **They are heard with Google alone**: when [OpenAI lends the voice]({{ '/channels/#voice' | relative_url }}) every witch sounds the same, whatever her tags.
+- **They are heard with Google alone**: when [OpenAI or Ollama lends the voice]({{ '/channels/#voice' | relative_url }}) every witch sounds the same, whatever her tags.
 
 A tag I do not know [stops me from waking up]({{ '/safety/#when-i-refuse-to-start' | relative_url }}). So does the same one twice.
 
