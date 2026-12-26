@@ -8,7 +8,7 @@ persistence across browser sessions.
 REST for the conversation lifecycle, SignalR for delivery.
 
 It occupies the **rich-Web** quadrant of the channel matrix; Grimoire holds rich-TTY, Rune holds
-poor-TTY. It lives at `Channels/Cauldron/`, its own solution of three projects.
+poor-TTY. It lives at `Channels/Cauldron/`, its own solution of four projects.
 
 ## Layout
 
@@ -21,12 +21,14 @@ One process and one image, in projects that reference each other one way only:
   `Messages/` holds the shapes that are **not** wire contracts. `wwwroot/js/` holds the two scripts: `book.js` for the book and its room,
   `speech.js` for Morgana's voice and her face as she speaks
 - **`Cauldron.Services`** is what Cauldron does away from the screen: `MorganaClientService` for REST, `SignalRService` for the
-  hub, the handler that signs both, the voice and its vendors, Markdown, the trusted image domains and the telemetry.
+  hub, the handler that signs both, the voice and the contract of its vendors, Markdown, the trusted image domains and the telemetry.
   **It knows nothing of the page**: what a refusal means to the visitor is decided by `ConversationLifecycleService`, which
   makes no HTTP call of its own
+- **`Cauldron.TextToSpeechModels`** holds one project per vendor of the voice, today `Google`. Each is a plugin: `Cauldron.Blazor` builds
+  it into `plugins/` and loads it at startup without ever referencing it
 - **`Widget`** is a static-asset RCL, described below
 
-Each project declares its own packages, while `Directory.Build.props` holds only what all three share.
+Each project declares its own packages, while `Directory.Build.props` holds only what all of them share.
 
 ## Wire contracts: nothing is duplicated
 
@@ -153,8 +155,17 @@ Optional, off unless `Cauldron:TextToSpeech:Enabled`: a cloud vendor speaks the 
 - **Whoever wrote the reply decides its manner**: Morgana sends a `PersonalityFingerprint` with every message and once per speaker
   with the history, so a recovered reply sounds as its push would have. It stays on the server and goes to the vendor alone.
   An implementation uses the richest of its three levels that the vendor understands: Google takes the tags as a short style
-- **One audio format**: `ITextToSpeechService` delivers raw PCM, 24 kHz, 16 bit little-endian, mono, whatever the vendor. A new vendor is
-  one implementation plus its name among the providers of `Program.cs`
+- **One audio format**: `ITextToSpeechService` delivers raw PCM, 24 kHz, 16 bit little-endian, mono, whatever the vendor
+- **Cauldron knows no vendor**, neither in its code nor in its shipped settings, whose `Provider`, `Connection` and `Options`
+  hold override markers that user-secrets or the environment replace. They are checked only while the voice is on
+- **A vendor is a plugin**: a `MorganaTextToSpeechModel<TConnection>` in a project of its own, which brings its name, the connection
+  that only it understands, the `ITextToSpeechService` that speaks and its `voices.json`. A new one is a new project with its line in
+  `Cauldron.Blazor.csproj` or a DLL dropped into a plugin directory: `LoadPlugins` finds it by its type and no code of Cauldron changes
+- **A plugin is held to its contract as it loads**: one without a well-formed `voices.json` is logged and left out, which refuses startup
+  only if it was the chosen one. Two plugins under the same `Provider` name refuse startup too
+- **The price comes with the model**: the `voices.json` embedded in the plugin lists the models that can speak and what they cost.
+  `TextToSpeechSettings.Read` lays the settings over the entry of the chosen model, key by key. While the dust of the voice is
+  counted, a model priced by neither refuses startup
 - **A vendor that fails is never told on the page**, whose text is whole: it goes to the Warning log and to
   `cauldron.speech.failures`. The next reply tries again
 - **The voice has dust of its own**, the same coin as Morgana's, counted in memory by conversation: Cauldron has no database, so
@@ -202,10 +213,12 @@ collide with the widget's CSS or inherit into its shadow root.
 | `Cauldron:UnreachableMessage` | The red line that replaces the landing line while Morgana cannot be reached |
 | `Cauldron:Widget:AllowedEmbedOrigins` | Origins allowed to frame Cauldron, emitted as CSP `frame-ancestors`. Empty (the default) means `'self'` only: **no external site can embed the widget until its origin is listed** |
 | `Cauldron:TrustedImageDomains` | Bare host names Cauldron shows images from, over https only, emitted as CSP `img-src` beside `'self'`. An image from anywhere else is not rendered: Markdown shows its alt text and a card keeps only its caption |
-| `Cauldron:TextToSpeech` | `Enabled` (default false), `Provider` (`Google`), `TimeoutSeconds`: the longest silence allowed to the vendor |
-| `Cauldron:TextToSpeech:Connection` | `Endpoint` and `ApiKey`, a secret |
+| `Cauldron:Plugins:Directories` | Where the vendors of the voice are looked for, `plugins` always first |
+| `Cauldron:TextToSpeech` | `Enabled` (default false), `Provider` (the name of a plugin, `Google` today) |
+| `Cauldron:TextToSpeech:Reliability` | `TimeoutSeconds`: the longest silence allowed to the vendor (default 15) |
+| `Cauldron:TextToSpeech:Connection` | What the vendor asks for. Google: `ApiKey`, a secret, plus `Endpoint` for an installation behind a gateway: left on its marker, the public address is called |
 | `Cauldron:TextToSpeech:Options` | `ModelId` and `VoiceId`, under the names the vendor serves them |
-| `Cauldron:TextToSpeech:Pricing` | `UsdPerMillionCharacters` and `UsdPerMinute`: a vendor that charges one way leaves the other at zero. They belong to the model, so they change with it |
+| `Cauldron:TextToSpeech:Pricing` | Not shipped: the price of the model comes from the vendor's `voices.json`. `UsdPerMillionCharacters` and `UsdPerMinute` are declared here for a negotiated price or for a model that the file does not list |
 | `Cauldron:TextToSpeech:DustLimiting` | `Enabled`, `BudgetPerConversation` (20) and `SpentMessage` |
 | `Cauldron:OpenTelemetry:*` | `Enabled`, `ServiceName`, `OtlpEndpoint`. Metric `cauldron.security.events` counts each image withheld from a delivered reply, tagged by `security.door` (`markdown_image` or `card_image`) and `security.outcome`, never by domain: the host goes to the Warning log alone, never the whole URL. `cauldron.dust.consumed` and `cauldron.speech.failures` tell what the voice spends and when it fails |
 

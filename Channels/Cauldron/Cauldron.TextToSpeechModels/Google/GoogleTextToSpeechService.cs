@@ -6,7 +6,7 @@ using Cauldron.Services.Interfaces;
 using Cauldron.Services.Messages;
 using Morgana.Contracts;
 
-namespace Cauldron.Services;
+namespace Cauldron.TextToSpeechModels.Google;
 
 /// <summary>Speaks with the Gemini voices through Google's Interactions API, which tells the language from the text by itself.</summary>
 public class GoogleTextToSpeechService : ITextToSpeechService
@@ -14,22 +14,26 @@ public class GoogleTextToSpeechService : ITextToSpeechService
     /// <summary>Opens the connections to Google, apart from the ones to Morgana, whose token must never reach a vendor.</summary>
     private readonly IHttpClientFactory httpClientFactory;
 
-    /// <summary>The key, the address and the voice of this installation.</summary>
-    private readonly TextToSpeechSettings settings;
+    /// <summary>The key and the address of this installation.</summary>
+    private readonly GoogleConnection connection;
 
-    /// <summary>Binds the service to the settings of the installation.</summary>
-    public GoogleTextToSpeechService(IHttpClientFactory httpClientFactory, TextToSpeechSettings settings)
+    /// <summary>The model and the voice that this installation chose.</summary>
+    private readonly TextToSpeechOptions options;
+
+    /// <summary>Binds the service to the connection and to the voice of the installation.</summary>
+    public GoogleTextToSpeechService(IHttpClientFactory httpClientFactory, GoogleConnection connection, TextToSpeechOptions options)
     {
         this.httpClientFactory = httpClientFactory;
-        this.settings = settings;
+        this.connection = connection;
+        this.options = options;
     }
 
     /// <inheritdoc />
     public async IAsyncEnumerable<ReadOnlyMemory<byte>> GetStreamingAudioAsync(string text, PersonalityFingerprint? fingerprint, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         // The key travels in a header: in the address it would end up in the logs of every proxy on the way.
-        using HttpRequestMessage request = new(HttpMethod.Post, new Uri(new Uri(settings.Connection.Endpoint), "/v1beta/interactions"));
-        request.Headers.Add("x-goog-api-key", settings.Connection.ApiKey);
+        using HttpRequestMessage request = new(HttpMethod.Post, new Uri(new Uri(connection.Endpoint), "/v1beta/interactions"));
+        request.Headers.Add("x-goog-api-key", connection.ApiKey);
         request.Content = JsonContent.Create(GetInteraction(text, fingerprint));
 
         // The answer is read while it is being made: waiting for it whole would add seconds of silence before the first word.
@@ -91,13 +95,13 @@ public class GoogleTextToSpeechService : ITextToSpeechService
         // The field names are Google's own, so they are written as its API spells them.
         return new
         {
-            model = settings.Options.ModelId,
+            model = options.ModelId,
             stream = true,
             // The words belong to the visitor's conversation: Google is asked not to keep them.
             store = false,
             input = new[] { new { type = "user_input", content = new[] { new { type = "text", text = transcript, annotations } } } },
             response_format = new { type = "audio", mime_type = "audio/l16", sample_rate = 24_000 },
-            generation_config = new { speech_config = new[] { new { voice = settings.Options.VoiceId } } }
+            generation_config = new { speech_config = new[] { new { voice = options.VoiceId } } }
         };
     }
 }

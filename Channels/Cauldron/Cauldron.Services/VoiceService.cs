@@ -155,7 +155,7 @@ public class VoiceService : IVoiceService
         });
 
         // The vendor is given up on when it goes silent, however far into the reply that happens.
-        TimeSpan longestSilence = TimeSpan.FromSeconds(settings.TimeoutSeconds);
+        TimeSpan longestSilence = TimeSpan.FromSeconds(settings.Reliability.TimeoutSeconds);
         using CancellationTokenSource silenceDeadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         silenceDeadline.CancelAfter(longestSilence);
 

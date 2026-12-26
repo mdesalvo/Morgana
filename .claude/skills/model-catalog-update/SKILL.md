@@ -1,6 +1,6 @@
 ---
 name: model-catalog-update
-description: Brings the model catalogue of Morgana's provider plugins up to date with the vendors' official lineups, prices and output ceilings, together with the price of the voice that Cauldron speaks with. Use when the user says things like "update the model catalogue", "aggiorna il catalogo dei modelli", "refresh the model prices", "are our model prices current?", "check the price of the voice", "aggiorna i prezzi della voce".
+description: Brings the model catalogue of Morgana's provider plugins up to date with the vendors' official lineups, prices and output ceilings, together with the voice models that Cauldron can speak with. Use when the user says things like "update the model catalogue", "aggiorna il catalogo dei modelli", "refresh the model prices", "are our model prices current?", "check the price of the voice", "aggiorna i prezzi della voce".
 ---
 
 # model-catalog-update
@@ -13,9 +13,9 @@ not start. An Anthropic tier left without a ceiling does not start either. Keepi
 current is periodic maintenance: vendors add models, change prices and ceilings, end promotions and
 retire models.
 
-The voice of Cauldron spends the same dust at two prices of its own, which no plugin knows: they live
-in Cauldron's settings and follow [rules of their own](#the-voice-of-cauldron). A run covers the
-catalogues and the voice unless the user asks for one of them alone.
+The voice of Cauldron spends the same dust. Its vendors have a catalogue of their own, `voices.json`, which
+follows [rules of its own](#the-voice-of-cauldron). A run covers the models and the voices unless the user
+asks for one of them alone.
 
 ## Scope
 
@@ -118,14 +118,21 @@ cache-write column of that whole file changes with it and so do those remarks.
 
 ## The voice of Cauldron
 
-`Channels/Cauldron/Cauldron.Blazor/appsettings.json` ships one voice model and its price, under `Cauldron:TextToSpeech`:
+Every vendor that can speak for Morgana is a plugin of Cauldron with a `voices.json` embedded in it:
 
-| Provider | Settings | Official sources |
+| Provider | File | Official sources |
 |---|---|---|
-| Google | `Options:ModelId`, `Pricing:UsdPerMillionCharacters`, `Pricing:UsdPerMinute` | https://ai.google.dev/gemini-api/docs/pricing · https://ai.google.dev/gemini-api/docs/deprecations |
+| Google | `Channels/Cauldron/Cauldron.TextToSpeechModels/Google/voices.json` | https://ai.google.dev/gemini-api/docs/pricing · https://ai.google.dev/gemini-api/docs/deprecations |
 
-This is a setting and not a catalogue: only the model named there is priced and nothing carries a
-`LastUpdate`. The price follows the rules above for standard processing and for promotions. Cauldron measures
+It lists **text-to-speech models only**: never transcription, live, translation or music. As for the
+models, none that is in preview or retired enters. The voices themselves (Leda, for instance) are not
+listed, since a vendor charges the same for all of them. `LastUpdate` follows the rule of `models.json`.
+
+```json
+{ "Options": { "ModelId": "gemini-3.8-flash-lite-tts" }, "Pricing": { "UsdPerMillionCharacters": 0.25, "UsdPerMinute": 0.018 } }
+```
+
+The price follows the rules above for standard processing and for promotions. Cauldron measures
 characters and minutes of sound because it can count them for any vendor, so a price in tokens is converted:
 
 - `UsdPerMinute` = audio output price per million tokens × tokens per second of audio × 60 ÷ 1,000,000.
@@ -136,19 +143,19 @@ characters and minutes of sound because it can count them for any vendor, so a p
 - a vendor that charges by the character or by the minute gives its price as it is and leaves the
   other at zero. Both at zero refuse startup when the voice and its dust are on.
 
-**The model and the voice are never changed by this skill**: they were chosen by ear. A newer voice model is
-reported with its price, a retirement of the one in use with its date and the suggested replacement.
-Wherever the model changes, its two prices change with it.
+Cauldron ships with no vendor, model or voice chosen. **The ones that the docs and the `.env` templates give as an
+example are never changed by this skill**: they were chosen by ear. A retirement of that model or of the one in
+use is reported with its date and the suggested replacement.
 
-A new price also touches `docs/dust.md`, whose section on the voice names the model, the date its price holds
-from and how many answers the default budget buys.
+A new model or price also touches `docs/dust.md`, whose section on the voice lists the models with their prices,
+the date they hold from and how many answers the default budget buys.
 
 ## Procedure
 
-1. Read the current `models.json` of each plugin in scope and the voice's settings in Cauldron.
+1. Read the current `models.json` of each plugin and `voices.json` of each vendor in scope.
 2. Fetch every official source above and build, per vendor, the list of models that qualify with
    their prices and ceilings. For Ollama, call `/api/show` once for every model that the pricing
-   page lists: it needs no key. For the voice, read the price of the one model in use and convert it.
+   page lists: it needs no key. For the voices, read the text-to-speech models and convert their prices.
 3. Compare the two and sort every difference into one of four groups:
    - **new**: a qualifying model missing from the file;
    - **repriced**: a catalogued model whose price or ceiling changed, including a promotion that ended;
@@ -160,20 +167,20 @@ from and how many answers the default budget buys.
    models changed. Set it also in every file that gains or loses a model, even when only that model was
    looked up: it says when the catalogue last changed or was last known to match the vendor. The `<remarks>`
    of each plugin class must stay true (vendor, band, cache-write lifetime): where one changes, the
-   edit follows the `code-commentation` skill. A changed price of the voice goes to Cauldron's
-   settings and to `docs/dust.md`.
+   edit follows the `code-commentation` skill. A change to a `voices.json` goes to
+   `docs/dust.md` too.
 5. **Never remove a leaving model on your own.** Report each one with its retirement date and the
    vendor's suggested replacement, then agree with the user on what to do: remove it now, keep it
    until its date or keep it.
 6. Check the tiers that the deployment uses: read the `ModelId` of each tier in the User Secrets
    of `Morgana.Web` (never print a key) and report any tier whose model is leaving or no longer
    priced, since that tier will refuse to start. Do the same for `Cauldron:TextToSpeech` in the User
-   Secrets of Cauldron: a model overridden there without its own `Pricing` is charged at the shipped price.
+   Secrets of Cauldron: a model that is leaving or no longer listed refuses startup unless it declares its own `Pricing`.
 7. Build `Morgana/Morgana.slnx` and run
    `dotnet test PromptHarness/PromptHarness.csproj --filter "FullyQualifiedName~PromptHarness.Tests.LanguageModelTests"`
    from the repository root. It calls no model. `LanguageModel_The_dust_of_a_tier_is_its_models_price_converted`
-   pins the dust of Claude Sonnet 5.5: a repricing of that model changes the test too. Where the voice
-   changed, build `Channels/Cauldron` as well.
+   pins the dust of Claude Sonnet 5.5: a repricing of that model changes the test too. Where a
+   `voices.json` changed, build `Channels/Cauldron` as well.
 8. Report, as one table per vendor, the four groups with old and new prices and the source of
-   each, then the voice on a line of its own with the vendor's price beside the converted one. State
+   each, then the voices in a table of their own with the vendor's price beside the converted one. State
    every promotion read and every judgement call. Do not commit: the user decides.

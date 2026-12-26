@@ -1,6 +1,8 @@
+using Microsoft.Extensions.Configuration;
+
 namespace Cauldron.Services.Messages;
 
-/// <summary>Morgana's voice as <c>Cauldron:TextToSpeech</c> describes it: the vendor that speaks for her, how it is asked, what it costs and how long a conversation may listen.</summary>
+/// <summary>Morgana's voice as <c>Cauldron:TextToSpeech</c> describes it: the vendor that speaks for her, with which voice, what it costs and how long a conversation may listen.</summary>
 public record TextToSpeechSettings
 {
     /// <summary>Whether Morgana has a voice; off, the page offers no way to hear her and nothing is ever sent to the vendor.</summary>
@@ -9,30 +11,40 @@ public record TextToSpeechSettings
     /// <summary>The name of the vendor that speaks, any casing.</summary>
     public string Provider { get; init; } = string.Empty;
 
-    /// <summary>The seconds that the vendor may stay silent, before the first sound and between one piece and the next, before the reply is left to be read.</summary>
-    public int TimeoutSeconds { get; init; }
-
-    /// <summary>Where the vendor answers and under which key.</summary>
-    public TextToSpeechConnection Connection { get; init; } = new();
+    /// <summary>How much patience the vendor is given, whichever it is.</summary>
+    public TextToSpeechReliability Reliability { get; init; } = new();
 
     /// <summary>Which voice speaks; its manner is each speaker's own and comes with the reply.</summary>
     public TextToSpeechOptions Options { get; init; } = new();
 
-    /// <summary>What the vendor charges.</summary>
+    /// <summary>What the vendor charges for the model, as its <c>voices.json</c> says unless the installation declares a price of its own.</summary>
     public TextToSpeechPricing Pricing { get; init; } = new();
 
     /// <summary>The budget that a conversation may spend on listening.</summary>
     public TextToSpeechDustLimiting DustLimiting { get; init; } = new();
+
+    /// <summary>Reads the voice of this installation, laid over what its vendor says of the model that it chose.</summary>
+    /// <param name="listedVoice">The entry of the vendor's <c>voices.json</c> for that model; null when the vendor does not list it.</param>
+    public static TextToSpeechSettings Read(IConfiguration textToSpeech, IConfiguration? listedVoice)
+    {
+        // The vendor's entry has the shape of these settings, so the one can lie under the other key by key.
+        ConfigurationBuilder settings = new();
+
+        // A model that is not listed is left with no price, which the startup gate refuses while a budget depends on it.
+        if (listedVoice is not null)
+            settings.AddConfiguration(listedVoice);
+
+        // What the installation declares comes last, so that a negotiated price wins over the vendor's public one.
+        // An installation that says nothing of the voice has none.
+        return settings.AddConfiguration(textToSpeech).Build().Get<TextToSpeechSettings>() ?? new TextToSpeechSettings();
+    }
 }
 
-/// <summary>The access to the vendor.</summary>
-public record TextToSpeechConnection
+/// <summary>The patience that Cauldron has with the vendor.</summary>
+public record TextToSpeechReliability
 {
-    /// <summary>The secret key of the subscription that pays for the voice.</summary>
-    public string ApiKey { get; init; } = string.Empty;
-
-    /// <summary>The base address of the service, which also chooses the region where a vendor offers more than one.</summary>
-    public string Endpoint { get; init; } = string.Empty;
+    /// <summary>The seconds that the vendor may stay silent, before the first sound and between one piece and the next, before the reply is left to be read.</summary>
+    public int TimeoutSeconds { get; init; }
 }
 
 /// <summary>The voice that Morgana speaks with.</summary>

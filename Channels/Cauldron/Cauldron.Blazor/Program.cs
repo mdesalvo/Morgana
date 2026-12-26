@@ -2,6 +2,7 @@ using System.Globalization;
 using Cauldron.Blazor.Interfaces;
 using Cauldron.Blazor.Services;
 using Cauldron.Services;
+using Cauldron.Services.Abstractions;
 using Cauldron.Services.Handlers;
 using Cauldron.Services.Interfaces;
 using Cauldron.Services.Messages;
@@ -39,14 +40,24 @@ static bool IsReachableUrl(string? value) =>
 // The domains Cauldron shows images from: the gate refuses a malformed list before the CSP is built from it.
 string[] trustedImageDomains = builder.Configuration.GetSection("Cauldron:TrustedImageDomains").Get<string[]>() ?? [];
 
-// Morgana's voice, read here because the gate, the services and the endpoint below all depend on it.
-TextToSpeechSettings textToSpeech = builder.Configuration.GetSection("Cauldron:TextToSpeech").Get<TextToSpeechSettings>() ?? new TextToSpeechSettings();
+// The vendors that can speak for Morgana, each a plugin of its own: Cauldron knows none of them by name.
+List<MorganaTextToSpeechModel> textToSpeechModels;
 
-// The vendors that can speak for Morgana, by the name that Cauldron:TextToSpeech:Provider gives them.
-Dictionary<string, Type> textToSpeechProviders = new(StringComparer.OrdinalIgnoreCase)
+// The container is not built yet, so what the plugins did at loading is told by a console logger that lives as long as the scan.
+using (ILoggerFactory bootstrapLoggerFactory = LoggerFactory.Create(logging => logging.AddConsole()))
 {
-    ["Google"] = typeof(GoogleTextToSpeechService)
-};
+    textToSpeechModels = MorganaTextToSpeechModel.LoadPlugins(
+        builder.Configuration.GetSection("Cauldron:Plugins:Directories").Get<string[]>() ?? [],
+        bootstrapLoggerFactory.CreateLogger("Cauldron"));
+}
+
+// The vendor that this installation chose, any casing; null when no plugin answers to that name, which the gate refuses.
+IConfigurationSection textToSpeechSection = builder.Configuration.GetSection("Cauldron:TextToSpeech");
+MorganaTextToSpeechModel? textToSpeechModel = textToSpeechModels.FirstOrDefault(
+    model => string.Equals(model.Provider, textToSpeechSection["Provider"], StringComparison.OrdinalIgnoreCase));
+
+// Morgana's voice, read here because the gate, the services and the endpoint below all depend on it.
+TextToSpeechSettings textToSpeech = TextToSpeechSettings.Read(textToSpeechSection, textToSpeechModel?.GetListedVoice(textToSpeechSection["Options:ModelId"]));
 
 // One entry per setting: null when it holds, the refusal to print otherwise.
 string?[] requiredSettings =
@@ -67,28 +78,29 @@ string?[] requiredSettings =
     !builder.Configuration.GetValue<bool>("Cauldron:OpenTelemetry:Enabled") || IsReachableUrl(builder.Configuration["Cauldron:OpenTelemetry:OtlpEndpoint"])
         ? null
         : "Cauldron:OpenTelemetry:OtlpEndpoint must be the collector's absolute http(s) URL (for example http://localhost:4317) while Cauldron:OpenTelemetry:Enabled is true.",
-    // The provider is checked with the voice off too: the service it names is registered either way.
-    textToSpeechProviders.ContainsKey(textToSpeech.Provider)
+    // Cauldron ships with no vendor chosen, so the voice is checked only in an installation that wants it.
+    !textToSpeech.Enabled || textToSpeechModel is not null
         ? null
-        : $"Cauldron:TextToSpeech:Provider must be one of: {string.Join(", ", textToSpeechProviders.Keys)}.",
-    // The rest is asked only of an installation that wants the voice. Left to the first reply, a missing key would only be heard as silence.
-    !textToSpeech.Enabled || textToSpeech.Connection.ApiKey is { Length: > 0 } and not "_SECURE_OVERRIDE_"
+        : $"Cauldron:TextToSpeech:Provider is '{textToSpeech.Provider}', which no plugin serves, while Cauldron:TextToSpeech:Enabled is true. Supply it through user-secrets or an environment variable. The vendors found are: {(textToSpeechModels.Count > 0 ? string.Join(", ", textToSpeechModels.Select(model => model.Provider)) : "none")}. A plugin that failed to load is told in the log above.",
+    // Two vendors under one name would leave the choice, along with whose key is spent, to the order of the files.
+    .. textToSpeechModels.GroupBy(model => model.Provider, StringComparer.OrdinalIgnoreCase)
+        .Where(namesakes => textToSpeech.Enabled && namesakes.Count() > 1)
+        .Select(namesakes => $"The voice provider '{namesakes.Key}' is brought by more than one plugin while Cauldron:TextToSpeech:Enabled is true. The log above tells which files they were loaded from: keep one."),
+    // What a connection needs is known to its vendor alone.
+    .. textToSpeechModel?.ValidateConnection(textToSpeechSection.GetSection("Connection"))
+        .Where(_ => textToSpeech.Enabled)
+        .Select(problem => $"Cauldron:TextToSpeech:Connection:{problem}") ?? [],
+    !textToSpeech.Enabled || (MorganaTextToSpeechModel.IsSupplied(textToSpeech.Options.ModelId) && MorganaTextToSpeechModel.IsSupplied(textToSpeech.Options.VoiceId))
         ? null
-        : "Cauldron:TextToSpeech:Connection:ApiKey is required while Cauldron:TextToSpeech:Enabled is true. Supply it through user-secrets or an environment variable.",
-    !textToSpeech.Enabled || IsReachableUrl(textToSpeech.Connection.Endpoint)
+        : "Cauldron:TextToSpeech:Options must name both a ModelId and a VoiceId while Cauldron:TextToSpeech:Enabled is true. Supply them through user-secrets or environment variables.",
+    !textToSpeech.Enabled || textToSpeech.Reliability.TimeoutSeconds > 0
         ? null
-        : "Cauldron:TextToSpeech:Connection:Endpoint must be the vendor's absolute http(s) base URL while Cauldron:TextToSpeech:Enabled is true.",
-    !textToSpeech.Enabled || textToSpeech.Options is { ModelId.Length: > 0, VoiceId.Length: > 0 }
-        ? null
-        : "Cauldron:TextToSpeech:Options must name both a ModelId and a VoiceId while Cauldron:TextToSpeech:Enabled is true.",
-    !textToSpeech.Enabled || textToSpeech.TimeoutSeconds > 0
-        ? null
-        : "Cauldron:TextToSpeech:TimeoutSeconds must be greater than zero while Cauldron:TextToSpeech:Enabled is true.",
-    // A budget with no price to measure it would never be spent.
-    !textToSpeech.Enabled || !textToSpeech.DustLimiting.Enabled
+        : "Cauldron:TextToSpeech:Reliability:TimeoutSeconds must be greater than zero while Cauldron:TextToSpeech:Enabled is true.",
+    // A budget with no price to measure it would never be spent. Without a vendor or a model there is no price to look for yet.
+    !textToSpeech.Enabled || !textToSpeech.DustLimiting.Enabled || textToSpeechModel is null || !MorganaTextToSpeechModel.IsSupplied(textToSpeech.Options.ModelId)
     || textToSpeech.Pricing is { UsdPerMillionCharacters: >= 0, UsdPerMinute: >= 0 } and not { UsdPerMillionCharacters: 0, UsdPerMinute: 0 }
         ? null
-        : "Cauldron:TextToSpeech:Pricing must give the vendor's price per million characters, per minute or both while Cauldron:TextToSpeech:DustLimiting:Enabled is true."
+        : $"Cauldron:TextToSpeech:Options:ModelId '{textToSpeech.Options.ModelId}' has no usable price while Cauldron:TextToSpeech:DustLimiting:Enabled is true. Choose a model that the voices.json of {textToSpeech.Provider} lists or declare Cauldron:TextToSpeech:Pricing, with UsdPerMillionCharacters, UsdPerMinute or both."
 ];
 // Every problem is named at once and the process stops before serving anything.
 if (requiredSettings.Any(problem => problem is not null))
@@ -176,7 +188,10 @@ builder.Services.AddSingleton<IMarkdownRendererService, MarkdownRendererService>
 
 // Morgana's voice: the vendor that configuration names, behind the one service that decides who may listen and what it costs.
 builder.Services.AddSingleton(textToSpeech);
-builder.Services.AddSingleton(typeof(ITextToSpeechService), textToSpeechProviders[textToSpeech.Provider]);
+// With the voice off nobody ever speaks, whatever vendor the configuration names.
+builder.Services.AddSingleton<ITextToSpeechService>(sp => textToSpeech.Enabled && textToSpeechModel is not null
+    ? textToSpeechModel.CreateTextToSpeechService(textToSpeechSection.GetSection("Connection"), textToSpeech.Options, sp.GetRequiredService<IHttpClientFactory>())
+    : new SilentTextToSpeechService());
 builder.Services.AddSingleton<IVoiceService, VoiceService>();
 
 // The conversation id kept encrypted in the browser, which a returning visitor resumes from.

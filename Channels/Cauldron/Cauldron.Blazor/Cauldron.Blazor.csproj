@@ -23,4 +23,29 @@
        <ProjectReference Include="..\Widget\Widget.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+       <!-- The vendors of Morgana's voice are built along and never referenced: Cauldron finds them in plugins/ at startup. -->
+       <ProjectReference Include="..\Cauldron.TextToSpeechModels\Google\Cauldron.TextToSpeechModels.Google.csproj" ReferenceOutputAssembly="false" Private="false" TextToSpeechPlugin="true" />
+    </ItemGroup>
+
+    <!-- A vendor brings its SDK into plugins/, while every assembly that Cauldron holds already stays out: its own copy is the one loaded. -->
+    <Target Name="DeployTextToSpeechPlugins" AfterTargets="Build">
+       <MSBuild Projects="@(ProjectReference)" Condition="'%(ProjectReference.TextToSpeechPlugin)' == 'true'" Targets="GetTargetPath" Properties="Configuration=$(Configuration)">
+          <Output TaskParameter="TargetOutputs" ItemName="TextToSpeechPluginAssembly" />
+       </MSBuild>
+       <ItemGroup>
+          <TextToSpeechPluginFile Include="%(TextToSpeechPluginAssembly.RootDir)%(TextToSpeechPluginAssembly.Directory)*.dll" />
+          <TextToSpeechPluginFile Remove="@(ReferencePath)" MatchOnMetadata="Filename" />
+       </ItemGroup>
+       <Copy SourceFiles="@(TextToSpeechPluginFile)" DestinationFolder="$(OutDir)plugins" SkipUnchangedFiles="true" />
+    </Target>
+
+    <!-- A published Cauldron carries the same vendors as a built one. -->
+    <Target Name="PublishTextToSpeechPlugins" AfterTargets="Publish">
+       <ItemGroup>
+          <PublishedTextToSpeechPluginFile Include="$(OutDir)plugins\*.dll" />
+       </ItemGroup>
+       <Copy SourceFiles="@(PublishedTextToSpeechPluginFile)" DestinationFolder="$(PublishDir)plugins" SkipUnchangedFiles="true" />
+    </Target>
+
 </Project>

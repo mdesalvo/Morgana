@@ -3,6 +3,9 @@
     <File Path="Directory.Build.props" />
     <File Path="CLAUDE.md" />
   </Folder>
+  <Folder Name="/Cauldron.TextToSpeechModels/">
+    <Project Path="Cauldron.TextToSpeechModels/Google/Cauldron.TextToSpeechModels.Google.csproj" />
+  </Folder>
   <Project Path="Cauldron.Blazor/Cauldron.Blazor.csproj" />
   <Project Path="Cauldron.Services/Cauldron.Services.csproj" />
   <Project Path="Widget/Widget.csproj" />

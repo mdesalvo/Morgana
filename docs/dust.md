@@ -76,17 +76,24 @@ You write all three messages in `Morgana:DustLimiting`. The pouch lasts the whol
 
 ## The dust of my voice {#voice}
 
-In Cauldron I can [speak my answers]({{ '/channels/#voice' | relative_url }}). The voice spends the same coin from **a pouch of its own**, so a customer who listens gets as many answers as one who reads. The pouch holds 20 dust by default, which is US$ 0.30: a little over 20 answers of 600 characters with the voice I ship with. My welcome takes nothing from it: I record it once and every customer hears that same recording.
+In Cauldron I can [speak my answers]({{ '/channels/#voice' | relative_url }}). The voice spends the same coin from **a pouch of its own**, so a customer who listens gets as many answers as one who reads. The pouch holds 20 dust by default, which is US$ 0.30: a little over 20 answers of 600 characters with `gemini-3.8-flash-lite-tts`. My welcome takes nothing from it: I record it once and every customer hears that same recording.
 
 When it is empty I say so once and go on in writing. Nothing else changes: the conversation ends only when my main pouch does.
 
-Vendors charge a voice by the characters it reads, by the minutes it sounds or by both, so the price has two numbers, in `Cauldron:TextToSpeech:Pricing`:
+Vendors charge a voice by the characters it reads, by the minutes it sounds or by both, so its price has two numbers:
 
 ```text
 dust = (characters ÷ 1 000 000 × UsdPerMillionCharacters + minutes × UsdPerMinute) ÷ 0.015
 ```
 
-The two I ship with belong to `gemini-3.8-flash-lite-tts` as Google prices it from 1 January 2027. **If you change the model, change them too**: I cannot look them up. The budget and its message are in `Cauldron:TextToSpeech:DustLimiting`.
+I know them for these models, as Google prices them from 1 January 2027:
+
+| Model | `UsdPerMillionCharacters` | `UsdPerMinute` |
+|---|---|---|
+| `gemini-3.8-flash-lite-tts` | 0.25 | 0.018 |
+| `gemini-3.8-flash-tts` | 0.25 | 0.027 |
+
+Change `Cauldron:TextToSpeech:Options:ModelId` and the price follows. If you have a negotiated price or want a model that is not here, write the two numbers in `Cauldron:TextToSpeech:Pricing`: yours win over mine. With a model that neither of us has priced, Cauldron does not start. The budget and its message are in `Cauldron:TextToSpeech:DustLimiting`.
 
 > Cauldron keeps this pouch in memory. Reloading the page does not refill it, restarting Cauldron does.
 {: .tip}

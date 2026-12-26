@@ -61,14 +61,17 @@ I can say my answers aloud too. You lend me a voice from a cloud vendor and a sm
 - A new message from the customer cuts me short, as it would anyone polite.
 - If the vendor does not answer, I write and say nothing of it.
 
-It takes a Google API key and two settings of Cauldron's:
+I ship with no voice chosen. It takes a vendor, its key, one of its models and one of its voices:
 
 ```bash
 Cauldron__TextToSpeech__Enabled=true
+Cauldron__TextToSpeech__Provider=Google
 Cauldron__TextToSpeech__Connection__ApiKey=...
+Cauldron__TextToSpeech__Options__ModelId=gemini-3.8-flash-lite-tts
+Cauldron__TextToSpeech__Options__VoiceId=Leda
 ```
 
-In Docker they are `TTS_ENABLED` and `TTS_APIKEY` in `.env`. My voice spends [dust of its own]({{ '/dust/#voice' | relative_url }}).
+In Docker they are `TTS_ENABLED`, `TTS_PROVIDER`, `TTS_APIKEY`, `TTS_MODEL` and `TTS_VOICE` in `.env`. Google is the vendor I know today and Leda is its voice that suits me best. My voice spends [dust of its own]({{ '/dust/#voice' | relative_url }}).
 
 > Listening sends my answers to one more vendor. If they may hold personal data, name that vendor in your privacy notice and use a paid plan: on Google's free one the texts may be used to improve its products.
 {: .warn}
