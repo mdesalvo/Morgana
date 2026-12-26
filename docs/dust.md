@@ -86,14 +86,14 @@ Vendors charge a voice by the characters it reads, by the minutes it sounds or b
 dust = (characters ÷ 1 000 000 × UsdPerMillionCharacters + minutes × UsdPerMinute) ÷ 0.015
 ```
 
-I know them for these models, as Google prices them from 1 January 2027:
+Each vendor's plugin carries them in a price list of its own, `voices.json`. Google's holds these models, priced as from 1 January 2027:
 
 | Model | `UsdPerMillionCharacters` | `UsdPerMinute` |
 |---|---|---|
 | `gemini-3.8-flash-lite-tts` | 0.25 | 0.018 |
 | `gemini-3.8-flash-tts` | 0.25 | 0.027 |
 
-Change `Cauldron:TextToSpeech:Options:ModelId` and the price follows. If you have a negotiated price or want a model that is not here, write the two numbers in `Cauldron:TextToSpeech:Pricing`: yours win over mine. With a model that neither of us has priced, Cauldron does not start. The budget and its message are in `Cauldron:TextToSpeech:DustLimiting`.
+Change `Cauldron:TextToSpeech:Options:ModelId` and the price follows. If you have a negotiated price or want a model that is not here, write the two numbers in `Cauldron:TextToSpeech:Pricing`: yours win over mine, one value at a time. With a model that neither of us has priced, Cauldron does not start. The budget and its message are in `Cauldron:TextToSpeech:DustLimiting`.
 
 > Cauldron keeps this pouch in memory. Reloading the page does not refill it, restarting Cauldron does.
 {: .tip}

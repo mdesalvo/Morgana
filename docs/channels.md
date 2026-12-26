@@ -71,10 +71,68 @@ Cauldron__TextToSpeech__Options__ModelId=gemini-3.8-flash-lite-tts
 Cauldron__TextToSpeech__Options__VoiceId=Leda
 ```
 
-In Docker they are `TTS_ENABLED`, `TTS_PROVIDER`, `TTS_APIKEY`, `TTS_MODEL` and `TTS_VOICE` in `.env`. Google is the vendor I know today and Leda is its voice that suits me best. My voice spends [dust of its own]({{ '/dust/#voice' | relative_url }}).
+In Docker they are `TTS_ENABLED`, `TTS_PROVIDER`, `TTS_APIKEY`, `TTS_MODEL` and `TTS_VOICE` in `.env`. Google is the vendor I know today and Leda is its voice that suits me best. If your calls must go through a gateway of your own, name it in `Cauldron:TextToSpeech:Connection:Endpoint`, which is `TTS_ENDPOINT` in Docker. Otherwise leave it alone. My voice spends [dust of its own]({{ '/dust/#voice' | relative_url }}).
 
 > Listening sends my answers to one more vendor. If they may hold personal data, name that vendor in your privacy notice and use a paid plan: on Google's free one the texts may be used to improve its products.
 {: .warn}
+
+### When something is wrong with my voice
+
+Cauldron tells you every mistake in the settings at once, when it wakes up. With my voice switched off none of this is checked.
+
+| Cauldron refuses to start because | What to do |
+|---|---|
+| `Provider` names a vendor that no plugin brings | Pick one of the vendors listed in the message. If yours is missing, the log above it says why its plugin was left out |
+| The key, the model or the voice is missing | Bring it: Cauldron ships with a placeholder in each |
+| The model has no price | Fix its name or [give its two prices]({{ '/dust/#voice' | relative_url }}) |
+| Two plugins bring the same vendor | Keep one |
+
+A wrong key or a voice the vendor does not have is only found out when I first speak, because trying it at every start would cost you a call. From then on nobody is left waiting: the answer stays on the page to be read, the reason goes to Cauldron's log and I try again with the next one. I do the same when the vendor says nothing for 15 seconds, which you may change in `Cauldron:TextToSpeech:Reliability:TimeoutSeconds`.
+
+### Lending me a voice from another vendor {#voice-vendor}
+
+Cauldron knows no vendor by itself. Each one is a **plugin**: a small .NET library that says how the vendor is called, what it needs and what it costs. Start from Google's and write yours beside it, in `Channels/Cauldron/Cauldron.TextToSpeechModels/`:
+
+```csharp
+public class AcmeTextToSpeechModel : MorganaTextToSpeechModel<AcmeConnection>
+{
+    // The name you will write in Cauldron:TextToSpeech:Provider
+    public override string Provider => "Acme";
+
+    // What is missing from the settings, told when Cauldron wakes up
+    protected override IEnumerable<string> ValidateConnection(AcmeConnection connection)
+    {
+        if (!IsSupplied(connection.ApiKey))
+            yield return "ApiKey is required.";
+    }
+
+    protected override ITextToSpeechService CreateTextToSpeechService(
+        AcmeConnection connection, TextToSpeechOptions options, IHttpClientFactory httpClientFactory)
+        => new AcmeTextToSpeechService(httpClientFactory, connection, options);
+}
+
+// Whatever the vendor asks for, read from Cauldron:TextToSpeech:Connection
+public record AcmeConnection
+{
+    public string ApiKey { get; init; } = string.Empty;
+}
+```
+
+- **The service that speaks** is your `ITextToSpeechService`. It receives a text with the [manner of whoever wrote it](#giving-me-a-voice) and gives back sound as raw PCM: 24 kHz, 16 bit little-endian, mono.
+- **The price list** is a `voices.json`, embedded in the library as a resource. It is mandatory. With an empty `Voices` list the prices are yours to give in the settings:
+
+```json
+{
+  "Voices": [
+    {
+      "Options": { "ModelId": "acme-voice-1" },
+      "Pricing": { "UsdPerMillionCharacters": 10.00, "UsdPerMinute": 0 }
+    }
+  ]
+}
+```
+
+Put the compiled library in Cauldron's `plugins/` folder or in one that you list in `Cauldron:Plugins:Directories`. Then name the vendor in `Provider`. A plugin that does not load is left out and the log says why: the others go on working.
 
 ### Hang my charm on your website
 
@@ -161,7 +219,7 @@ A mirror that says it can draw forms, with `supportsForms` in its opening call, 
 
 A mirror that does not name `supportsForms` never receives a button with `fields`.
 
-### Giving me a voice
+### Giving me a voice {#giving-me-a-voice}
 
 Each message I send says how whoever wrote it sounds, in its `personalityFingerprint`:
 
@@ -206,6 +264,7 @@ Each mirror has its own small settings file. The ones you are likely to touch:
 | `Cauldron:Widget:AllowedEmbedOrigins` | The websites allowed to hang my charm |
 | `Cauldron:TrustedImageDomains` | The sites a card may show pictures from |
 | `Cauldron:TextToSpeech` | [My voice](#voice): whether I have one, who lends it, which one it is and how much a conversation may listen |
+| `Cauldron:Plugins:Directories` | The folders where Cauldron looks for the [vendors of my voice](#voice-vendor). Default: `plugins` |
 | `…:LandingMessages` | The little spells shown while I wake up. Write your own |
 | `Rune:MaxMessageLength` | Rune's message limit: 500 unless you change it |
 

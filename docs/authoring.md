@@ -100,3 +100,5 @@ Everything I do is a separate service that can be replaced. A development team c
 | `IRateLimitService` · `IDustLimitService` | Counters inside each conversation's file | Share limits across several servers or bill from your own ledger |
 
 Each one is registered in my startup code and replaced by registering yours in its place.
+
+The vendor that lends me a [voice]({{ '/channels/#voice-vendor' | relative_url }}) asks for less: it is a plugin of Cauldron's, so no code of mine changes.

@@ -95,3 +95,5 @@ The refusals you will meet on your first day:
 In all, I run ten families of checks. Every one of them guards the same thing: an installation that looks fine and then fails in front of a customer.
 
 My [alembic]({{ '/alembic/' | relative_url }}) runs the same checks while you are still writing your tomes, when a fix costs nothing.
+
+Cauldron checks its own settings in the same way, those of [my voice]({{ '/channels/#voice' | relative_url }}) included.

@@ -83,7 +83,7 @@ Every setting has a default in my `appsettings.json`. You never edit that file: 
 - **Anywhere else**, through environment variables. The path of a setting is written with double underscores: `Morgana:RateLimiting:MaxMessagesPerMinute` becomes `Morgana__RateLimiting__MaxMessagesPerMinute`
 - **On a developer's machine**, through .NET user secrets, so no key ever ends up in a commit
 
-A value of `_SECURE_OVERRIDE_` or `_FUNCTIONAL_OVERRIDE_` in my shipped file is a placeholder that means *this one is yours to bring*.
+A value of `_SECURE_OVERRIDE_` or `_FUNCTIONAL_OVERRIDE_` in my shipped file is a placeholder that means *this one is yours to bring*. Those of [my voice]({{ '/channels/#voice' | relative_url }}) may stay where they are for as long as I am silent.
 
 ## My mirrors {#my-mirrors}
 
@@ -230,7 +230,7 @@ The three levels themselves are in `Morgana:LanguageModels:Tiers`, described abo
 <details markdown="1">
 <summary>Plugins</summary>
 
-`Morgana:Plugins:Directories` lists the folders I read plugins from: your tomes and the AI vendors' connectors. Default: `plugins`.
+`Morgana:Plugins:Directories` lists the folders I read plugins from: your tomes and the AI vendors' connectors. Default: `plugins`. Cauldron has a list of its own for the [vendors of my voice]({{ '/channels/#voice-vendor' | relative_url }}).
 
 </details>
 

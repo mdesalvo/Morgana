@@ -1,6 +1,6 @@
 ---
 name: model-catalog-update
-description: Brings the model catalogue of Morgana's provider plugins up to date with the vendors' official lineups, prices and output ceilings, together with the voice models that Cauldron can speak with. Use when the user says things like "update the model catalogue", "aggiorna il catalogo dei modelli", "refresh the model prices", "are our model prices current?", "check the price of the voice", "aggiorna i prezzi della voce".
+description: Brings the catalogues of Morgana up to date with the vendors' official lineups and prices: the models.json of her provider plugins and the voices.json of the text-to-speech plugins of Cauldron. Use when the user says things like "update the model catalogue", "aggiorna il catalogo dei modelli", "refresh the model prices", "are our model prices current?", "check the price of the voice", "aggiorna i prezzi della voce", "aggiorna il catalogo delle voci", "update voices.json".
 ---
 
 # model-catalog-update
@@ -118,19 +118,42 @@ cache-write column of that whole file changes with it and so do those remarks.
 
 ## The voice of Cauldron
 
-Every vendor that can speak for Morgana is a plugin of Cauldron with a `voices.json` embedded in it:
+Every vendor that can speak for Morgana is a plugin of Cauldron with a mandatory `voices.json` embedded in it. It is
+maintained like a `models.json` and for text-to-speech models alone:
 
-| Provider | File | Official sources |
+| Plugin | File | Official sources |
 |---|---|---|
-| Google | `Channels/Cauldron/Cauldron.TextToSpeechModels/Google/voices.json` | https://ai.google.dev/gemini-api/docs/pricing · https://ai.google.dev/gemini-api/docs/deprecations |
+| Google | `Channels/Cauldron/Cauldron.TextToSpeechModels/Google/voices.json` | https://ai.google.dev/gemini-api/docs/pricing · https://ai.google.dev/gemini-api/docs/models · https://ai.google.dev/gemini-api/docs/deprecations |
 
-It lists **text-to-speech models only**: never transcription, live, translation or music. As for the
-models, none that is in preview or retired enters. The voices themselves (Leda, for instance) are not
-listed, since a vendor charges the same for all of them. `LastUpdate` follows the rule of `models.json`.
+A `voices.json` under `Channels/Cauldron/Cauldron.TextToSpeechModels/` that this table does not name belongs to a vendor added
+since: find its official pages, update the file with the rest and add its row here.
+
+A model enters a file only when all of these hold:
+
+- it is **generally available to the public** and **not retired**, by the same rules as the models;
+- it is a **text-to-speech model**: never transcription, live, translation, music or a chat model that also emits audio;
+- it **answers the API that the plugin's `ITextToSpeechService` calls**, streaming its sound. A model that only
+  another API of the vendor serves would be priced but never heard;
+- the vendor publishes **the price of its sound**.
+
+It enters under its official name alone, never a dated snapshot or an alias. The voices themselves (Leda, for instance) are not
+listed, since a vendor charges the same for all of them. A vendor whose voices have prices of their own is a
+question for the user.
+
+Each entry of `Voices` is one line, in the vendor's family order. `Options:ModelId` is matched with its exact casing, appears
+once per file and is the only option. `LastUpdate` follows the rule of `models.json`:
 
 ```json
-{ "Options": { "ModelId": "gemini-3.8-flash-lite-tts" }, "Pricing": { "UsdPerMillionCharacters": 0.25, "UsdPerMinute": 0.018 } }
+{
+  "LastUpdate": "2026-12-26T11:54:51Z",
+  "Voices": [
+    { "Options": { "ModelId": "gemini-3.8-flash-lite-tts" }, "Pricing": { "UsdPerMillionCharacters": 0.25, "UsdPerMinute": 0.018 } }
+  ]
+}
 ```
+
+A file that is missing, is not valid JSON, has no `Voices` array, holds an entry without a name or names a model twice
+leaves its whole plugin out of Cauldron. As for a tier, the `Pricing` that an installation declares wins over the file key by key.
 
 The price follows the rules above for standard processing and for promotions. Cauldron measures
 characters and minutes of sound because it can count them for any vendor, so a price in tokens is converted:
@@ -147,8 +170,8 @@ Cauldron ships with no vendor, model or voice chosen. **The ones that the docs a
 example are never changed by this skill**: they were chosen by ear. A retirement of that model or of the one in
 use is reported with its date and the suggested replacement.
 
-A new model or price also touches `docs/dust.md`, whose section on the voice lists the models with their prices,
-the date they hold from and how many answers the default budget buys.
+A new model or price also touches the section on the voice of `docs/dust.md`, which lists the models with their prices,
+the date they hold from and how many answers of 600 characters the default budget buys.
 
 ## Procedure
 
@@ -167,20 +190,41 @@ the date they hold from and how many answers the default budget buys.
    models changed. Set it also in every file that gains or loses a model, even when only that model was
    looked up: it says when the catalogue last changed or was last known to match the vendor. The `<remarks>`
    of each plugin class must stay true (vendor, band, cache-write lifetime): where one changes, the
-   edit follows the `code-commentation` skill. A change to a `voices.json` goes to
-   `docs/dust.md` too.
-5. **Never remove a leaving model on your own.** Report each one with its retirement date and the
+   edit follows the `code-commentation` skill.
+5. Bring `docs/dust.md` in line with the files, since it repeats them for whoever installs Morgana:
+   - in "The price lists", the table of each vendor: same models, order, ceilings and prices as its `models.json`, with the number
+     of models and the date of `LastUpdate` in its `<summary>`. The table above them counts the models of each vendor too.
+     Azure OpenAI has an empty catalogue on purpose, so it has no table;
+   - in "Each level has its own exchange rate", the prices of the three example models, the tokens that one dust buys and
+     the worked call below it. The example of a negotiated price is computed on a listed price as well;
+   - in "The dust of my voice", the models that speak with their prices.
+
+   A model removed in the next step leaves these tables too. The models that the page takes as examples change only when they
+   leave the catalogue: the report says so.
+6. **Never remove a leaving model on your own.** Report each one with its retirement date and the
    vendor's suggested replacement, then agree with the user on what to do: remove it now, keep it
    until its date or keep it.
-6. Check the tiers that the deployment uses: read the `ModelId` of each tier in the User Secrets
+7. Check the tiers that the deployment uses: read the `ModelId` of each tier in the User Secrets
    of `Morgana.Web` (never print a key) and report any tier whose model is leaving or no longer
    priced, since that tier will refuse to start. Do the same for `Cauldron:TextToSpeech` in the User
    Secrets of Cauldron: a model that is leaving or no longer listed refuses startup unless it declares its own `Pricing`.
-7. Build `Morgana/Morgana.slnx` and run
+8. Build `Morgana/Morgana.slnx` and run
    `dotnet test PromptHarness/PromptHarness.csproj --filter "FullyQualifiedName~PromptHarness.Tests.LanguageModelTests"`
    from the repository root. It calls no model. `LanguageModel_The_dust_of_a_tier_is_its_models_price_converted`
-   pins the dust of Claude Sonnet 5.5: a repricing of that model changes the test too. Where a
-   `voices.json` changed, build `Channels/Cauldron` as well.
-8. Report, as one table per vendor, the four groups with old and new prices and the source of
+   pins the dust of Claude Sonnet 5.5: a repricing of that model changes the test too.
+9. Where a `voices.json` changed, build `Channels/Cauldron/Cauldron.slnx`. No test reads that file, so start Cauldron once per
+   model that is new or repriced, from `Channels/Cauldron/Cauldron.Blazor`. Startup calls no vendor and the key is a made-up one:
+
+   ```bash
+   env ASPNETCORE_ENVIRONMENT=Production ASPNETCORE_URLS=http://localhost:5099 \
+     Cauldron__Authentication__SymmetricKey=$(openssl rand -base64 32) \
+     Cauldron__TextToSpeech__Enabled=true Cauldron__TextToSpeech__Provider=Google \
+     Cauldron__TextToSpeech__Connection__ApiKey=none Cauldron__TextToSpeech__Options__VoiceId=any \
+     Cauldron__TextToSpeech__Options__ModelId=<model> \
+     timeout 8 dotnet run --no-build --no-launch-profile
+   ```
+
+   `Now listening` means that the catalogue was read and prices the model. `Failed to load` or `cannot start` names what is wrong.
+10. Report, as one table per vendor, the four groups with old and new prices and the source of
    each, then the voices in a table of their own with the vendor's price beside the converted one. State
    every promotion read and every judgement call. Do not commit: the user decides.
