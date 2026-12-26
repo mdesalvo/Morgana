@@ -96,6 +96,10 @@ string?[] requiredSettings =
     !textToSpeech.Enabled || textToSpeech.Reliability.TimeoutSeconds > 0
         ? null
         : "Cauldron:TextToSpeech:Reliability:TimeoutSeconds must be greater than zero while Cauldron:TextToSpeech:Enabled is true.",
+    // Below zero not even the first call would leave, so every reply would stay mute.
+    !textToSpeech.Enabled || textToSpeech.Reliability.MaxRetries >= 0
+        ? null
+        : "Cauldron:TextToSpeech:Reliability:MaxRetries must be zero or greater while Cauldron:TextToSpeech:Enabled is true.",
     // A budget with no price to measure it would never be spent. Without a vendor or a model there is no price to look for yet.
     !textToSpeech.Enabled || !textToSpeech.DustLimiting.Enabled || textToSpeechModel is null || !MorganaTextToSpeechModel.IsSupplied(textToSpeech.Options.ModelId)
     || textToSpeech.Pricing is { UsdPerMillionCharacters: >= 0, UsdPerMinute: >= 0 } and not { UsdPerMillionCharacters: 0, UsdPerMinute: 0 }
@@ -193,7 +197,7 @@ builder.Services.AddSingleton<IMarkdownRendererService, MarkdownRendererService>
 builder.Services.AddSingleton(textToSpeech);
 // With the voice off nobody ever speaks, whatever vendor the configuration names.
 builder.Services.AddSingleton<ITextToSpeechService>(sp => textToSpeech.Enabled && textToSpeechModel is not null
-    ? textToSpeechModel.CreateTextToSpeechService(textToSpeechSection.GetSection("Connection"), textToSpeech.Options, sp.GetRequiredService<IHttpClientFactory>())
+    ? textToSpeechModel.CreateTextToSpeechService(textToSpeechSection.GetSection("Connection"), textToSpeech, sp.GetRequiredService<IHttpClientFactory>())
     : new SilentTextToSpeechService());
 builder.Services.AddSingleton<IVoiceService, VoiceService>();
 

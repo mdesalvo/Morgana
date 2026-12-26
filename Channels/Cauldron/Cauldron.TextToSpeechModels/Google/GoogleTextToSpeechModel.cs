@@ -1,6 +1,8 @@
 using Cauldron.Services.Abstractions;
 using Cauldron.Services.Interfaces;
 using Cauldron.Services.Messages;
+using Google.GenAI;
+using Google.GenAI.Types;
 
 namespace Cauldron.TextToSpeechModels.Google;
 
@@ -8,9 +10,6 @@ namespace Cauldron.TextToSpeechModels.Google;
 /// <remarks>Its voices.json carries the standard prices, converted from tokens at the 25 a second that Google counts for the audio it makes.</remarks>
 public class GoogleTextToSpeechModel : MorganaTextToSpeechModel<GoogleConnection>
 {
-    /// <summary>The public address of the Gemini API, which serves every installation that names no other.</summary>
-    private const string PublicEndpoint = "https://generativelanguage.googleapis.com";
-
     /// <inheritdoc />
     public override string Provider => "Google";
 
@@ -28,13 +27,26 @@ public class GoogleTextToSpeechModel : MorganaTextToSpeechModel<GoogleConnection
     }
 
     /// <inheritdoc />
-    protected override ITextToSpeechService CreateTextToSpeechService(GoogleConnection connection, TextToSpeechOptions options, IHttpClientFactory httpClientFactory)
-        // One service speaks for every conversation, since the key and the voice are the installation's.
-        // Google has a single public address, so an installation has to name one only to go through its own gateway.
-        => new GoogleTextToSpeechService(
-            httpClientFactory,
-            IsSupplied(connection.Endpoint) ? connection : connection with { Endpoint = PublicEndpoint },
-            options);
+    protected override ITextToSpeechService CreateTextToSpeechService(GoogleConnection connection, TextToSpeechSettings settings, IHttpClientFactory httpClientFactory)
+    {
+        HttpOptions httpOptions = new HttpOptions
+        {
+            // The SDK knows Google's public address, so an installation has to name one only to go through its own gateway.
+            BaseUrl = IsSupplied(connection.Endpoint) ? connection.Endpoint : null,
+            // Google serves its voices under this version alone, while the SDK calls v1 unless told otherwise.
+            ApiVersion = "v1beta",
+            // Google counts the first call among its attempts, the installation only the ones after it.
+            RetryOptions = new HttpRetryOptions { Attempts = settings.Reliability.MaxRetries + 1 }
+        };
+
+        // Cauldron's own client for the vendor sets no limit on the whole call, which would cut a long reply short.
+        ClientOptions clientOptions = new ClientOptions { HttpClientFactory = () => httpClientFactory.CreateClient("TextToSpeech") };
+
+        // One client speaks for every conversation, since the key and the voice are the installation's.
+        // The connection alone decides how Google is reached, so no environment variable can switch it to Vertex AI or to another key.
+        Client googleClient = new Client(enterprise: false, vertexAI: false, apiKey: connection.ApiKey, httpOptions: httpOptions, clientOptions: clientOptions);
+        return new GoogleTextToSpeechService(googleClient, settings.Options);
+    }
 }
 
 /// <summary>How Cauldron reaches Google's Gemini API.</summary>

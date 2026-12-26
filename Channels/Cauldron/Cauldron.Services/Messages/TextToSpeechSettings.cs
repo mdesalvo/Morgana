@@ -12,23 +12,23 @@ public record TextToSpeechSettings
     public string Provider { get; init; } = string.Empty;
 
     /// <summary>How much patience the vendor is given, whichever it is.</summary>
-    public TextToSpeechReliability Reliability { get; init; } = new();
+    public TextToSpeechReliability Reliability { get; init; } = new TextToSpeechReliability();
 
     /// <summary>Which voice speaks; its manner is each speaker's own and comes with the reply.</summary>
-    public TextToSpeechOptions Options { get; init; } = new();
+    public TextToSpeechOptions Options { get; init; } = new TextToSpeechOptions();
 
     /// <summary>What the vendor charges for the model, as its <c>voices.json</c> says unless the installation declares a price of its own.</summary>
-    public TextToSpeechPricing Pricing { get; init; } = new();
+    public TextToSpeechPricing Pricing { get; init; } = new TextToSpeechPricing();
 
     /// <summary>The budget that a conversation may spend on listening.</summary>
-    public TextToSpeechDustLimiting DustLimiting { get; init; } = new();
+    public TextToSpeechDustLimiting DustLimiting { get; init; } = new TextToSpeechDustLimiting();
 
     /// <summary>Reads the voice of this installation, laid over what its vendor says of the model that it chose.</summary>
     /// <param name="listedVoice">The entry of the vendor's <c>voices.json</c> for that model; null when the vendor does not list it.</param>
     public static TextToSpeechSettings Read(IConfiguration textToSpeech, IConfiguration? listedVoice)
     {
         // The vendor's entry has the shape of these settings, so the one can lie under the other key by key.
-        ConfigurationBuilder settings = new();
+        ConfigurationBuilder settings = new ConfigurationBuilder();
 
         // A model that is not listed is left with no price, which the startup gate refuses while a budget depends on it.
         if (listedVoice is not null)
@@ -43,6 +43,9 @@ public record TextToSpeechSettings
 /// <summary>The patience that Cauldron has with the vendor.</summary>
 public record TextToSpeechReliability
 {
+    /// <summary>How many more times a call that the vendor refused is tried, all of them within the silence that <see cref="TimeoutSeconds"/> allows.</summary>
+    public int MaxRetries { get; init; }
+
     /// <summary>The seconds that the vendor may stay silent, before the first sound and between one piece and the next, before the reply is left to be read.</summary>
     public int TimeoutSeconds { get; init; }
 }

@@ -87,7 +87,7 @@ Cauldron tells you every mistake in the settings at once, when it wakes up. With
 | The model has no price | Fix its name or [give its two prices]({{ '/dust/#voice' | relative_url }}) |
 | Two plugins bring the same vendor | Keep one |
 
-A wrong key or a voice the vendor does not have is only found out when I first speak, because trying it at every start would cost you a call. From then on nobody is left waiting: the answer stays on the page to be read, the reason goes to Cauldron's log and I try again with the next one. I do the same when the vendor says nothing for 15 seconds, which you may change in `Cauldron:TextToSpeech:Reliability:TimeoutSeconds`.
+A wrong key or a voice the vendor does not have is only found out when I first speak, because trying it at every start would cost you a call. From then on nobody is left waiting: the answer stays on the page to be read, the reason goes to Cauldron's log and I try again with the next one. A call that the vendor refuses because it is busy is tried twice more, as `Cauldron:TextToSpeech:Reliability:MaxRetries` says. All of it has to happen within 15 seconds of silence, which are `TimeoutSeconds` beside it.
 
 ### Lending me a voice from another vendor {#voice-vendor}
 
@@ -107,8 +107,8 @@ public class AcmeTextToSpeechModel : MorganaTextToSpeechModel<AcmeConnection>
     }
 
     protected override ITextToSpeechService CreateTextToSpeechService(
-        AcmeConnection connection, TextToSpeechOptions options, IHttpClientFactory httpClientFactory)
-        => new AcmeTextToSpeechService(httpClientFactory, connection, options);
+        AcmeConnection connection, TextToSpeechSettings settings, IHttpClientFactory httpClientFactory)
+        => new AcmeTextToSpeechService(httpClientFactory, connection, settings);
 }
 
 // Whatever the vendor asks for, read from Cauldron:TextToSpeech:Connection
