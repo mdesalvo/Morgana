@@ -61,44 +61,70 @@ I can say my answers aloud too. You lend me a voice from a cloud vendor or from 
 - A new message from the customer cuts me short, as it would anyone polite.
 - If the vendor does not answer, I write and say nothing of it.
 
-I ship with no voice chosen. It takes a vendor, one of its models and one of its voices, with the key of a cloud vendor or the address of your own server. Google, Ollama and OpenAI are the vendors I know today.
+I ship with no voice chosen. It takes a vendor, one of its models and one of its voices, with the key of a cloud vendor or the address of your own server. Google, Ollama and OpenAI are the vendors I know today. On a developer's machine these settings go into Cauldron's `secrets.json`, beside the key that it shares with me. As environment variables they are the same names joined by two underscores, such as `Cauldron__TextToSpeech__Provider`.
 
 **With Google**, whose Leda is the voice that suits me best:
 
-```bash
-Cauldron__TextToSpeech__Enabled=true
-Cauldron__TextToSpeech__Provider=Google
-Cauldron__TextToSpeech__Connection__ApiKey=...
-Cauldron__TextToSpeech__Options__ModelId=gemini-3.8-flash-lite-tts
-Cauldron__TextToSpeech__Options__VoiceId=Leda
+```json
+{
+  "Cauldron": {
+    "TextToSpeech": {
+      "Enabled": true,
+      "Provider": "Google",
+      "Connection": { "ApiKey": "..." },
+      "Options": {
+        "ModelId": "gemini-3.8-flash-lite-tts",
+        "VoiceId": "Leda"
+      }
+    }
+  }
+}
 ```
 
 **With OpenAI**, through the models that it makes for conversing aloud:
 
-```bash
-Cauldron__TextToSpeech__Enabled=true
-Cauldron__TextToSpeech__Provider=OpenAI
-Cauldron__TextToSpeech__Connection__ApiKey=...
-Cauldron__TextToSpeech__Options__ModelId=gpt-realtime-2.1-mini
-Cauldron__TextToSpeech__Options__VoiceId=marin
+```json
+{
+  "Cauldron": {
+    "TextToSpeech": {
+      "Enabled": true,
+      "Provider": "OpenAI",
+      "Connection": { "ApiKey": "..." },
+      "Options": {
+        "ModelId": "gpt-realtime-2.1-mini",
+        "VoiceId": "marin"
+      }
+    }
+  }
+}
 ```
 
 A model that converses would gladly say something of its own, so I order it to read my words exactly as they are written and nothing else. That leaves no room for manners: with OpenAI my witches and I all sound alike. Listen to a few answers before your customers do.
 
 **With Ollama**, on a server of your own, where the voice has no bill:
 
-```bash
-Cauldron__TextToSpeech__Enabled=true
-Cauldron__TextToSpeech__Provider=Ollama
-Cauldron__TextToSpeech__Connection__Endpoint=http://your-mac:11434
-Cauldron__TextToSpeech__Options__ModelId=phonon
-Cauldron__TextToSpeech__Options__VoiceId="The Snow Queen"
-Cauldron__TextToSpeech__DustLimiting__Enabled=false
+```json
+{
+  "Cauldron": {
+    "TextToSpeech": {
+      "Enabled": true,
+      "Provider": "Ollama",
+      "Connection": { "Endpoint": "http://your-mac:11434" },
+      "Options": {
+        "ModelId": "phonon",
+        "VoiceId": "The Snow Queen"
+      },
+      "DustLimiting": { "Enabled": false }
+    }
+  }
+}
 ```
 
-`phonon` speaks English and wants its Ollama on a Mac with Apple Silicon, while Cauldron can run anywhere that reaches it. `ollama show phonon` lists its voices. Here too my witches and I all sound alike. An answer longer than 4,096 characters stays in writing, because Ollama reads no more than that at once. It asks nobody for a key either: keep that server where only Cauldron can call it.
+`phonon` speaks English and wants its Ollama on a Mac with Apple Silicon, while Cauldron can run anywhere that reaches it. `ollama show phonon` lists its voices. Here too my witches and I all sound alike. An answer longer than 4,096 characters stays in writing, because Ollama reads no more than that at once. It asks nobody for a key either: keep that server where only Cauldron can call it. If yours sits behind something that wants a key, add `ApiKey` to `Connection` and I will send it.
 
-In Docker they are `TTS_ENABLED`, `TTS_PROVIDER`, `TTS_APIKEY`, `TTS_MODEL` and `TTS_VOICE` in `.env`. `Cauldron:TextToSpeech:Connection:Endpoint`, which is `TTS_ENDPOINT` in Docker, is the address of your Ollama. With Google and OpenAI it only serves to go through a gateway of your own: otherwise leave it alone. My voice spends [dust of its own]({{ '/dust/#voice' | relative_url }}).
+The dust of my voice is off here because a model on your own hardware has no price. Switch it on again before you choose a model that somebody bills you for.
+
+In my Docker setup they are `TTS_ENABLED`, `TTS_PROVIDER`, `TTS_APIKEY`, `TTS_MODEL` and `TTS_VOICE` in `.env`. `Cauldron:TextToSpeech:Connection:Endpoint`, which is `TTS_ENDPOINT` in Docker, is the address of your Ollama. With Google and OpenAI it only serves to go through a gateway of your own: otherwise leave it alone. The switch of the dust has no name there: with a voice that has no price add `Cauldron__TextToSpeech__DustLimiting__Enabled=false` to Cauldron in `docker-compose.yml`. My voice spends [dust of its own]({{ '/dust/#voice' | relative_url }}).
 
 > Listening sends my answers to one more vendor, unless it is an Ollama of yours. If they may hold personal data, name that vendor in your privacy notice and use a paid plan: on Google's free one the texts may be used to improve its products.
 {: .warn}

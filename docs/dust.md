@@ -98,7 +98,7 @@ Each vendor's plugin carries them in a price list of its own, `voices.json`. The
 
 Google and OpenAI charge by the token, so these numbers are their prices converted. OpenAI charges my words twice, as the text to read and as the transcript that comes with the sound.
 
-An Ollama of your own charges nothing, so its list is empty: set `Cauldron:TextToSpeech:DustLimiting:Enabled` to `false`. If your hardware is not free for you, write what a minute of sound costs you in `UsdPerMinute` and the budget protects that too.
+A model on your own Ollama has no price, so the list of that vendor is empty: with such a model set `Cauldron:TextToSpeech:DustLimiting:Enabled` to `false`. If your hardware is not free for you, write what a minute of sound costs you in `UsdPerMinute` and the budget protects that too.
 
 Change `Cauldron:TextToSpeech:Options:ModelId` and the price follows. If you have a negotiated price or want a model that is not here, write the two numbers in `Cauldron:TextToSpeech:Pricing`: yours win over mine, one value at a time. With a model that neither of us has priced, Cauldron does not start. The budget and its message are in `Cauldron:TextToSpeech:DustLimiting`.
 

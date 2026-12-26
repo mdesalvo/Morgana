@@ -8,8 +8,8 @@ using OpenAI.Audio;
 
 namespace Cauldron.TextToSpeechModels.Ollama;
 
-/// <summary>Ollama as a vendor of Morgana's voice, serving the speech models that the installation holds on a server of its own.</summary>
-/// <remarks>Its voices.json lists no model, since nobody charges for a voice made at home: an installation that counts its dust declares its own Pricing.</remarks>
+/// <summary>Ollama as a vendor of Morgana's voice, serving the speech models of the server that the installation names.</summary>
+/// <remarks>Its voices.json lists no model, since a voice made on the installation's own server has no price: one that is paid for declares its own Pricing.</remarks>
 public class OllamaTextToSpeechModel : MorganaTextToSpeechModel<OllamaConnection>
 {
     /// <inheritdoc />
@@ -37,8 +37,11 @@ public class OllamaTextToSpeechModel : MorganaTextToSpeechModel<OllamaConnection
             Transport = new HttpClientPipelineTransport(httpClientFactory.CreateClient("TextToSpeech"))
         };
 
-        // One client speaks for every conversation. The SDK demands a key, which Ollama never reads.
-        AudioClient audioClient = new AudioClient(ttsSettings.Options.ModelId!, new ApiKeyCredential("ollama"), openAIClientOptions);
+        // A server that guards its voices needs the key of the installation, while one that speaks to anybody ignores whatever name it is given.
+        ApiKeyCredential apiKeyCredential = new ApiKeyCredential(IsSupplied(connection.ApiKey) ? connection.ApiKey : "ollama");
+
+        // One client speaks for every conversation, since the server is the installation's.
+        AudioClient audioClient = new AudioClient(ttsSettings.Options.ModelId!, apiKeyCredential, openAIClientOptions);
         return new OllamaTextToSpeechClient(audioClient, openAIClientOptions.Endpoint, ttsSettings.Options.ModelId!);
     }
 }
@@ -46,6 +49,9 @@ public class OllamaTextToSpeechModel : MorganaTextToSpeechModel<OllamaConnection
 /// <summary>How Cauldron reaches the Ollama server of the installation.</summary>
 public record OllamaConnection
 {
+    /// <summary>The key that the server asks for; left on its marker, the server is expected to speak to anybody.</summary>
+    public string ApiKey { get; init; } = string.Empty;
+
     /// <summary>The address of the server, local or remote, without the path of any API.</summary>
     public string Endpoint { get; init; } = string.Empty;
 }

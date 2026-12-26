@@ -225,7 +225,7 @@ collide with the widget's CSS or inherit into its shadow root.
 | `Cauldron:Plugins:Directories` | Where the vendors of the voice are looked for, `plugins` always first |
 | `Cauldron:TextToSpeech` | `Enabled` (default false), `Provider` (the name of a plugin, `Google`, `Ollama` or `OpenAI` today) |
 | `Cauldron:TextToSpeech:Reliability` | `MaxRetries` of a call that the vendor refused (default 2) and `TimeoutSeconds`, the longest silence allowed to it, retries included (default 15) |
-| `Cauldron:TextToSpeech:Connection` | What the vendor asks for. Google and OpenAI: `ApiKey`, a secret, plus `Endpoint` for an installation behind a gateway: left on its marker, the public address is called. Ollama: `Endpoint` alone, mandatory |
+| `Cauldron:TextToSpeech:Connection` | What the vendor asks for. Google and OpenAI: `ApiKey`, a secret, plus `Endpoint` for an installation behind a gateway: left on its marker, the public address is called. Ollama: `Endpoint`, mandatory, plus `ApiKey` only for a server that asks for one |
 | `Cauldron:TextToSpeech:Options` | `ModelId` and `VoiceId`, under the names the vendor serves them |
 | `Cauldron:TextToSpeech:Pricing` | Not shipped: the price of the model comes from the vendor's `voices.json`, which is empty for Ollama. `UsdPerMillionCharacters` and `UsdPerMinute` are declared here for a negotiated price or for a model that the file does not list |
 | `Cauldron:TextToSpeech:DustLimiting` | `Enabled`, `BudgetPerConversation` (20) and `SpentMessage` |
