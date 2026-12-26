@@ -24,7 +24,7 @@ public class ConfigurationPersonalityFingerprintService : IPersonalityFingerprin
         [PersonalityTag.Mysterious] = (-0.10, -0.20),
         [PersonalityTag.Patient] = (-0.05, -0.20),
         [PersonalityTag.Playful] = (0.35, 0.05),
-        [PersonalityTag.Precise] = (-0.05, -0.10),
+        [PersonalityTag.Precise] = (0, 0.05),
         [PersonalityTag.Reassuring] = (0.05, -0.10),
         [PersonalityTag.Solemn] = (-0.35, -0.30),
         [PersonalityTag.Unhurried] = (0, -0.35),

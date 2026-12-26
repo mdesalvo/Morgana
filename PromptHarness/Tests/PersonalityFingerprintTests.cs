@@ -42,7 +42,7 @@ public sealed class PersonalityFingerprintTests
 
         // A service that takes numbers alone finds each of the two where its own tags put it, away from a voice with no style.
         Assert.Equal((-0.15, -0.35), (morgana.Variation, morgana.Speed));
-        Assert.Equal((-0.25, -0.15), (agent.Variation, agent.Speed));
+        Assert.Equal((-0.2, 0d), (agent.Variation, agent.Speed));
     }
 
     [Theory]
@@ -118,7 +118,7 @@ public sealed class PersonalityFingerprintTests
 
         // Every one of them reaches the channel while the numbers stay within what the contract promises.
         Assert.Equal([PersonalityTag.Solemn, PersonalityTag.Unhurried, PersonalityTag.Calm, PersonalityTag.Patient, PersonalityTag.Precise, PersonalityTag.Gentle, PersonalityTag.Mysterious], agent.Tags);
-        Assert.Equal((-0.95, -1d), (agent.Variation, agent.Speed));
+        Assert.Equal((-0.9, -1d), (agent.Variation, agent.Speed));
     }
 
     [Fact]
