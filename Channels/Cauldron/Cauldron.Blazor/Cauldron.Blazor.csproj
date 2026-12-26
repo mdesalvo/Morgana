@@ -37,6 +37,8 @@
           <TextToSpeechPluginFile Include="%(TextToSpeechPluginAssembly.RootDir)%(TextToSpeechPluginAssembly.Directory)*.dll" />
           <TextToSpeechPluginFile Remove="@(ReferencePath)" MatchOnMetadata="Filename" />
        </ItemGroup>
+       <!-- The folder is there even with no vendor to put in it, ready for one that is dropped in by hand. -->
+       <MakeDir Directories="$(OutDir)plugins" Condition="!Exists('$(OutDir)plugins')" />
        <Copy SourceFiles="@(TextToSpeechPluginFile)" DestinationFolder="$(OutDir)plugins" SkipUnchangedFiles="true" />
     </Target>
 
@@ -45,6 +47,7 @@
        <ItemGroup>
           <PublishedTextToSpeechPluginFile Include="$(OutDir)plugins\*.dll" />
        </ItemGroup>
+       <MakeDir Directories="$(PublishDir)plugins" Condition="!Exists('$(PublishDir)plugins')" />
        <Copy SourceFiles="@(PublishedTextToSpeechPluginFile)" DestinationFolder="$(PublishDir)plugins" SkipUnchangedFiles="true" />
     </Target>
 
