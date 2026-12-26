@@ -24,7 +24,7 @@ One process and one image, in projects that reference each other one way only:
   hub, the handler that signs both, the voice and the contract of its vendors, Markdown, the trusted image domains and the telemetry.
   **It knows nothing of the page**: what a refusal means to the visitor is decided by `ConversationLifecycleService`, which
   makes no HTTP call of its own
-- **`Cauldron.TextToSpeechModels`** holds one project per vendor of the voice, today `Google`. Each is a plugin: `Cauldron.Blazor` builds
+- **`Cauldron.TextToSpeechModels`** holds one project per vendor of the voice, today `Google` and `OpenAI`. Each is a plugin: `Cauldron.Blazor` builds
   it into `plugins/` and loads it at startup without ever referencing it
 - **`Widget`** is a static-asset RCL, described below
 
@@ -154,7 +154,10 @@ Optional, off unless `Cauldron:TextToSpeech:Enabled`: a cloud vendor speaks the 
   vendor's call. After a reload the horn is still on and Morgana speaks from the next reply
 - **Whoever wrote the reply decides its manner**: Morgana sends a `PersonalityFingerprint` with every message and once per speaker
   with the history, so a recovered reply sounds as its push would have. It stays on the server and goes to the vendor alone.
-  An implementation uses the richest of its three levels that the vendor understands: Google takes the tags as a short style
+  An implementation uses the richest of its three levels that the vendor understands: Google takes the tags as a short style.
+  OpenAI's models take none of them: they converse, so every word beyond the order to read tempts them to speak their own mind
+- **OpenAI reads through its Realtime API**, one session per reply. A single order, written in
+  the client, turns a conversing model into a reader. Never heard with a real key: only a fake OpenAI has spoken
 - **One audio format**: every vendor's client delivers raw PCM, 24 kHz, 16 bit little-endian, mono, whatever the vendor speaks
 - **The contract of a vendor is Microsoft's `ITextToSpeechClient`**, traced by its own OpenTelemetry wrapper. The fingerprint travels in the
   additional properties of the options, under its type name. It holds prose of the prompts, so the wrapper never records sensitive data
@@ -216,9 +219,9 @@ collide with the widget's CSS or inherit into its shadow root.
 | `Cauldron:Widget:AllowedEmbedOrigins` | Origins allowed to frame Cauldron, emitted as CSP `frame-ancestors`. Empty (the default) means `'self'` only: **no external site can embed the widget until its origin is listed** |
 | `Cauldron:TrustedImageDomains` | Bare host names Cauldron shows images from, over https only, emitted as CSP `img-src` beside `'self'`. An image from anywhere else is not rendered: Markdown shows its alt text and a card keeps only its caption |
 | `Cauldron:Plugins:Directories` | Where the vendors of the voice are looked for, `plugins` always first |
-| `Cauldron:TextToSpeech` | `Enabled` (default false), `Provider` (the name of a plugin, `Google` today) |
+| `Cauldron:TextToSpeech` | `Enabled` (default false), `Provider` (the name of a plugin, `Google` or `OpenAI` today) |
 | `Cauldron:TextToSpeech:Reliability` | `MaxRetries` of a call that the vendor refused (default 2) and `TimeoutSeconds`, the longest silence allowed to it, retries included (default 15) |
-| `Cauldron:TextToSpeech:Connection` | What the vendor asks for. Google: `ApiKey`, a secret, plus `Endpoint` for an installation behind a gateway: left on its marker, the public address is called |
+| `Cauldron:TextToSpeech:Connection` | What the vendor asks for. Google and OpenAI: `ApiKey`, a secret, plus `Endpoint` for an installation behind a gateway: left on its marker, the public address is called |
 | `Cauldron:TextToSpeech:Options` | `ModelId` and `VoiceId`, under the names the vendor serves them |
 | `Cauldron:TextToSpeech:Pricing` | Not shipped: the price of the model comes from the vendor's `voices.json`. `UsdPerMillionCharacters` and `UsdPerMinute` are declared here for a negotiated price or for a model that the file does not list |
 | `Cauldron:TextToSpeech:DustLimiting` | `Enabled`, `BudgetPerConversation` (20) and `SpentMessage` |

@@ -5,6 +5,7 @@
   </Folder>
   <Folder Name="/Cauldron.TextToSpeechModels/">
     <Project Path="Cauldron.TextToSpeechModels/Google/Cauldron.TextToSpeechModels.Google.csproj" />
+    <Project Path="Cauldron.TextToSpeechModels/OpenAI/Cauldron.TextToSpeechModels.OpenAI.csproj" />
   </Folder>
   <Project Path="Cauldron.Blazor/Cauldron.Blazor.csproj" />
   <Project Path="Cauldron.Services/Cauldron.Services.csproj" />

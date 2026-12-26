@@ -124,6 +124,7 @@ maintained like a `models.json` and for text-to-speech models alone:
 | Plugin | File | Official sources |
 |---|---|---|
 | Google | `Channels/Cauldron/Cauldron.TextToSpeechModels/Google/voices.json` | https://ai.google.dev/gemini-api/docs/pricing · https://ai.google.dev/gemini-api/docs/models · https://ai.google.dev/gemini-api/docs/deprecations |
+| OpenAI | `Channels/Cauldron/Cauldron.TextToSpeechModels/OpenAI/voices.json` | https://developers.openai.com/api/docs/pricing · https://developers.openai.com/api/docs/deprecations · `https://developers.openai.com/api/docs/models/<id>` |
 
 A `voices.json` under `Channels/Cauldron/Cauldron.TextToSpeechModels/` that this table does not name belongs to a vendor added
 since: find its official pages, update the file with the rest and add its row here.
@@ -131,7 +132,9 @@ since: find its official pages, update the file with the rest and add its row he
 A model enters a file only when all of these hold:
 
 - it is **generally available to the public** and **not retired**, by the same rules as the models;
-- it is a **text-to-speech model**: never transcription, live, translation, music or a chat model that also emits audio;
+- it is a **text-to-speech model**: never transcription, live, translation, music or a chat model that also emits audio.
+  OpenAI is the exception: its plugin speaks through the Realtime API, so its file lists the models of the `gpt-realtime` family
+  that carry no deprecation notice, never the `gpt-live`, `gpt-audio`, translation or transcription ones;
 - it **answers the API that the plugin's `ITextToSpeechClient` calls**, streaming its sound. A model that only
   another API of the vendor serves would be priced but never heard;
 - the vendor publishes **the price of its sound**.
@@ -163,6 +166,9 @@ characters and minutes of sound because it can count them for any vendor, so a p
   The rate comes from that page alone, since audio that a model listens to is counted at another one;
 - `UsdPerMillionCharacters` = text input price per million tokens ÷ 4, the characters that a token of
   English holds on average: $1.00 gives 0.25. It weighs about one hundredth of a reply, so the estimate is enough;
+- **OpenAI** counts 20 tokens per second of the audio that it makes (one every 50 ms, stated in its guide on realtime costs): $20.00 gives
+  0.024. The transcript comes with the sound and is charged as text output, so its characters cost the text input and the text
+  output prices together: ($0.60 + $2.40) ÷ 4 gives 0.75;
 - a vendor that charges by the character or by the minute gives its price as it is and leaves the
   other at zero. Both at zero refuse startup when the voice and its dust are on.
 

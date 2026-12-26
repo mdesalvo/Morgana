@@ -137,7 +137,7 @@ services:
 
       # Morgana's voice, off unless TTS_ENABLED is true. Provider, key, model and voice fall back to their
       # appsettings.json placeholders, which Cauldron refuses at startup while the voice is on.
-      # Endpoint alone may stay on its own: Google is then called at its public address.
+      # Endpoint alone may stay on its own: the vendor is then called at its public address.
       # The budget is in Cauldron:TextToSpeech:DustLimiting: override it the same way.
       - Cauldron__TextToSpeech__Enabled=${TTS_ENABLED:-false}
       - Cauldron__TextToSpeech__Provider=${TTS_PROVIDER:-_FUNCTIONAL_OVERRIDE_}

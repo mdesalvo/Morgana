@@ -27,7 +27,7 @@ public class GoogleTextToSpeechModel : MorganaTextToSpeechModel<GoogleConnection
     }
 
     /// <inheritdoc />
-    protected override ITextToSpeechClient CreateTextToSpeechClient(GoogleConnection connection, TextToSpeechSettings settings, IHttpClientFactory httpClientFactory)
+    protected override ITextToSpeechClient CreateTextToSpeechClient(GoogleConnection connection, TextToSpeechSettings ttsSettings, IHttpClientFactory httpClientFactory)
     {
         HttpOptions httpOptions = new HttpOptions
         {
@@ -36,7 +36,7 @@ public class GoogleTextToSpeechModel : MorganaTextToSpeechModel<GoogleConnection
             // Google serves its voices under this version alone, while the SDK calls v1 unless told otherwise.
             ApiVersion = "v1beta",
             // Google counts the first call among its attempts, the installation only the ones after it.
-            RetryOptions = new HttpRetryOptions { Attempts = settings.Reliability.MaxRetries + 1 }
+            RetryOptions = new HttpRetryOptions { Attempts = ttsSettings.Reliability.MaxRetries + 1 }
         };
 
         // Cauldron's own client for the vendor sets no limit on the whole call, which would cut a long reply short.
@@ -45,7 +45,7 @@ public class GoogleTextToSpeechModel : MorganaTextToSpeechModel<GoogleConnection
         // One client speaks for every conversation, since the key is the installation's.
         // The connection alone decides how Google is reached, so no environment variable can switch it to Vertex AI or to another key.
         Client googleClient = new Client(enterprise: false, vertexAI: false, apiKey: connection.ApiKey, httpOptions: httpOptions, clientOptions: clientOptions);
-        return new GoogleTextToSpeechClient(googleClient, settings.Options.ModelId!);
+        return new GoogleTextToSpeechClient(googleClient, ttsSettings.Options.ModelId!);
     }
 }
 

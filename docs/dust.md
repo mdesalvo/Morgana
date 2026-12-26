@@ -86,12 +86,17 @@ Vendors charge a voice by the characters it reads, by the minutes it sounds or b
 dust = (characters ÷ 1 000 000 × UsdPerMillionCharacters + minutes × UsdPerMinute) ÷ 0.015
 ```
 
-Each vendor's plugin carries them in a price list of its own, `voices.json`. Google's holds these models, priced as from 1 January 2027:
+Each vendor's plugin carries them in a price list of its own, `voices.json`. These are the models that can speak for me, Google's priced as from 1 January 2027 and OpenAI's as of 26 December 2026. The last column says how many answers of 600 characters the default pouch buys, more or less:
 
-| Model | `UsdPerMillionCharacters` | `UsdPerMinute` |
-|---|---|---|
-| `gemini-3.8-flash-lite-tts` | 0.25 | 0.018 |
-| `gemini-3.8-flash-tts` | 0.25 | 0.027 |
+| Vendor | Model | `UsdPerMillionCharacters` | `UsdPerMinute` | Answers |
+|---|---|---|---|---|
+| Google | `gemini-3.8-flash-lite-tts` | 0.25 | 0.018 | 22 |
+| Google | `gemini-3.8-flash-tts` | 0.25 | 0.027 | 14 |
+| OpenAI | `gpt-realtime-2.1-mini` | 0.75 | 0.024 | 16 |
+| OpenAI | `gpt-realtime-2.1` | 7.00 | 0.0768 | 5 |
+| OpenAI | `gpt-realtime-1.5` | 5.00 | 0.0768 | 5 |
+
+Both vendors charge by the token, so these numbers are their prices converted. OpenAI charges my words twice, as the text to read and as the transcript that comes with the sound.
 
 Change `Cauldron:TextToSpeech:Options:ModelId` and the price follows. If you have a negotiated price or want a model that is not here, write the two numbers in `Cauldron:TextToSpeech:Pricing`: yours win over mine, one value at a time. With a model that neither of us has priced, Cauldron does not start. The budget and its message are in `Cauldron:TextToSpeech:DustLimiting`.
 

@@ -25,6 +25,7 @@ COPY ["Channels/Cauldron/Directory.Build.props", "Channels/Cauldron/"]
 COPY ["Channels/Cauldron/Cauldron.Blazor/Cauldron.Blazor.csproj", "Channels/Cauldron/Cauldron.Blazor/"]
 COPY ["Channels/Cauldron/Cauldron.Services/Cauldron.Services.csproj", "Channels/Cauldron/Cauldron.Services/"]
 COPY ["Channels/Cauldron/Cauldron.TextToSpeechModels/Google/Cauldron.TextToSpeechModels.Google.csproj", "Channels/Cauldron/Cauldron.TextToSpeechModels/Google/"]
+COPY ["Channels/Cauldron/Cauldron.TextToSpeechModels/OpenAI/Cauldron.TextToSpeechModels.OpenAI.csproj", "Channels/Cauldron/Cauldron.TextToSpeechModels/OpenAI/"]
 COPY ["Channels/Cauldron/Widget/Widget.csproj", "Channels/Cauldron/Widget/"]
 COPY ["Morgana/Morgana.Contracts/Morgana.Contracts.csproj", "Morgana/Morgana.Contracts/"]
 COPY ["Morgana/Directory.Build.props", "Morgana/"]
@@ -72,9 +73,11 @@ EXPOSE 5002
 # Copy compiled binaries from publish stage
 COPY --from=publish /app/publish .
 
-# Verify the vendor of Morgana's voice is in place, since Cauldron finds it nowhere else and would refuse to start
+# Verify the vendors of Morgana's voice are in place, since Cauldron finds them nowhere else and would refuse to start
 RUN test -f /app/plugins/Cauldron.TextToSpeechModels.Google.dll || \
     (echo "ERROR: Cauldron.TextToSpeechModels.Google.dll not found in plugins/" && exit 1)
+RUN test -f /app/plugins/Cauldron.TextToSpeechModels.OpenAI.dll || \
+    (echo "ERROR: Cauldron.TextToSpeechModels.OpenAI.dll not found in plugins/" && exit 1)
 
 # Configure ASP.NET Core environment variables
 ENV ASPNETCORE_URLS=http://+:5002

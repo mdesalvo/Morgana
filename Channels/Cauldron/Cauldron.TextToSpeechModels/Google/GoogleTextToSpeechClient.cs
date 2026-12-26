@@ -20,13 +20,13 @@ public class GoogleTextToSpeechClient : ITextToSpeechClient
     private readonly Client googleClient;
 
     /// <summary>Who speaks and with which model unless a text names another, as the traces of each reply tell it.</summary>
-    private readonly TextToSpeechClientMetadata metadata;
+    private readonly TextToSpeechClientMetadata ttsClientMetadata;
 
     /// <summary>Binds the client to the connection of the installation and to the model that it chose.</summary>
     public GoogleTextToSpeechClient(Client googleClient, string? defaultModelId)
     {
         this.googleClient = googleClient;
-        metadata = new TextToSpeechClientMetadata(TelemetryProviderName, defaultModelId: defaultModelId);
+        ttsClientMetadata = new TextToSpeechClientMetadata(TelemetryProviderName, defaultModelId: defaultModelId);
     }
 
     /// <inheritdoc />
@@ -35,13 +35,13 @@ public class GoogleTextToSpeechClient : ITextToSpeechClient
         => GetStreamingAudioAsync(text, options, cancellationToken).ToTextToSpeechResponseAsync(cancellationToken);
 
     /// <inheritdoc />
-    public async IAsyncEnumerable<TextToSpeechResponseUpdate> GetStreamingAudioAsync(string text, TextToSpeechOptions? options = null, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    public async IAsyncEnumerable<TextToSpeechResponseUpdate> GetStreamingAudioAsync(string text, TextToSpeechOptions? ttsOptions = null, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         // A refusal is thrown here with Google's own words, which say whether the key, the quota or the voice is at fault.
-        CreateInteractionResponse response = await googleClient.Interactions.CreateAsync(GetInteraction(text, options), cancellationToken: cancellationToken);
+        CreateInteractionResponse interactionResponse = await googleClient.Interactions.CreateAsync(GetInteraction(text, ttsOptions), cancellationToken: cancellationToken);
 
         // A gateway that gathers the whole answer before passing it on leaves nothing to play while it is being made.
-        IAsyncEnumerable<InteractionSSEStreamEvent> interactionEvents = response.InteractionSSEStreamEvent
+        IAsyncEnumerable<InteractionSSEStreamEvent> interactionEvents = interactionResponse.InteractionSSEStreamEvent
             ?? throw new HttpRequestException("Google answered without streaming the reply.");
 
         // The answer is read while it is being made: waiting for it whole would add seconds of silence before the first word.
@@ -67,16 +67,8 @@ public class GoogleTextToSpeechClient : ITextToSpeechClient
 
     /// <inheritdoc />
     public object? GetService(Type serviceType, object? serviceKey = null)
-    {
-        // This client answers under no key, so whoever names one is looking for another.
-        if (serviceKey is not null)
-            return null;
-
-        // The telemetry laid over the client asks here who speaks and with which model.
-        return serviceType == typeof(TextToSpeechClientMetadata) ? metadata
-            : serviceType.IsInstanceOfType(this) ? this
-            : null;
-    }
+        // The traces of each reply ask here whose voice it is.
+        => serviceKey is null && serviceType == typeof(TextToSpeechClientMetadata) ? ttsClientMetadata : null;
 
     /// <inheritdoc />
     public void Dispose()
@@ -90,22 +82,23 @@ public class GoogleTextToSpeechClient : ITextToSpeechClient
     private CreateModelInteraction GetInteraction(string text, TextToSpeechOptions? options)
     {
         // Whoever wrote the reply decides its manner, which travels beside the voice because no vendor shares it with another.
-        PersonalityFingerprint? fingerprint = null;
-        options?.AdditionalProperties?.TryGetValue(nameof(PersonalityFingerprint), out fingerprint);
+        PersonalityFingerprint? personalityFingerprint = null;
+        options?.AdditionalProperties?.TryGetValue(nameof(PersonalityFingerprint), out personalityFingerprint);
 
         // Google reads angle brackets and pipes in the text as stage directions and offers no way to escape them.
         string transcript = text.Replace('<', ' ').Replace('>', ' ').Replace('|', ' ');
 
         // The speaker is told by its tags, each in plain words: DownToEarth is asked for as down-to-earth.
         // Google wants a style of a few words, so the personality written at length stays out.
-        string style = string.Join(", ", fingerprint?.Tags.Select(tag => JsonNamingPolicy.KebabCaseLower.ConvertName(tag.ToString())) ?? []);
+        string style = string.Join(", ", personalityFingerprint?.Tags.Select(tag => JsonNamingPolicy.KebabCaseLower.ConvertName(tag.ToString())) ?? []);
 
         // A reply that comes with no tags is spoken in the voice's own manner.
         List<Annotation> annotations = style.Length > 0 ? [new SpeechAnnotation { Style = style }] : [];
 
+        // Morgana speaks with the voice chosen for this installation, in the only format that the page can play.
         return new CreateModelInteraction
         {
-            Model = options?.ModelId ?? metadata.DefaultModelId ?? string.Empty,
+            Model = options?.ModelId ?? ttsClientMetadata.DefaultModelId ?? string.Empty,
             Stream = true,
             Store = false,
             Input = new List<Step> { new UserInputStep { Content = [new TextContent { Text = transcript, Annotations = annotations }] } },

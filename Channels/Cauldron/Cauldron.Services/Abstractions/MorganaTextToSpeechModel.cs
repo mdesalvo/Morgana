@@ -85,9 +85,9 @@ public abstract class MorganaTextToSpeechModel
     public abstract IEnumerable<string> ValidateConnection(IConfigurationSection connectionSection);
 
     /// <summary>Builds the client that speaks each text with the model and the voice of its options, in the manner of the <c>PersonalityFingerprint</c> among their additional properties.</summary>
-    /// <param name="settings">The retries that the vendor has to honour and the model that the installation chose; the silence and the dust are watched by Cauldron itself.</param>
+    /// <param name="ttsSettings">The retries that the vendor has to honour and the model that the installation chose; the silence and the dust are watched by Cauldron itself.</param>
     /// <param name="httpClientFactory">Opens the connections to the vendor through the client named <c>TextToSpeech</c>, which carries no token of Cauldron's.</param>
-    public abstract ITextToSpeechClient CreateTextToSpeechClient(IConfigurationSection connectionSection, TextToSpeechSettings settings, IHttpClientFactory httpClientFactory);
+    public abstract ITextToSpeechClient CreateTextToSpeechClient(IConfigurationSection connectionSection, TextToSpeechSettings ttsSettings, IHttpClientFactory httpClientFactory);
 
     /// <summary>Reads the <c>voices.json</c> embedded in <paramref name="pluginAssembly"/> into the entry of each model that it lists.</summary>
     private static Dictionary<string, IConfigurationSection> ReadVoices(Assembly pluginAssembly)
@@ -154,13 +154,13 @@ public abstract class MorganaTextToSpeechModel<TConnection> : MorganaTextToSpeec
         => ValidateConnection(connectionSection.Get<TConnection>() ?? new TConnection());
 
     /// <inheritdoc />
-    public sealed override ITextToSpeechClient CreateTextToSpeechClient(IConfigurationSection connectionSection, TextToSpeechSettings settings, IHttpClientFactory httpClientFactory)
+    public sealed override ITextToSpeechClient CreateTextToSpeechClient(IConfigurationSection connectionSection, TextToSpeechSettings ttsSettings, IHttpClientFactory httpClientFactory)
         // The client speaks over the same connection that was validated.
-        => CreateTextToSpeechClient(connectionSection.Get<TConnection>() ?? new TConnection(), settings, httpClientFactory);
+        => CreateTextToSpeechClient(connectionSection.Get<TConnection>() ?? new TConnection(), ttsSettings, httpClientFactory);
 
     /// <inheritdoc cref="ValidateConnection(IConfigurationSection)" />
     protected abstract IEnumerable<string> ValidateConnection(TConnection connection);
 
     /// <inheritdoc cref="CreateTextToSpeechClient(IConfigurationSection, TextToSpeechSettings, IHttpClientFactory)" />
-    protected abstract ITextToSpeechClient CreateTextToSpeechClient(TConnection connection, TextToSpeechSettings settings, IHttpClientFactory httpClientFactory);
+    protected abstract ITextToSpeechClient CreateTextToSpeechClient(TConnection connection, TextToSpeechSettings ttsSettings, IHttpClientFactory httpClientFactory);
 }

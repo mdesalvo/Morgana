@@ -55,13 +55,15 @@ Cauldron is my home: a conversation written in the open book on my table, with e
 I can say my answers aloud too. You lend me a voice from a cloud vendor and a small brass horn appears beside the hourglass: the customer presses it and hears me, while the text goes on being written as always. I start silent, because nobody likes a page that talks unasked. The horn remembers the choice for the next visit.
 
 - I speak in the language I am writing in: there is nothing to set.
-- The voice is always mine and each witch bends it her own way: my accounts witch sounds formal, my gardener patient. Their tomes say how, with [voice tags]({{ '/prompts/#voice-tags' | relative_url }}).
+- The voice is always mine and with Google each witch bends it her own way: my accounts witch sounds formal, my gardener patient. Their tomes say how, with [voice tags]({{ '/prompts/#voice-tags' | relative_url }}).
 - My words light up in my own colour as I say them. The book turns its page when my voice gets there. Whoever leafs ahead is left in peace.
 - I say answers. Cards and ribbons are for the eyes.
 - A new message from the customer cuts me short, as it would anyone polite.
 - If the vendor does not answer, I write and say nothing of it.
 
-I ship with no voice chosen. It takes a vendor, its key, one of its models and one of its voices:
+I ship with no voice chosen. It takes a vendor, its key, one of its models and one of its voices. Google and OpenAI are the vendors I know today.
+
+**With Google**, whose Leda is the voice that suits me best:
 
 ```bash
 Cauldron__TextToSpeech__Enabled=true
@@ -71,7 +73,19 @@ Cauldron__TextToSpeech__Options__ModelId=gemini-3.8-flash-lite-tts
 Cauldron__TextToSpeech__Options__VoiceId=Leda
 ```
 
-In Docker they are `TTS_ENABLED`, `TTS_PROVIDER`, `TTS_APIKEY`, `TTS_MODEL` and `TTS_VOICE` in `.env`. Google is the vendor I know today and Leda is its voice that suits me best. If your calls must go through a gateway of your own, name it in `Cauldron:TextToSpeech:Connection:Endpoint`, which is `TTS_ENDPOINT` in Docker. Otherwise leave it alone. My voice spends [dust of its own]({{ '/dust/#voice' | relative_url }}).
+**With OpenAI**, through the models that it makes for conversing aloud:
+
+```bash
+Cauldron__TextToSpeech__Enabled=true
+Cauldron__TextToSpeech__Provider=OpenAI
+Cauldron__TextToSpeech__Connection__ApiKey=...
+Cauldron__TextToSpeech__Options__ModelId=gpt-realtime-2.1-mini
+Cauldron__TextToSpeech__Options__VoiceId=marin
+```
+
+A model that converses would gladly say something of its own, so I order it to read my words exactly as they are written and nothing else. That leaves no room for manners: with OpenAI my witches and I all sound alike. Listen to a few answers before your customers do.
+
+In Docker they are `TTS_ENABLED`, `TTS_PROVIDER`, `TTS_APIKEY`, `TTS_MODEL` and `TTS_VOICE` in `.env`. If your calls must go through a gateway of your own, name it in `Cauldron:TextToSpeech:Connection:Endpoint`, which is `TTS_ENDPOINT` in Docker. Otherwise leave it alone. My voice spends [dust of its own]({{ '/dust/#voice' | relative_url }}).
 
 > Listening sends my answers to one more vendor. If they may hold personal data, name that vendor in your privacy notice and use a paid plan: on Google's free one the texts may be used to improve its products.
 {: .warn}
@@ -91,7 +105,7 @@ A wrong key or a voice the vendor does not have is only found out when I first s
 
 ### Lending me a voice from another vendor {#voice-vendor}
 
-Cauldron knows no vendor by itself. Each one is a **plugin**: a small .NET library that says how the vendor is called, what it needs and what it costs. Start from Google's and write yours beside it, in `Channels/Cauldron/Cauldron.TextToSpeechModels/`:
+Cauldron knows no vendor by itself. Each one is a **plugin**: a small .NET library that says how the vendor is called, what it needs and what it costs. Start from Google's or OpenAI's and write yours beside them, in `Channels/Cauldron/Cauldron.TextToSpeechModels/`:
 
 ```csharp
 public class AcmeTextToSpeechModel : MorganaTextToSpeechModel<AcmeConnection>
@@ -107,8 +121,8 @@ public class AcmeTextToSpeechModel : MorganaTextToSpeechModel<AcmeConnection>
     }
 
     protected override ITextToSpeechClient CreateTextToSpeechClient(
-        AcmeConnection connection, TextToSpeechSettings settings, IHttpClientFactory httpClientFactory)
-        => new AcmeTextToSpeechClient(httpClientFactory, connection, settings);
+        AcmeConnection connection, TextToSpeechSettings ttsSettings, IHttpClientFactory httpClientFactory)
+        => new AcmeTextToSpeechClient(httpClientFactory, connection, ttsSettings);
 }
 
 // Whatever the vendor asks for, read from Cauldron:TextToSpeech:Connection

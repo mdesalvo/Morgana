@@ -1,0 +1,8 @@
+{
+  "LastUpdate": "2026-12-26T18:28:27Z",
+  "Voices": [
+    { "Options": { "ModelId": "gpt-realtime-2.1" }, "Pricing": { "UsdPerMillionCharacters": 7.00, "UsdPerMinute": 0.0768 } },
+    { "Options": { "ModelId": "gpt-realtime-2.1-mini" }, "Pricing": { "UsdPerMillionCharacters": 0.75, "UsdPerMinute": 0.024 } },
+    { "Options": { "ModelId": "gpt-realtime-1.5" }, "Pricing": { "UsdPerMillionCharacters": 5.00, "UsdPerMinute": 0.0768 } }
+  ]
+}
