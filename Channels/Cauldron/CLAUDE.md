@@ -98,7 +98,7 @@ glow. The page wakes on its own as soon as she answers. **The stars** on her pag
 
 Backend URL and signing key are checked before anything is registered, both problems reported at
 once: the URL must be absolute `http(s)`, the key must no longer be the shipped `_SECURE_OVERRIDE_`
-marker. Each is fatal: refusing here beats failing one request at a time with visitors already on
+marker. Each is fatal and the process exits with code 1: refusing here beats failing one request at a time with visitors already on
 the page. There is no callback address to check: replies come down the hub connection Cauldron opens.
 
 ## A turn that never comes back

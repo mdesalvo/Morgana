@@ -67,9 +67,9 @@ string?[] requiredSettings =
         : "Cauldron:MorganaURL must be Morgana's absolute http(s) base URL (for example https://localhost:5001).",
     // The shipped value is a marker, not a key: left in place it buys a 401 from Morgana at the
     // first conversation, where the reason is far less obvious than it is here.
-    builder.Configuration["Cauldron:Authentication:SymmetricKey"] is not { Length: > 0 } key || key == "_SECURE_OVERRIDE_"
-        ? "Cauldron:Authentication:SymmetricKey is required and must match Morgana's Authentication:Issuers entry for Name=cauldron. Supply it through user-secrets or an environment variable."
-        : null,
+    MorganaTextToSpeechModel.IsSupplied(builder.Configuration["Cauldron:Authentication:SymmetricKey"])
+        ? null
+        : "Cauldron:Authentication:SymmetricKey is required and must match Morgana's Authentication:Issuers entry for Name=cauldron. Supply it through user-secrets or an environment variable.",
     // An entry that is not a bare host would yield a malformed CSP or silently match no image at all.
     trustedImageDomains.All(domain => Uri.CheckHostName(domain) == UriHostNameType.Dns)
         ? null
@@ -108,6 +108,9 @@ if (requiredSettings.Any(problem => problem is not null))
     Console.Error.WriteLine("Cauldron cannot start with the configuration it was given:");
     foreach (string problem in requiredSettings.OfType<string>())
         Console.Error.WriteLine($"  - {problem}");
+
+    // Whatever started the process (Docker, a service manager) has to see that it failed.
+    Environment.ExitCode = 1;
     return;
 }
 

@@ -166,6 +166,31 @@ public sealed class StartupValidationTests
         Assert.True(refusal.Message.Contains(origin, StringComparison.Ordinal), $"The refusal for {reason} does not quote the origin.");
     }
 
+    [Theory]
+    [InlineData("StoragePath", "_FUNCTIONAL_OVERRIDE_")]
+    [InlineData("EncryptionKey", SecureOverride)]
+    [InlineData("EncryptionKey", "not a key")]
+    public void Boot_is_refused_when_the_conversations_cannot_be_kept(string setting, string value)
+    {
+        // A placeholder is a valid folder name, so unrefused it would silently become the folder of the conversations.
+        Exception refusal = DoomedHost.AssertRefusesToBoot(
+            ($"Morgana__ConversationPersistence__{setting}", value));
+
+        // The refusal names the setting, whatever is wrong with it.
+        Assert.Contains($"Morgana:ConversationPersistence:{setting}", refusal.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Boot_is_refused_when_a_channel_key_is_still_a_placeholder()
+    {
+        // Refused for its length alone, the deployer would be told to lengthen a key that was never supplied.
+        Exception refusal = DoomedHost.AssertRefusesToBoot(
+            ($"Morgana__Authentication__Issuers__{fixture.HarnessIssuerIndex}__SymmetricKey", SecureOverride));
+
+        // The refusal says what the value is.
+        Assert.Contains("still a placeholder", refusal.Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Boot_is_refused_when_a_tier_has_no_provider()
     {

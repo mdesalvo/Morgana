@@ -77,11 +77,11 @@ Every message passes my doors in the same order, from the cheapest check to the 
 
 A plugin describes its world in three places that nothing else ties together: the seals in C#, the tomes in `agents.json` and your settings. Each can be right alone and wrong together. If I let that pass, a customer would meet a conversation that never answers. So I check everything when I wake up and I refuse to start, naming the fault, when something does not fit.
 
-The refusals you will meet on your first day:
+I say what is wrong in one plain line and stop with exit code 1, so whatever started me knows it too. The refusals you will meet on your first day:
 
 | What I say is wrong | What to do |
 |---|---|
-| A setting still holds `_SECURE_OVERRIDE_` or `_FUNCTIONAL_OVERRIDE_` | Give it a real value: a key, a vendor, a model |
+| A setting still holds `_SECURE_OVERRIDE_` or `_FUNCTIONAL_OVERRIDE_` | Give it a real value: a key, a folder, a vendor, a model |
 | A model is not in its vendor's list | Fix the name or give its prices: [case B]({{ '/dust/#case-b' | relative_url }}) |
 | A subject has no witch or a witch has no subject | Add the missing class or the missing intent in `agents.json` |
 | A spell or one of its ingredients has no description | Add the `[Description]`: it is all the AI sees |
@@ -92,7 +92,7 @@ The refusals you will meet on your first day:
 | A tome declares a voice tag I do not know or the same one twice | Pick different ones from [the list]({{ '/prompts/#voice-tags' | relative_url }}) |
 | A witch asks a sister I cannot find | Check the name in `[ConsultsAgent]` and, for a faraway coven, its entry in `Partners` |
 
-In all, I run ten families of checks. Every one of them guards the same thing: an installation that looks fine and then fails in front of a customer.
+In all, I run eleven families of checks. Every one of them guards the same thing: an installation that looks fine and then fails in front of a customer.
 
 My [alembic]({{ '/alembic/' | relative_url }}) runs the same checks while you are still writing your tomes, when a fix costs nothing.
 

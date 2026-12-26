@@ -55,6 +55,9 @@ public static class TerminalChannelExtensions
         {
             // The user is told how to get a terminal that works
             Console.WriteLine($"{profile.DisplayName} requires an interactive TTY but the current output stream is not one. Launch it from a real terminal emulator (bash, zsh, pwsh, ...); if you are running it from an IDE, enable the equivalent of 'emulate terminal' on the run configuration.");
+
+            // Whatever started the process has to see that it failed
+            Environment.ExitCode = 1;
             return false;
         }
 
@@ -72,7 +75,7 @@ public static class TerminalChannelExtensions
 
             // The shipped value is a marker, not a key: left in place it buys a 401 from Morgana one
             // handshake later, where the reason is far less obvious than it is here
-            builder.Configuration[profile.SectionKey("Authentication:SymmetricKey")] is not { Length: > 0 } signingKey || signingKey == SigningKeyMarker
+            builder.Configuration[profile.SectionKey("Authentication:SymmetricKey")] is not { } signingKey || string.IsNullOrWhiteSpace(signingKey) || signingKey == SigningKeyMarker
                 ? $"{profile.SectionKey("Authentication:SymmetricKey")} is required and must match Morgana's Authentication:Issuers entry for Name={profile.ChannelName}. Supply it through user-secrets or an environment variable."
                 : null
         ];
@@ -84,6 +87,9 @@ public static class TerminalChannelExtensions
             Console.WriteLine($"{profile.DisplayName} cannot start with the configuration it was given:");
             foreach (string problem in requiredSettings.OfType<string>())
                 Console.WriteLine($"  - {problem}");
+
+            // Whatever started the process (Docker, a script) has to see that it failed
+            Environment.ExitCode = 1;
             return false;
         }
 

@@ -449,7 +449,7 @@ names. Exporters configured under `Morgana:OpenTelemetry:Exporters`.
 
 ## Startup Validation
 
-Ten checks, each fatal, all guarding one failure shape: **a topology that validates cleanly and then
+Eleven checks, each fatal, all guarding one failure shape: **a topology that validates cleanly and then
 fails or opens, silently.**
 
 1. Every configured intent has an agent and every agent an intent
@@ -459,10 +459,13 @@ fails or opens, silently.**
 5. Plugin `agents.json` files merge with no duplicated intent or prompt id and none declares `other`
    or a framework prompt id
 6. All three tiers declared, each naming a registered provider and carrying a `Connection`, none with a provider, model or used connection field left on its placeholder, each tier's model priced once its `models.json` entry and the tier's own `Pricing` are laid over each other, an Anthropic tier carrying an output ceiling, no provider registered twice, `ActorSystem:Tier` naming a tier
-7. Every admitted issuer — channel, partner and the ring alike — carries a name and a key of at least 256 bits and no name is admitted twice; every channel's `CallbackOrigins` is a bare http(s) origin
+7. Every admitted issuer — channel, partner and the ring alike — carries a name and a key of at least 256 bits, never a placeholder, while no name is admitted twice; every channel's `CallbackOrigins` is a bare http(s) origin
 8. `ValidateTrustConfiguration`: each `Partners[]` entry names somebody once, does something, is coherent per open direction and carries a key that can sign
 9. `ValidatePublishedAddress`: `PublicUrl`, where declared, is absolute, on a bearer-carrying scheme and names one interface
 10. Every prompt's `VoiceTags` are different ones of `PersonalityTag`
+11. `ConversationPersistence` names a `StoragePath` and a 256-bit `EncryptionKey`, neither left on its placeholder
+
+A check refuses by throwing an `InvalidOperationException` that names the fault: `Program.cs` prints that message alone and exits with code 1.
 
 **Where they run matters**: a refusal is a *startup* refusal only because `Program.cs` resolves the
 configuration and registry services immediately after building the container. Left lazy, the same

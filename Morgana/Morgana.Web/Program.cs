@@ -35,6 +35,30 @@ CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.InvariantCulture;
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 CultureInfo.CurrentUICulture = CultureInfo.InvariantCulture;
 
+// ==============================================================================
+// SECTION 0.1: Refusals
+// ==============================================================================
+// Every check below refuses to start by throwing an InvalidOperationException that names the fault. Whoever deploys Morgana
+// has to read that sentence, not the stack trace and the core dump of a crash.
+
+static void TellRefusal(object sender, UnhandledExceptionEventArgs failure)
+{
+    // Any other failure is a defect rather than a refusal: its stack trace is what tells where it is.
+    if (failure.ExceptionObject is not InvalidOperationException refusal)
+        return;
+
+    // The fault, in the words of the check that found it.
+    Console.Error.WriteLine("Morgana cannot start with the configuration it was given:");
+    Console.Error.WriteLine($"  - {refusal.Message}");
+
+    // Whatever started the process (Docker, a service manager) has to see that it failed.
+    Environment.Exit(1);
+}
+
+// Only for a process that is Morgana's own: a host that boots her inside itself, as PromptHarness does, reads the exception.
+if (Assembly.GetEntryAssembly() == typeof(Program).Assembly)
+    AppDomain.CurrentDomain.UnhandledException += TellRefusal;
+
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
 // ==============================================================================
@@ -405,6 +429,9 @@ await app.MapMorganaA2AAsync(publishedIntents);
 // ==============================================================================
 // SECTION 11: Application Startup
 // ==============================================================================
+
+// The configuration has been accepted, so whatever fails from here on is no refusal.
+AppDomain.CurrentDomain.UnhandledException -= TellRefusal;
 
 // Kestrel binds and serves until the host is stopped, which also terminates the actor system.
 await app.RunAsync();

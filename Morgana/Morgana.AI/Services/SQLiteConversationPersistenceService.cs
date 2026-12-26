@@ -47,7 +47,7 @@ public class SQLiteConversationPersistenceService : IConversationPersistenceServ
     private readonly byte[] encryptionKey;
 
     /// <summary>Validates StoragePath/EncryptionKey are configured and ensures the storage directory exists.</summary>
-    /// <exception cref="ArgumentException">StoragePath or EncryptionKey are not configured.</exception>
+    /// <exception cref="InvalidOperationException">StoragePath or EncryptionKey are missing, still a placeholder or unusable.</exception>
     public SQLiteConversationPersistenceService(
         IOptions<ConversationPersistenceOptions> options,
         ILogger logger)
@@ -55,19 +55,24 @@ public class SQLiteConversationPersistenceService : IConversationPersistenceServ
         this.logger = logger;
         this.options = options.Value;
 
-        // A deployment that names no folder or no key cannot keep a conversation, so it does not start.
-        if (string.IsNullOrWhiteSpace(this.options.StoragePath))
-            throw new ArgumentException("StoragePath must be configured in appsettings.json");
-        if (string.IsNullOrWhiteSpace(this.options.EncryptionKey))
-            throw new ArgumentException("EncryptionKey must be configured in appsettings.json");
+        // Any text is a valid folder name, so a placeholder left in place would become the folder that the conversations are kept in.
+        if (string.IsNullOrWhiteSpace(this.options.StoragePath) || Constants.SecretOverrides.All.Contains(this.options.StoragePath))
+            throw new InvalidOperationException("Morgana:ConversationPersistence:StoragePath is missing or still a placeholder. Override it via User Secrets or environment variables.");
+
+        // Without a key no conversation could be sealed, so none may begin.
+        if (string.IsNullOrWhiteSpace(this.options.EncryptionKey) || Constants.SecretOverrides.All.Contains(this.options.EncryptionKey))
+            throw new InvalidOperationException("Morgana:ConversationPersistence:EncryptionKey is missing or still a placeholder. Override it via User Secrets or environment variables.");
+
+        // The key must be exactly the 256 bits that AES-256 takes. It is judged before the folder is made, so a refused start leaves nothing behind.
+        byte[] decodedKey = new byte[32];
+        if (!Convert.TryFromBase64String(this.options.EncryptionKey, decodedKey, out int decodedKeyLength) || decodedKeyLength != decodedKey.Length)
+            throw new InvalidOperationException("Morgana:ConversationPersistence:EncryptionKey must be a 256-bit (32-byte) key encoded as Base64, such as the one that 'openssl rand -base64 32' prints.");
+
+        // Every row and every shared variable is sealed with it from here on.
+        encryptionKey = decodedKey;
 
         // The folder exists before the first conversation creates its file there.
         Directory.CreateDirectory(this.options.StoragePath);
-
-        // The key is configured as base64 and must be exactly the 256 bits AES-256 takes.
-        encryptionKey = Convert.FromBase64String(this.options.EncryptionKey);
-        if (encryptionKey.Length != 32)
-            throw new ArgumentException("EncryptionKey must be a 256-bit (32-byte) key encoded as Base64");
 
         logger.LogInformation("{SqLiteConversationPersistenceServiceName} initialized with storage path: {OptionsStoragePath}", nameof(SQLiteConversationPersistenceService), this.options.StoragePath);
     }

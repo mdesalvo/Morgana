@@ -157,11 +157,12 @@ public class JWTAuthenticationService : IAuthenticationService
                         "Morgana authentication issuer entry is missing 'Name'.");
         }
 
-        // Keyless, so nothing this issuer signs could ever be proven: it would be refused at every door.
-        if (string.IsNullOrWhiteSpace(symmetricKey))
+        // Keyless, so nothing this issuer signs could ever be proven: it would be refused at every door. A placeholder is no key
+        // either and its length alone would tell the deployer to lengthen a value that was never filled in.
+        if (string.IsNullOrWhiteSpace(symmetricKey) || Constants.SecretOverrides.All.Contains(symmetricKey))
         {
             throw new InvalidOperationException(
-                        $"Morgana authentication issuer '{issuerName}' has no SymmetricKey configured.");
+                $"Morgana authentication issuer '{issuerName}' has a SymmetricKey that is missing or still a placeholder. Override it via User Secrets or environment variables.");
         }
 
         // HMAC-SHA256 needs a key at least as long as its output to deliver its full security margin.
