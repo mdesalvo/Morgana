@@ -6,13 +6,13 @@
  * The pages belong to Blazor, so this script watches the letters appear and never edits them. All it writes is the #face canvas,
  * which lies between the painting and the lights that book.js casts over both. It also writes the state of the horn that turns her voice on
  * and marks the words she is saying, telling book.js which one it is: the page is turned there.
- * The horn is on the page only where Morgana has a voice: without it her lips follow the letters and no sound is ever asked for.
+ * The horn is on the page only where Morgana has a voice: without it her lips never move and no sound is ever asked for.
  */
 (() => {
     const calm = matchMedia("(prefers-reduced-motion: reduce)");
     const find = selector => document.querySelector(selector);
 
-    /* ----- The letters: her lips move while they come ----- */
+    /* ----- The letters: her eyes go to them while they come ----- */
 
     // How much of the reply is on the page and when its last letter came.
     let writtenLetters = 0, lastLetterAt = -Infinity;
@@ -41,20 +41,27 @@
     const recall = () => { try { return localStorage.getItem(CHOICE); } catch { return null; } };
     const remember = choice => { try { localStorage.setItem(CHOICE, choice); } catch { } };
 
-    let isVoiceWanted = recall() === "on", isPanelOpen = true, hasVoiceFailed = false, horn = null, offeredIds = [], reply = null;
+    let choice = recall(), isPanelOpen = true, hasVoiceFailed = false, horn = null, offeredIds = [], reply = null;
     let audio = null, meter = null;
     const askedIds = new Set(), waveform = new Float32Array(1024);
 
     // The browser holds the sound back until the visitor has touched the page, so wanting her voice is not yet hearing it.
-    const isVoiceHeard = () => !!horn && isVoiceWanted && isPanelOpen && audio?.state === "running";
+    const isVoiceOn = () => choice === "on" && audio?.state === "running";
+    const isVoiceHeard = () => !!horn && isPanelOpen && isVoiceOn();
+    // A lit horn is a promise that she speaks, so it is lit by the sound itself and not by the choice alone. Until then it
+    // calls, telling whoever has not sent her away that this Morgana can speak.
+    const showHorn = () => {
+        horn?.setAttribute("aria-pressed", isVoiceOn());
+        horn?.toggleAttribute("data-calling", choice !== "off" && !isVoiceOn());
+    };
 
     function listenToHorn() {
         const currentHorn = find(".voice-btn");
         if (currentHorn !== horn) {
             horn = currentHorn;
-            horn?.setAttribute("aria-pressed", isVoiceWanted);
             // Ready before her first words, where the browser allows it without a touch.
             if (horn) openAudio();
+            showHorn();
         }
         const ids = horn?.dataset.speech.split(" ").filter(id => id) ?? [];
         if (ids.join() === offeredIds.join()) return;
@@ -68,9 +75,11 @@
 
     // Silence is a pause and not an end: what was paid for goes on from the same word when she is wanted back.
     function openAudio() {
-        if (!isVoiceWanted || !isPanelOpen) return audio?.suspend();
+        if (choice !== "on" || !isPanelOpen) return audio?.suspend();
         if (!audio) {
             audio = new AudioContext({ sampleRate: RATE });
+            // However late the browser lets the sound out, that is when the horn lights up and she says what is on the page.
+            audio.addEventListener("statechange", () => { showHorn(); speakNext(); });
             meter = new AnalyserNode(audio, { fftSize: waveform.length });
             meter.connect(audio.destination);
         }
@@ -93,7 +102,7 @@
             await play(response.body.getReader(), spoken);
             spoken.isWhole = true;
         } catch {
-            // Her words are on the page already: her lips go back to following them and the next reply tries again.
+            // Her words are on the page already: they are left to be read and the next reply tries again.
             if (!spoken.request.signal.aborted) hasVoiceFailed = true;
             tellTheBook();
         }
@@ -301,21 +310,22 @@
 
     document.addEventListener("click", event => {
         if (!horn || !event.target.closest(".voice-btn")) return;
-        isVoiceWanted = !isVoiceWanted;
-        remember(isVoiceWanted ? "on" : "off");
-        horn.setAttribute("aria-pressed", isVoiceWanted);
-        // The answer on the open page is heard at once: a horn that stayed silent until the next one would seem broken.
-        openAudio()?.then(speakNext);
+        choice = isVoiceOn() ? "off" : "on";
+        remember(choice);
+        openAudio();
+        showHorn();
     });
 
-    // Any touch lets a voice chosen on an earlier visit be heard. It only opens the way: the touch may well be the answer that ends this turn.
-    for (const touch of ["pointerdown", "keydown"]) document.addEventListener(touch, () => { if (horn && audio?.state === "suspended") openAudio(); }, true);
+    // Any touch lets a voice chosen on an earlier visit be heard, so the choice is made once. The horn answers for itself.
+    for (const touch of ["pointerdown", "keydown"]) document.addEventListener(touch, event => {
+        if (horn && audio?.state === "suspended" && !event.target.closest(".voice-btn")) openAudio();
+    }, true);
 
     // The widget hides its panel without closing the conversation. Nobody expects a voice from a panel they have put away.
     addEventListener("message", event => {
         if (event.source !== parent || !["morgana-opened", "morgana-closed"].includes(event.data)) return;
         isPanelOpen = event.data === "morgana-opened";
-        if (horn) openAudio()?.then(speakNext);
+        if (horn) openAudio();
     });
 
     /*
@@ -329,28 +339,28 @@
     const EYES = { x: 764, y: 342, w: 130, h: 36 }, MOUTH = { x: 775, y: 387, w: 84, h: 58 }, STEPS = 5;
     // A blink shuts faster than it opens. Milliseconds.
     const LIDS_FALL = 80, LIDS_REST = 50, LIDS_RISE = 150;
-    // Without a new letter or a sound for this long she has stopped speaking: the typewriter waits for the model between one sentence and
+    // Without a new letter or a sound for this long she has stopped reading: the typewriter waits for the model between one sentence and
     // the next and a voice takes its breath.
     const SILENCE = 250;
-    let lastSoundAt = -Infinity, blinkAt = 2500, hasLooked = false, gaze = 0, lips = 0, syllable = 0, syllableEnds = 0, isOpenSyllable = false, shownFace = "";
+    let lastSoundAt = -Infinity, blinkAt = 2500, hasLooked = false, gaze = 0, lips = 0, shownFace = "";
 
     function drawFace(now) {
         if (!face.complete || !face.naturalWidth) return;
 
-        // A voice that is on its way keeps her lips shut while the letters come, or she would say the same reply twice.
+        // Only a sound moves her lips: lips that moved with the letters would promise a voice that nobody hears.
         const isVoiced = isVoiceHeard() && !hasVoiceFailed, loudness = isVoiced ? measureVoice() : 0;
         if (loudness > .12) lastSoundAt = now;
-        const isSpeaking = now - (isVoiced ? lastSoundAt : lastLetterAt) < SILENCE;
+        const isReading = now - (isVoiced ? lastSoundAt : lastLetterAt) < SILENCE;
 
         // Whoever reads aloud looks up from the page at every pause.
-        if (gaze === 1 && !isSpeaking) blinkAt = Math.min(blinkAt, now);
+        if (gaze === 1 && !isReading) blinkAt = Math.min(blinkAt, now);
         const blink = now - blinkAt;
         let lids = 0;
         // The eyes move behind closed lids, so the gaze never jumps in sight. From a glance they always come back to the visitor. It
         // goes often to her page while she reads from it, otherwise now and then to the one that awaits them.
         if (blink > LIDS_FALL && !hasLooked) {
             hasLooked = true;
-            gaze = gaze || Math.random() > (isSpeaking ? .5 : .25) ? 0 : isSpeaking ? 1 : 2;
+            gaze = gaze || Math.random() > (isReading ? .5 : .25) ? 0 : isReading ? 1 : 2;
         }
         if (blink > LIDS_FALL + LIDS_REST + LIDS_RISE) {
             // People blink every few seconds, now and then twice in a row. A glance is over sooner.
@@ -358,13 +368,8 @@
             hasLooked = false;
         } else if (blink > 0) lids = Math.min(1, blink / LIDS_FALL, (LIDS_FALL + LIDS_REST + LIDS_RISE - blink) / LIDS_RISE);
 
-        // Open and nearly closed syllables alternate, none as wide or as long as the one before.
-        if (isSpeaking && now > syllableEnds) {
-            isOpenSyllable = !isOpenSyllable;
-            syllable = isOpenSyllable ? .4 + Math.random() * .6 : Math.random() * .25;
-            syllableEnds = now + 80 + Math.random() * 90;
-        }
-        lips += ((isVoiced ? loudness : isSpeaking ? syllable : 0) - lips) * .45;
+        // They follow the sound a little behind, as a mouth does: jumping straight to it they would flicker.
+        lips += (loudness - lips) * .45;
 
         const step = Math.round(lids * (STEPS - 1)), opening = Math.round(lips * STEPS);
         const scale = Math.min(devicePixelRatio, 1.5), w = Math.round(canvas.clientWidth * scale), h = Math.round(canvas.clientHeight * scale);

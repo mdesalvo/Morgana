@@ -153,6 +153,12 @@
         // to tell deployments apart in logs.
         frame.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
 
+        // A panel put away while Cauldron was still loading said so to nobody: told again once it can listen,
+        // Morgana does not start talking from a panel that is already closed.
+        frame.addEventListener('load', function () {
+            tellFrame(isOpen ? 'morgana-opened' : 'morgana-closed');
+        });
+
         panel.appendChild(frame);
     }
 

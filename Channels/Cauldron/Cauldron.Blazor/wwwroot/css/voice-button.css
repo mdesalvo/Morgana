@@ -27,3 +27,19 @@
 .voice-btn[aria-pressed="true"] .voice-waves {
     opacity: 1;
 }
+
+/* This Morgana can speak and nobody has told her not to: the horn shines in its own brass, since her violet
+   would be lost on the dark shelves */
+.voice-btn[data-calling] {
+    opacity: 1;
+}
+
+.voice-btn[data-calling] svg {
+    filter: drop-shadow(0 0 3px #f6dc9a) drop-shadow(0 0 9px #f6dc9a);
+    animation: horn-glow 1.8s ease-in-out infinite;
+}
+
+@keyframes horn-glow {
+    0%, 100% { filter: drop-shadow(0 0 1px #f6dc9a80) drop-shadow(0 0 3px #f6dc9a80); }
+    50% { filter: drop-shadow(0 0 3px #f6dc9a) drop-shadow(0 0 9px #f6dc9a); }
+}

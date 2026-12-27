@@ -140,7 +140,7 @@ Optional, off unless `Cauldron:TextToSpeech:Enabled`: a vendor speaks the replie
   and the browser may play it, so a voice that is off costs nothing but the welcome. The id is spent by asking: a reply is paid for once at most
 - **The welcome is recorded once for everybody**, when Morgana sends it and not when a visitor asks for it. She writes it once until she
   restarts, so `VoiceService` keeps its sound by its words: new words replace the old recording, which stays only with the pages that still show
-  it. **The horn serves what is there and never makes or replaces a recording**, so playing with it costs nothing. No conversation pays for
+  it. Whoever listens hears it from its first word while the vendor is still making the rest. **The horn serves what is there and never makes or replaces a recording**, so playing with it costs nothing. No conversation pays for
   the welcome. A failed recording is not kept: the next welcome tries again. No other reply is ever kept, being private to its conversation
 - **The horn's list is the only signal.** Ids are added as replies come and all leave when a turn is sent: an id gone from the list
   is a voice cut short, which closes the vendor's call too and is a failure to nobody: not to the log, the metrics or the traces. The horn itself on and off is a pause that resumes from the same word,
@@ -151,7 +151,9 @@ Optional, off unless `Cauldron:TextToSpeech:Enabled`: a vendor speaks the replie
 - **The voice leads her page and the pen does not** while the horn is on: the book stays open where she reads and turns with her. A visitor who
   leafs on their own is left alone until they come back to her screenful
 - **A page that goes away takes the voice with it**: a reload, a closed tab or a closed browser stops both the sound and the
-  vendor's call. After a reload the horn is still on and Morgana speaks from the next reply
+  vendor's call. **The horn is a plain switch**: lit she speaks, unlit she does not and every press turns it over. The choice outlives the
+  visit: she speaks on her own at the next one, or at the first touch of the page where the browser holds the sound back until then.
+  Silent, the horn pulses in gold to tell that this Morgana can speak, at the very first visit too: only who put it out finds it still
 - **Whoever wrote the reply decides its manner**: Morgana sends a `PersonalityFingerprint` with every message and once per speaker
   with the history, so a recovered reply sounds as its push would have. It stays on the server and goes to the vendor alone.
   An implementation uses the richest of its three levels that the vendor understands: Google takes the tags as a short style.
@@ -246,7 +248,7 @@ hand. A card hangs beside her and leaves its name on her page, which calls it ba
   every tick, so a script that moved or split those nodes would break the renderer. `book.js` reads the
   book from a `MutationObserver` and writes only what Blazor never renders: inline styles, scroll
   positions, the `hidden` of the arrows and of the card, the content of `.stage`. `speech.js` watches the
-  same way and writes the `#face` canvas, the `aria-pressed` of the horn and the highlight of the words being read. The two scripts share only the
+  same way and writes the `#face` canvas, the `aria-pressed` and `data-calling` of the horn and the highlight of the words being read. The two scripts share only the
   `voiced` class on `<body>` and the `morgana-reads` event, by which `speech.js` tells `book.js` the word to keep in sight. There is no JS
   interop in either direction. **Never make those attributes dynamic in Razor**
 - **No scrollbars**: `PagedView.razor` pours its content into CSS columns as tall as the page and shows

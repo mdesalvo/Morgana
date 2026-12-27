@@ -25,10 +25,10 @@ public class VoiceService : IVoiceService
     private readonly ConcurrentDictionary<string, ChannelMessage> preparedSpeeches = new();
 
     /// <summary>The welcomes set aside, by the id that the browser asks with, each with the recording that its visitor will hear.</summary>
-    private readonly ConcurrentDictionary<string, Task<byte[]>> preparedPresentations = new();
+    private readonly ConcurrentDictionary<string, PresentationRecording> preparedPresentations = new();
 
     /// <summary>The sound of the welcome that Morgana gives today, by its words: it holds one at a time.</summary>
-    private readonly ConcurrentDictionary<string, Lazy<Task<byte[]>>> presentationRecordings = new();
+    private readonly ConcurrentDictionary<string, Lazy<PresentationRecording>> presentationRecordings = new();
 
     /// <summary>
     /// The dust that each conversation has spent on its voice, by conversation.
@@ -83,10 +83,15 @@ public class VoiceService : IVoiceService
         // The welcome alone is the same for every visitor: any other reply is private to its conversation, so it is spoken once and never kept.
         // Only the words that Morgana sends decide what is recorded, so no visitor can have it made again by playing with the horn.
         if (string.Equals(message.MessageType, ChannelMessageTypes.Presentation, StringComparison.OrdinalIgnoreCase))
-            // The recording runs apart from the page that received the welcome, which may close at any moment.
             preparedPresentations[speechId] = presentationRecordings.GetOrAdd(
                 spokenText,
-                _ => new Lazy<Task<byte[]>>(() => Task.Run(() => RecordPresentationAsync(speech)))
+                welcome => new Lazy<PresentationRecording>(() =>
+                {
+                    // The recording runs apart from the page that received the welcome, which may close at any moment.
+                    PresentationRecording presentationRecording = new PresentationRecording();
+                    _ = Task.Run(() => RecordPresentationAsync(speech, presentationRecording));
+                    return presentationRecording;
+                })
             ).Value;
         else
             preparedSpeeches[speechId] = speech;
@@ -104,24 +109,16 @@ public class VoiceService : IVoiceService
     {
         // Taken away before the vendor is called: a second request for the same reply finds nothing to pay for.
         if (preparedSpeeches.TryRemove(speechId, out ChannelMessage? speech))
-            return await SynthesizeAsync(speech, audio, cancellationToken);
+            return await SynthesizeAsync(speech, piece => DeliverAsync(piece, audio, cancellationToken), cancellationToken);
 
         // The id belongs to no reply that is still waiting to be heard.
-        if (!preparedPresentations.TryRemove(speechId, out Task<byte[]>? presentationRecording))
+        if (!preparedPresentations.TryRemove(speechId, out PresentationRecording? presentationRecording))
             return false;
 
         try
         {
-            // Whoever leaves while the welcome is still being recorded only stops waiting for it.
-            byte[] recording = await presentationRecording.WaitAsync(cancellationToken);
-
-            // The vendor failed: this welcome stays to be read.
-            if (recording.Length == 0)
-                return false;
-
-            // The welcome leaves whole, at no charge for the conversation.
-            await audio.WriteAsync(recording, cancellationToken);
-            return true;
+            // The conversation is charged nothing. Whoever leaves while the welcome is still being recorded only stops listening to it.
+            return await presentationRecording.PlayAsync(audio, cancellationToken);
         }
         catch (Exception) when (cancellationToken.IsCancellationRequested)
         {
@@ -130,25 +127,34 @@ public class VoiceService : IVoiceService
         }
     }
 
-    /// <summary>Records Morgana's welcome from its first word to its last, returning no sound when the vendor fails.</summary>
-    private async Task<byte[]> RecordPresentationAsync(ChannelMessage presentation)
+    /// <summary>Records Morgana's welcome from its first word to its last for whoever is listening already and for whoever will.</summary>
+    private async Task RecordPresentationAsync(ChannelMessage presentation, PresentationRecording presentationRecording)
     {
         // New words mean that Morgana restarted and wrote her welcome again: nobody will be greeted with the old one any more.
         foreach (string formerWelcome in presentationRecordings.Keys.Where(welcome => welcome != presentation.Text))
             presentationRecordings.TryRemove(formerWelcome, out _);
 
         // No visitor can cut it short: only the vendor's own silence ends it early.
-        using MemoryStream recording = new();
-        if (await SynthesizeAsync(presentation with { ConversationId = PresentationConversationId }, recording, CancellationToken.None))
-            return recording.ToArray();
+        bool isWhole = await SynthesizeAsync(presentation with { ConversationId = PresentationConversationId }, presentationRecording.AddAsync, CancellationToken.None);
 
         // A failure is not kept: the next visitor whom Morgana welcomes has it recorded again.
-        presentationRecordings.TryRemove(presentation.Text, out _);
-        return [];
+        if (!isWhole)
+            presentationRecordings.TryRemove(presentation.Text, out _);
+
+        // Whoever is still listening learns how the welcome ended.
+        presentationRecording.Close(isWhole);
     }
 
-    /// <summary>Has the vendor speak <paramref name="speech"/> into <paramref name="audio"/> and charges what was heard, telling whether it came to its end.</summary>
-    private async Task<bool> SynthesizeAsync(ChannelMessage speech, Stream audio, CancellationToken cancellationToken)
+    /// <summary>Sends a piece of sound to the browser of whoever is listening.</summary>
+    private static async Task DeliverAsync(ReadOnlyMemory<byte> piece, Stream audio, CancellationToken cancellationToken)
+    {
+        // Each piece leaves at once: Morgana starts speaking while the vendor is still making the rest.
+        await audio.WriteAsync(piece, cancellationToken);
+        await audio.FlushAsync(cancellationToken);
+    }
+
+    /// <summary>Has the vendor speak <paramref name="speech"/>, hands over each piece of its sound and charges what was heard, telling whether it came to its end.</summary>
+    private async Task<bool> SynthesizeAsync(ChannelMessage speech, Func<ReadOnlyMemory<byte>, Task> deliverPiece, CancellationToken cancellationToken)
     {
         // A single id pulls the whole attempt out of the log stream, beside what the page logged for the same conversation.
         using IDisposable? scope = logger.BeginScope(new Dictionary<string, object>
@@ -188,9 +194,8 @@ public class VoiceService : IVoiceService
                     // Counted before it leaves: the vendor charges for it even when the visitor is gone.
                     audioBytes += piece.Data.Length;
 
-                    // Each piece leaves at once: Morgana starts speaking while the vendor is still making the rest.
-                    await audio.WriteAsync(piece.Data, cancellationToken);
-                    await audio.FlushAsync(cancellationToken);
+                    // The wait for whoever receives it is outside the vendor's deadline, which stands still until the next piece is asked for.
+                    await deliverPiece(piece.Data);
                 }
 
                 // The wait for the next piece starts here.
@@ -222,5 +227,93 @@ public class VoiceService : IVoiceService
                 Telemetry.DustConsumed.Add(dust);
             }
         }
+    }
+
+    /// <summary>The sound of a welcome, which every visitor hears from its first word while the vendor may still be making the rest.</summary>
+    private sealed class PresentationRecording
+    {
+        /// <summary>The sound made so far, in order; whoever reads or changes the recording holds its lock.</summary>
+        private readonly List<byte[]> pieces = [];
+
+        /// <summary>Wakes the visitors who have heard all there is, at the next piece or at the end.</summary>
+        private TaskCompletionSource progress = NewProgress();
+
+        /// <summary>Whether the vendor came to the end of the welcome; null while it is still speaking.</summary>
+        private bool? isWhole;
+
+        /// <summary>Adds the piece that the vendor has just made.</summary>
+        public Task AddAsync(ReadOnlyMemory<byte> piece)
+        {
+            // The vendor's client may use its memory again, while this sound is kept until Morgana changes her welcome.
+            lock (pieces)
+            {
+                pieces.Add(piece.ToArray());
+                WakeListeners();
+            }
+
+            // No visitor holds the vendor back: each one hears at the pace of their own connection.
+            return Task.CompletedTask;
+        }
+
+        /// <summary>Ends the recording, telling whether the welcome is whole.</summary>
+        public void Close(bool isWhole)
+        {
+            lock (pieces)
+            {
+                // Whoever asks for a broken welcome from here on would hear it stop halfway: they are left to read it.
+                if (!isWhole)
+                    pieces.Clear();
+
+                this.isWhole = isWhole;
+                WakeListeners();
+            }
+        }
+
+        /// <summary>Plays the welcome from its first word into <paramref name="audio"/>, telling whether it was heard to its end.</summary>
+        public async Task<bool> PlayAsync(Stream audio, CancellationToken cancellationToken)
+        {
+            // Every visitor is at a point of their own.
+            int heardPieces = 0;
+            while (true)
+            {
+                // What comes next is read together with the signal of what follows it, so no piece can slip in between.
+                byte[]? piece;
+                Task nextProgress;
+                lock (pieces)
+                {
+                    piece = heardPieces < pieces.Count ? pieces[heardPieces] : null;
+                    // The visitor has heard all that will ever come.
+                    if (piece is null && isWhole is { } hasReachedEnd)
+                        return hasReachedEnd;
+
+                    nextProgress = progress.Task;
+                }
+
+                // The visitor is as far as the vendor: they wait for it here, unless they leave first.
+                if (piece is null)
+                {
+                    await nextProgress.WaitAsync(cancellationToken);
+                    continue;
+                }
+
+                // A recording made long ago leaves as fast as the connection carries it.
+                await DeliverAsync(piece, audio, cancellationToken);
+                heardPieces++;
+            }
+        }
+
+        /// <summary>Tells the waiting visitors that the recording has changed.</summary>
+        private void WakeListeners()
+        {
+            // The signal for the change after this one is in place before anybody wakes and looks for it.
+            TaskCompletionSource reachedProgress = progress;
+            progress = NewProgress();
+            reachedProgress.SetResult();
+        }
+
+        /// <summary>Makes a signal whose listeners go on by themselves, so that a visitor's connection never runs on the vendor's time.</summary>
+        private static TaskCompletionSource NewProgress()
+            // Resumed in place, a listener would also run inside the lock of the recording.
+            => new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 }
