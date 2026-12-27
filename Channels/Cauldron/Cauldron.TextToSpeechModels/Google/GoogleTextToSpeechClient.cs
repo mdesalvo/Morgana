@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Cauldron.Services.Abstractions;
 using Google.GenAI;
 using Google.GenAI.Interactions.Models.Interactions;
@@ -87,6 +88,9 @@ public class GoogleTextToSpeechClient : ITextToSpeechClient
 
         // Google reads angle brackets and pipes in the text as stage directions and offers no way to escape them.
         string transcript = text.Replace('<', ' ').Replace('>', ' ').Replace('|', ' ');
+
+        // Google may leave out what stands in brackets, such as the name of the agent in Morgana (Inventory): between commas it is part of the sentence.
+        transcript = Regex.Replace(transcript, @"(?<=[\p{L}\p{N}]) \(([^()\n]+)\)(?= )", ", $1,");
 
         // The speaker is told by its tags, each in plain words: DownToEarth is asked for as down-to-earth.
         // Google wants a style of a few words, so the personality written at length stays out.
