@@ -19,8 +19,9 @@ Morgana reads her answers aloud in Cauldron and **her words light up as she says
 - Claude Opus 5.6, Claude Sonnet 5.6, Gemini Helium and GPT-6.3 Astra join the built-in price lists
 
 ### 🔄 Changed
+- Cauldron is split into **Cauldron.Blazor** (FE) and **Cauldron.Services** (BE) projects
 - Cauldron tells in plain words when Morgana cannot be reached and wakes by itself as soon as she answers
-- `MorganaTool` moves to `Morgana.AI.Abstractions`: plugins have to adjust their `using`
+- `MorganaTool` moves to `Morgana.AI.Abstractions` namespace: plugins have to adjust their `using`
 
 ### 🐛 Fixed
 - A page reloaded on Morgana's welcome came back without its buttons
