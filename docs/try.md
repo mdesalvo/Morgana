@@ -94,6 +94,20 @@ The customer I know best is **P994E**. Try these, one after the other, in the sa
 {% include shot.html src="cauldron/gardening.jpg" caption="My garden witch answers from her almanac" %}
 </div>
 
+## Hear me
+
+I can say all of this aloud. I ship without a voice, so lend me one in `.env`. Google's wants a Gemini key on a paid plan:
+
+```bash
+TTS_ENABLED=true
+TTS_PROVIDER=Google
+TTS_APIKEY=<your Gemini API key>
+TTS_MODEL=gemini-3.8-flash-lite-tts
+TTS_VOICE=Leda
+```
+
+Summon me again and a small brass horn pulses in gold beside the hourglass. Press it and I read you my answers. [Let me speak]({{ '/channels/#voice' | relative_url }}) tells you about the other vendors and about a voice from a server of your own.
+
 ## Look into a terminal mirror
 
 Two more of my mirrors live in a terminal. Open one at a time, while I am running:

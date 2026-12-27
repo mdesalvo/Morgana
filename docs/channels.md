@@ -52,7 +52,29 @@ Cauldron is my home: a conversation written in the open book on my table, with e
 
 ### Let me speak {#voice}
 
-I can say my answers aloud too. You lend me a voice from a cloud vendor or from a server of your own. A small brass horn then appears beside the hourglass: the customer presses it and hears me, while the text goes on being written as always. I start silent, because nobody likes a page that talks unasked. The horn remembers the choice for the next visit.
+I can say my answers aloud too. You lend me a voice from a cloud vendor or from a server of your own. The customer then hears me read, in Cauldron and in [my charm](#charm) alike, while the text goes on being written as always. My lips move only while I am really speaking.
+
+<div class="shots two">
+{% include shot.html src="cauldron/voice.jpg" caption="I am greeting a customer aloud. The words I am saying light up on my page" %}
+{% include shot.html src="cauldron/horn.jpg" caption="My horn beside the hourglass: it calls, it plays, it rests" %}
+</div>
+
+### My horn {#horn}
+
+A small brass horn beside the hourglass is all there is to press. The customer decides and I start silent, because nobody likes a page that talks unasked.
+
+| The horn | What it means |
+|---|---|
+| **Pulses in gold** | I can speak here. Press it and you will hear me, starting from the answer on the page |
+| **Lit**, with waves of sound | My voice is on. Press it and I fall silent at once |
+| **Out and still** | You sent my voice away. Press it whenever you want me back |
+| **Not there** | Nobody has lent me a voice or this conversation has spent its [dust for listening]({{ '/dust/#voice' | relative_url }}) |
+
+The choice is made once: the horn remembers it for the next visit. Many browsers let no page make a sound before it has been touched. A customer who had left my voice on then finds the horn pulsing: the first touch anywhere on the page is enough and I start.
+
+In my charm I speak only while its panel is open. Close it and I stop in the middle of a word, open it again and I go on from there.
+
+### How I speak
 
 - I speak in the language I am writing in: there is nothing to set. With Ollama the model you choose must know that language.
 - The voice is always mine and with Google each witch bends it her own way: my accounts witch sounds formal, my gardener patient. Their tomes say how, with [voice tags]({{ '/prompts/#voice-tags' | relative_url }}).
@@ -60,6 +82,8 @@ I can say my answers aloud too. You lend me a voice from a cloud vendor or from 
 - I say answers. Cards and ribbons are for the eyes.
 - A new message from the customer cuts me short, as it would anyone polite.
 - If the vendor does not answer, I write and say nothing of it.
+
+### Where my voice comes from {#voice-settings}
 
 I ship with no voice chosen. It takes a vendor, one of its models and one of its voices, with the key of a cloud vendor or the address of your own server. Google, Ollama and OpenAI are the vendors I know today. On a developer's machine these settings go into Cauldron's `secrets.json`, beside the key that it shares with me. As environment variables they are the same names joined by two underscores, such as `Cauldron__TextToSpeech__Provider`.
 
@@ -187,7 +211,7 @@ public record AcmeConnection
 
 Put the compiled library in Cauldron's `plugins/` folder or in one that you list in `Cauldron:Plugins:Directories`. Then name the vendor in `Provider`. A plugin that does not load is left out and the log says why: the others go on working.
 
-### Hang my charm on your website
+### Hang my charm on your website {#charm}
 
 You need not send customers to Cauldron's own page. Cauldron offers a **charm**, a widget in code: a small floating button that opens my real book on top of any page, as a booklet of its own. Hanging it takes one line in your site's HTML:
 

@@ -37,6 +37,8 @@ A customer writes to me from a browser or a terminal. Before any witch of my cov
 
 You write none of that. You write your tomes.
 
+I can also **speak**. Lend me a voice and in the browser I say my answers aloud while I write them, for whoever presses the little [brass horn]({{ '/channels/#voice' | relative_url }}) beside my hourglass.
+
 {% include shot.html src="cauldron/welcome.jpg" caption="I greet a customer of my example shop with a ribbon for each thing I can help with" %}
 
 ## My family
@@ -45,7 +47,7 @@ I never travel alone. Each of my companions carries a name from my craft.
 
 <div class="cards">
 <a class="card" href="{{ '/actors/' | relative_url }}"><span class="kind">The framework</span><h3>Morgana</h3><p>Me: the framework and the server where my coven works.</p></a>
-<a class="card" href="{{ '/channels/#cauldron' | relative_url }}"><span class="kind">Browser mirror</span><h3>Cauldron</h3><p>My mirror in the browser, with a little charm you can hang on any website.</p></a>
+<a class="card" href="{{ '/channels/#cauldron' | relative_url }}"><span class="kind">Browser mirror</span><h3>Cauldron</h3><p>My mirror in the browser, where I can speak aloud too, with a little charm you can hang on any website.</p></a>
 <a class="card" href="{{ '/channels/#grimoire' | relative_url }}"><span class="kind">Terminal mirror</span><h3>Grimoire</h3><p>The same rich mirror, inside a terminal.</p></a>
 <a class="card" href="{{ '/channels/#rune' | relative_url }}"><span class="kind">Plain mirror</span><h3>Rune</h3><p>A humble mirror of plain text, proof that I adapt to any surface.</p></a>
 <a class="card" href="{{ '/alembic/' | relative_url }}"><span class="kind">Authoring</span><h3>Alembic</h3><p>My still. It interviews your experts and distils their knowledge into new tomes.</p></a>
