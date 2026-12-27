@@ -285,6 +285,7 @@ Rune knows the same commands as Grimoire.
 | Cards | ✅ | ✅ as boxes | ❌ |
 | Buttons | ✅ | ✅ arrow keys | ❌ |
 | Forms | ✅ | ✅ one question at a time | ❌ |
+| [Voice](#voice) | ✅ once you lend me one | ❌ | ❌ |
 | Message limit | none | none | 500 characters |
 | Address | `localhost:5002` | `localhost:5004` | `localhost:5003` |
 
