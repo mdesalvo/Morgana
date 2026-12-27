@@ -55,7 +55,7 @@ A model enters a file only when all of these hold:
   discount, so its cache read is its input price. A `-` in Ollama's input or output column keeps
   the model out.
 
-A model enters under its official name alone (`claude-haiku-4-5`, `gpt-4o`): never a dated
+A model enters under its official name alone (`claude-haiku-4-5`, `gpt-6-luna`): never a dated
 snapshot id or any other alias of it. For Ollama the official name is the one on the pricing page
 (`gemma4`, `gpt-oss:120b`), whatever parameter size ollama.com serves behind it: Ollama bills a
 family at one price. The name must also be one that ollama.com answers to, which `/api/show` proves:
@@ -109,7 +109,8 @@ The prices follow these rules:
 - **cache write** at the lifetime that the plugin's client asks for:
   - Anthropic: the 1-hour write, since `MorganaAnthropicClient` caches for an hour;
   - OpenAI: the 30-minute write, OpenAI's default, where the vendor bills one; otherwise the input price;
-  - Google: the input price, since implicit caching bills no write;
+  - Google: 1.25 times the input price on the Gemini 4 models (`gemini-helium` included), the rate in force from January 12, 2027;
+    the input price on the earlier ones, whose implicit caching bills no write;
   - Ollama: the input price, since ollama.com bills no write.
 
 JSON carries no comments, so these choices are stated in the `<remarks>` of each plugin's

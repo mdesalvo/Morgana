@@ -1,5 +1,5 @@
 {
-  "LastUpdate": "2026-12-27T12:00:00Z",
+  "LastUpdate": "2026-12-27T12:30:23Z",
   "Voices": [
     { "Options": { "ModelId": "Neural" }, "Pricing": { "UsdPerMillionCharacters": 15.00, "UsdPerMinute": 0 } },
     { "Options": { "ModelId": "NeuralHD" }, "Pricing": { "UsdPerMillionCharacters": 22.00, "UsdPerMinute": 0 } }

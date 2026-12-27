@@ -1,5 +1,5 @@
 {
-  "LastUpdate": "2026-12-26T11:54:51Z",
+  "LastUpdate": "2026-12-27T12:30:23Z",
   "Voices": [
     { "Options": { "ModelId": "gemini-3.8-flash-tts" }, "Pricing": { "UsdPerMillionCharacters": 0.25, "UsdPerMinute": 0.027 } },
     { "Options": { "ModelId": "gemini-3.8-flash-lite-tts" }, "Pricing": { "UsdPerMillionCharacters": 0.25, "UsdPerMinute": 0.018 } }

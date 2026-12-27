@@ -86,7 +86,7 @@ Vendors charge a voice by the characters it reads, by the minutes it sounds or b
 dust = (characters ÷ 1 000 000 × UsdPerMillionCharacters + minutes × UsdPerMinute) ÷ 0.015
 ```
 
-Each vendor's plugin carries them in a price list of its own, `voices.json`. These are the cloud models that can speak for me, Google's priced as from 1 January 2027, OpenAI's as of 26 December 2026 and Azure's as of 27 December 2026. The last column says how many answers of 600 characters the default pouch buys, more or less:
+Each vendor's plugin carries them in a price list of its own, `voices.json`. These are the cloud models that can speak for me, Google's priced as from 1 January 2027, OpenAI's and Azure's as of 27 December 2026. The last column says how many answers of 600 characters the default pouch buys, more or less:
 
 | Vendor | Model | `UsdPerMillionCharacters` | `UsdPerMinute` | Answers |
 |---|---|---|---|---|
@@ -155,7 +155,7 @@ LLM_EFFICIENCY_MODEL=claude-sonnet-5-5
 The vendor launches a model on Tuesday and I was built the week before. You need not wait for my next release. If you simply name the model, I stop at startup with a clear message:
 
 ```text
-Morgana:LanguageModels:Tiers:Efficiency:Options:ModelId 'claude-sonnet-5-6' is not in the
+Morgana:LanguageModels:Tiers:Efficiency:Options:ModelId 'claude-sonnet-5-7' is not in the
 models.json that provider 'Anthropic' ships with this release. If Anthropic has retired it,
 choose a model that models.json lists. If it is newer than this release, declare its price
 under Morgana:LanguageModels:Tiers:Efficiency:Pricing.
@@ -165,7 +165,7 @@ A typo in the model's name lands here too. Take the four prices from the vendor'
 
 ```bash
 # .env
-LLM_EFFICIENCY_MODEL=claude-sonnet-5-6
+LLM_EFFICIENCY_MODEL=claude-sonnet-5-7
 ```
 
 ```yaml
@@ -247,15 +247,15 @@ After changing a price, have a few conversations with me and compare two measure
 | Vendor | Models in the list | What you give |
 |---|---|---|
 | **Anthropic** | 15 | Nothing for a listed model. A newer one needs four prices and `MaxOutputTokens` |
-| **OpenAI** | 21 | Nothing for a listed model. A newer one needs four prices |
+| **OpenAI** | 17 | Nothing for a listed model. A newer one needs four prices |
 | **Google** | 8 | Nothing for a listed model. A newer one needs four prices |
 | **Azure OpenAI** | none, on purpose | Four prices on every level |
-| **Ollama** | 25 cloud models | Nothing for a cloud model. Zeros for a local one |
+| **Ollama** | 26 cloud models | Nothing for a cloud model. Zeros for a local one |
 
 Below is what each list holds in this release, in US dollars per million tokens. The list inside each connector is the reference and it is refreshed before every release.
 
 <details markdown="1">
-<summary>Anthropic · 15 models · lineup checked 2026-12-22</summary>
+<summary>Anthropic · 15 models · lineup checked 2026-12-27</summary>
 
 | ModelId | Max output | Input | Output | Cache read | Cache write |
 |---|---|---|---|---|---|
@@ -278,7 +278,7 @@ Below is what each list holds in this release, in US dollars per million tokens.
 </details>
 
 <details markdown="1">
-<summary>OpenAI · 21 models · lineup checked 2026-12-22</summary>
+<summary>OpenAI · 17 models · lineup checked 2026-12-27</summary>
 
 | ModelId | Max output | Input | Output | Cache read | Cache write |
 |---|---|---|---|---|---|
@@ -299,22 +299,18 @@ Below is what each list holds in this release, in US dollars per million tokens.
 | `gpt-5.4-nano` | 128 000 | 0.20 | 1.25 | 0.02 | 0.20 |
 | `gpt-5.2` | 128 000 | 1.75 | 14.00 | 0.175 | 1.75 |
 | `gpt-5.1` | 128 000 | 1.25 | 10.00 | 0.125 | 1.25 |
-| `gpt-4.1` | 32 768 | 2.00 | 8.00 | 0.50 | 2.00 |
-| `gpt-4.1-mini` | 32 768 | 0.40 | 1.60 | 0.10 | 0.40 |
-| `gpt-4o` | 16 384 | 2.50 | 10.00 | 1.25 | 2.50 |
-| `gpt-4o-mini` | 16 384 | 0.15 | 0.60 | 0.075 | 0.15 |
 
 </details>
 
 <details markdown="1">
-<summary>Google · 8 models · lineup checked 2026-12-22</summary>
+<summary>Google · 8 models · lineup checked 2026-12-27</summary>
 
 | ModelId | Max output | Input | Output | Cache read | Cache write |
 |---|---|---|---|---|---|
-| `gemini-4-carbon` | 32 768 | 4.00 | 20.00 | 0.20 | 4.00 |
-| `gemini-4-neon` | 65 536 | 3.00 | 15.00 | 0.15 | 3.00 |
-| `gemini-helium` | 65 536 | 1.50 | 7.50 | 0.075 | 1.50 |
-| `gemini-4-hydrogen` | 65 536 | 1.50 | 7.50 | 0.075 | 1.50 |
+| `gemini-4-carbon` | 32 768 | 4.00 | 20.00 | 0.20 | 5.00 |
+| `gemini-4-neon` | 65 536 | 3.00 | 15.00 | 0.15 | 3.75 |
+| `gemini-helium` | 65 536 | 1.50 | 7.50 | 0.075 | 1.875 |
+| `gemini-4-hydrogen` | 65 536 | 1.50 | 7.50 | 0.075 | 1.875 |
 | `gemini-3.8-flash` | 65 536 | 1.50 | 7.50 | 0.15 | 1.50 |
 | `gemini-3.6-flash` | 65 536 | 1.50 | 7.50 | 0.15 | 1.50 |
 | `gemini-3.5-flash-lite` | 65 536 | 0.30 | 2.50 | 0.03 | 0.30 |
@@ -323,7 +319,7 @@ Below is what each list holds in this release, in US dollars per million tokens.
 </details>
 
 <details markdown="1">
-<summary>Ollama · 25 cloud models · lineup checked 2026-12-22</summary>
+<summary>Ollama · 26 cloud models · lineup checked 2026-12-27</summary>
 
 | ModelId | Max output | Input | Output | Cache read | Cache write |
 |---|---|---|---|---|---|
@@ -350,6 +346,7 @@ Below is what each list holds in this release, in US dollars per million tokens.
 | `minimax-m3` | — | 0.60 | 2.40 | 0.12 | 0.60 |
 | `mistral-large-4` | — | 0.70 | 2.10 | 0.07 | 0.70 |
 | `muse-spark-open` | — | 1.25 | 4.25 | 0.15 | 1.25 |
+| `nemotron-3.5-super` | — | 0.19 | 0.63 | 0.025 | 0.19 |
 | `nemotron-3-super` | — | 0.015 | 0.60 | 0.015 | 0.015 |
 | `nemotron-3-ultra` | — | 0.10 | 3.00 | 0.10 | 0.10 |
 
