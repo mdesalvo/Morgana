@@ -6,37 +6,30 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 
 ## [2.0.0-beta1] - UNDER DEVELOPMENT
+### 🎯 Major Feature: Cauldron becomes a book
+The chat gives way to **a conversation written in an open book**, with Morgana sitting behind it. The widget gets a booklet of its own.
 ### 🎯 Major Feature: Morgana has a voice
-Morgana can now be heard in Cauldron: she reads her answers aloud while they are written and **her words light up as she says them**.
-A small horn beside the hourglass turns her voice on and off. It pulses in gold when this Morgana can speak and remembers the choice for the next visit.
-Every agent is heard in its own manner, declared in its `VoiceTags`: with Google an agent for invoices sounds formal and one for gardens patient.
-Listening spends **magic dust of its own**: when a conversation has used it up Morgana says so once and goes on in writing.
+Morgana reads her answers aloud in Cauldron and **her words light up as she says them**. Every agent has its own manner, a horn turns the voice on and off.
 ### 🎯 Major Feature: Voice vendors as plugins
-No vendor lock-in for the voice either: **each text-to-speech vendor is a plugin** of Cauldron, dropped into `plugins/` and picked by name.
-Azure Speech, Google, Ollama and OpenAI ship as **`Cauldron.TextToSpeechModels`**. Any other vendor can join the same way through a `Microsoft.Extensions.AI` text-to-speech client, without touching Cauldron.
-Each plugin carries the official **price list** of its vendor, from which Cauldron derives the dust of the voice. An installation can overlay a price of its own.
-The voice is off until an installation chooses who lends it.
+**Each text-to-speech vendor is a plugin**: Azure Speech, Google, Ollama and OpenAI ship with Cauldron, any other can join without touching it.
 
 ### ✨ Added
-- A button can carry a form: when its step needs values that only the user can give, Cauldron opens a form beside the book, while Grimoire asks for them one at a time at the prompt. A channel declares `SupportsForms` at the handshake: through one that does not, Morgana asks for them in prose
-- Every message tells the channel the manner of the agent that wrote it, so any channel can give its agents a voice
-- Alembic offers the voice tags among the words of an agent's personality and writes them in the archive
-- Claude Opus 5.6, Claude Sonnet 5.6, Gemini Helium and GPT-6.3 Astra join the price lists of their providers
+- A button can carry **a form** when it needs at least 2 values that only the user can give. Cauldron and Grimoire show it, as any channel that declares `SupportsForms` capability
+- Alembic lets the author choose how an agent sounds
+- Claude Opus 5.6, Claude Sonnet 5.6, Gemini Helium and GPT-6.3 Astra join the built-in price lists
 
 ### 🔄 Changed
-- Cauldron is now a conversation written in an open book, with Morgana sitting behind it in her painted study: her page on the left, the user's on the right and cards hanging beside her. The widget has a booklet of its own, one page held upright
 - Cauldron tells in plain words when Morgana cannot be reached and wakes by itself as soon as she answers
-- `MorganaTool` moves to `Morgana.AI.Abstractions`: a plugin that extends it has to change its `using`
-- Morgana logs at startup the provider and the model that serve each tier, while Cauldron logs who lends her voice
+- `MorganaTool` moves to `Morgana.AI.Abstractions`: plugins have to adjust their `using`
 
 ### 🐛 Fixed
 - A page reloaded on Morgana's welcome came back without its buttons
 - A Morgana with no agents let the user go on writing, spending a turn on the same answer every time
-- A storage path left on its placeholder became the folder of the conversations, while an encryption key left on its placeholder was refused with an obscure error
+- A storage path left on its placeholder became the folder of the conversations
+- An encryption key left on its placeholder was refused with an obscure error
 
 ### 📦 Dependencies
 - Updated `Microsoft.Extensions.AI` to 10.11.1
-- Updated `Microsoft.IdentityModel.JsonWebTokens` to 8.26.0, which leaves behind a vulnerable `Microsoft.Bcl.Cryptography`
 - Updated `Anthropic` to 13.25.0
 - Updated `Google.GenAI` to 2.7.0
 - Updated `OllamaSharp` to 5.5.3
