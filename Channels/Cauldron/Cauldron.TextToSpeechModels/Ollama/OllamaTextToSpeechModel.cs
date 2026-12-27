@@ -27,10 +27,15 @@ public class OllamaTextToSpeechModel : MorganaTextToSpeechModel<OllamaConnection
     /// <inheritdoc />
     protected override ITextToSpeechClient CreateTextToSpeechClient(OllamaConnection connection, TextToSpeechSettings ttsSettings, IHttpClientFactory httpClientFactory)
     {
+        // The installation names its server as it does for Morgana's language models: where the voices are on it is known here.
+        // A server behind a gateway may have a path or a query of its own in the address: both are kept.
+        UriBuilder speechEndpoint = new UriBuilder(connection.Endpoint);
+        speechEndpoint.Path = $"{speechEndpoint.Path.TrimEnd('/')}/v1";
+
         OpenAIClientOptions openAIClientOptions = new OpenAIClientOptions
         {
-            // The installation names its server as it does for Morgana's language models: where the voices are on it is known here.
-            Endpoint = new Uri($"{connection.Endpoint.TrimEnd('/')}/v1"),
+            // Every call of the SDK goes to the server of the installation in place of OpenAI's own.
+            Endpoint = speechEndpoint.Uri,
             // A server busy with another reply may well speak a moment later, as many times as the installation allows.
             RetryPolicy = new ClientRetryPolicy(ttsSettings.Reliability.MaxRetries),
             // Cauldron's own client for the vendor sets no limit on the whole call, which would cut a long reply short.

@@ -15,9 +15,6 @@ namespace Cauldron.Services;
 /// </summary>
 public class VoiceService : IVoiceService
 {
-    /// <summary>The bytes of a second of speech in the one format that every vendor's client delivers.</summary>
-    private const double AudioBytesPerSecond = MorganaTextToSpeechModel.SampleRate * 2;
-
     /// <summary>Stands for the conversation in the account and in the logs of a recording, which belongs to every visitor and is charged to none.</summary>
     private const string PresentationConversationId = "presentation";
 
@@ -222,7 +219,7 @@ public class VoiceService : IVoiceService
             // A call that gave no sound costs nothing. One cut short is charged for the sound that came.
             if (audioBytes > 0)
             {
-                double dust = settings.Pricing.ConvertToDust(speech.Text.Length, TimeSpan.FromSeconds(audioBytes / AudioBytesPerSecond));
+                double dust = settings.Pricing.ConvertToDust(speech.Text.Length, TimeSpan.FromSeconds((double)audioBytes / MorganaTextToSpeechModel.AudioBytesPerSecond));
                 spentDust.AddOrUpdate(speech.ConversationId, dust, (_, alreadySpentDust) => alreadySpentDust + dust);
                 Telemetry.DustConsumed.Add(dust);
             }

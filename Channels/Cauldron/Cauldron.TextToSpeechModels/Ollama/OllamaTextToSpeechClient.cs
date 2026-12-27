@@ -13,11 +13,8 @@ public class OllamaTextToSpeechClient : ITextToSpeechClient
     /// <summary>Ollama's name in the traces, the same that OllamaSharp reports for the language models.</summary>
     private const string TelemetryProviderName = "ollama";
 
-    /// <summary>The raw samples of Ollama, whose name neither the SDK nor Microsoft's abstractions offer as a constant.</summary>
-    private const string AudioMediaType = "audio/pcm";
-
     /// <summary>The bytes of a tenth of a second of speech, the longest piece that leaves for the page at once.</summary>
-    private const int AudioPieceBytes = MorganaTextToSpeechModel.SampleRate * 2 / 10;
+    private const int AudioPieceBytes = MorganaTextToSpeechModel.AudioBytesPerSecond / 10;
 
     /// <summary>Calls the server of this installation.</summary>
     private readonly AudioClient audioClient;
@@ -61,7 +58,7 @@ public class OllamaTextToSpeechClient : ITextToSpeechClient
         // Each piece leaves for the page as it comes, however short.
         byte[] audioPiece = new byte[AudioPieceBytes];
         while (await speechAudio.ReadAsync(audioPiece, cancellationToken) is > 0 and int pieceBytes)
-            yield return new TextToSpeechResponseUpdate([new DataContent(audioPiece.AsMemory(0, pieceBytes).ToArray(), AudioMediaType)])
+            yield return new TextToSpeechResponseUpdate([new DataContent(audioPiece.AsMemory(0, pieceBytes).ToArray(), MorganaTextToSpeechModel.AudioMediaType)])
             {
                 Kind = TextToSpeechResponseUpdateKind.AudioUpdating
             };

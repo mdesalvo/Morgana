@@ -59,7 +59,7 @@ public class GoogleTextToSpeechClient : ITextToSpeechClient
 
             // Every other event reports the progress of the interaction and carries no sound.
             if (interactionEvent.Data.StepDelta?.Delta?.AudioDelta?.Data is { } audioData)
-                yield return new TextToSpeechResponseUpdate([new DataContent(Convert.FromBase64String(audioData), AudioResponseFormatMimeType.AudioL16.Value)])
+                yield return new TextToSpeechResponseUpdate([new DataContent(Convert.FromBase64String(audioData), MorganaTextToSpeechModel.AudioMediaType)])
                 {
                     Kind = TextToSpeechResponseUpdateKind.AudioUpdating
                 };

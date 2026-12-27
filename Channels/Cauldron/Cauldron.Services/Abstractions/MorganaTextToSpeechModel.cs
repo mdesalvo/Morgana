@@ -14,6 +14,12 @@ public abstract class MorganaTextToSpeechModel
     /// <summary>The samples in a second of speech, the one rate that the page can play.</summary>
     public const int SampleRate = 24_000;
 
+    /// <summary>The bytes in a second of speech, each sample taking two.</summary>
+    public const int AudioBytesPerSecond = SampleRate * 2;
+
+    /// <summary>The name that every client gives to the sound it delivers, which neither the vendors nor Microsoft's abstractions offer as a constant.</summary>
+    public const string AudioMediaType = "audio/pcm";
+
     /// <summary>The name that <c>Cauldron:TextToSpeech:Provider</c> gives to this vendor.</summary>
     public abstract string Provider { get; }
 

@@ -9,8 +9,8 @@ namespace Cauldron.TextToSpeechModels.OpenAI;
 /// <summary>Speaks with OpenAI's realtime voices, asking a model made for conversation to read each reply word for word.</summary>
 public class OpenAITextToSpeechClient : ITextToSpeechClient
 {
-    /// <summary>The raw samples of OpenAI, whose name neither its SDK nor Microsoft's abstractions offer as a constant.</summary>
-    private static readonly RealtimeAudioFormat audioFormat = new RealtimeAudioFormat("audio/pcm", MorganaTextToSpeechModel.SampleRate);
+    /// <summary>The one format that Cauldron plays, as OpenAI is asked for it.</summary>
+    private static readonly RealtimeAudioFormat audioFormat = new RealtimeAudioFormat(MorganaTextToSpeechModel.AudioMediaType, MorganaTextToSpeechModel.SampleRate);
 
     /// <summary>Opens the sessions with OpenAI, bound to the key, the address and the model of this installation.</summary>
     private readonly IRealtimeClient realtimeClient;
@@ -123,7 +123,7 @@ public class OpenAITextToSpeechClient : ITextToSpeechClient
             {
                 // Only this message carries sound: the others tell the progress of the session and the transcript, which is on the page already.
                 case OutputTextAudioRealtimeServerMessage { Audio: { } audioData } when realtimeServerMessage.Type == RealtimeServerMessageType.OutputAudioDelta:
-                    yield return new TextToSpeechResponseUpdate([new DataContent(Convert.FromBase64String(audioData), audioFormat.MediaType)])
+                    yield return new TextToSpeechResponseUpdate([new DataContent(Convert.FromBase64String(audioData), MorganaTextToSpeechModel.AudioMediaType)])
                     {
                         Kind = TextToSpeechResponseUpdateKind.AudioUpdating
                     };
