@@ -35,11 +35,11 @@
 }
 
 .voice-btn[data-calling] svg {
-    filter: drop-shadow(0 0 3px #f6dc9a) drop-shadow(0 0 9px #f6dc9a);
+    filter: drop-shadow(0 0 3.3px #f6dc9a) drop-shadow(0 0 9.9px #f6dc9a) brightness(1.1);
     animation: horn-glow 1.8s ease-in-out infinite;
 }
 
 @keyframes horn-glow {
-    0%, 100% { filter: drop-shadow(0 0 1px #f6dc9a80) drop-shadow(0 0 3px #f6dc9a80); }
-    50% { filter: drop-shadow(0 0 3px #f6dc9a) drop-shadow(0 0 9px #f6dc9a); }
+    0%, 100% { filter: drop-shadow(0 0 1.1px #f6dc9a80) drop-shadow(0 0 3.3px #f6dc9a80) brightness(1.1); }
+    50% { filter: drop-shadow(0 0 3.3px #f6dc9a) drop-shadow(0 0 9.9px #f6dc9a) brightness(1.1); }
 }
