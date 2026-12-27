@@ -479,6 +479,33 @@ public sealed class ConversationApiTests
     }
 
     [Fact]
+    public async Task Record_left_by_1_0_0_is_brought_up_to_date_and_served()
+    {
+        string conversationId = ChannelApiClient.NewConversationId();
+        await api.SeedConversationOnRecordAsync(conversationId, activeAgent: "billing");
+
+        // The record as Morgana 1.0.0 left it, whose handshake knew nothing of forms.
+        await api.QueryRecordAsync(conversationId, "ALTER TABLE channel_metadata DROP COLUMN supports_forms; PRAGMA user_version = 6;");
+        Assert.Equal(6L, await api.QueryRecordAsync(conversationId, "PRAGMA user_version;"));
+
+        // Opened by many callers at once, as a resumed conversation is: one that found the work half done would fail.
+        await Task.WhenAll(Enumerable.Range(0, 16).Select(_ => Task.Run(() => api.HostPersistenceService().EnsureDatabaseInitializedAsync(conversationId))));
+        Assert.Equal(7L, await api.QueryRecordAsync(conversationId, "PRAGMA user_version;"));
+
+        // The handshake keeps all that its channel declared and gains no form that it never asked for.
+        ChannelMetadata? channelMetadata = await api.HostPersistenceService().LoadChannelMetadataAsync(conversationId);
+        Assert.Equal("harness", channelMetadata!.Coordinates.ChannelName);
+        Assert.True(channelMetadata.Capabilities.SupportsRichCards);
+        Assert.False(channelMetadata.Capabilities.SupportsForms);
+
+        // The conversation goes on with the agent that was carrying it.
+        HttpResponseMessage response = await api.SendAsync("POST", "/api/morgana/conversation/{id}/resume", conversationId, api.HarnessToken());
+        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+        JsonElement body = await response.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
+        Assert.Equal("billing", body.GetProperty("activeAgent").GetString());
+    }
+
+    [Fact]
     public async Task History_of_a_started_conversation_nobody_spoke_in_is_empty_not_missing()
     {
         string conversationId = ChannelApiClient.NewConversationId();

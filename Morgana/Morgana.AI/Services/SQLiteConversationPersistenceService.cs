@@ -913,7 +913,7 @@ WHERE id = 1;
         return Path.Combine(options.StoragePath, $"morgana-{sanitizedConversationId}.sqlite");
     }
 
-    /// <summary>Creates the schema of a database opened for the first time, on a connection already open.</summary>
+    /// <summary>Brings a database to the current schema version, whether it is new or was left by Morgana 1.0.0, on a connection already open.</summary>
     private async Task EnsureDatabaseInitializedAsync(SqliteConnection connection)
     {
         // The schema version a database already carries, zero for a new file.
@@ -925,9 +925,20 @@ WHERE id = 1;
         if (currentVersion >= 7)
             return;
 
-        // Every table of the current schema, the budget row seeded so a charge only has to raise it.
-        await using SqliteCommand schemaCommand = connection.CreateCommand();
-        schemaCommand.CommandText =
+        // Any other is brought there, whether the conversation begins now or was begun with 1.0.0.
+        await EnsureDatabaseUpgradedAsync();
+
+        #region Utilities
+        // Gives the database all that the current version expects and marks it so.
+        async Task EnsureDatabaseUpgradedAsync()
+        {
+            // A resumed conversation is opened by several callers at once: the first one brings it up to date while the others wait.
+            // A host that stops halfway leaves the database as it was.
+            await using SqliteTransaction schemaTransaction = connection.BeginTransaction();
+
+            // Every table of the current schema, the budget row seeded so a charge only has to raise it.
+            await using SqliteCommand schemaCommand = connection.CreateCommand();
+            schemaCommand.CommandText =
 """
 CREATE TABLE IF NOT EXISTS morgana (
     agent_identifier TEXT PRIMARY KEY NOT NULL,
@@ -979,15 +990,30 @@ CREATE TABLE IF NOT EXISTS dust_usage_log (
 );
 CREATE INDEX IF NOT EXISTS idx_dust_usage_log_ts ON dust_usage_log(timestamp);
 """;
-        await schemaCommand.ExecuteNonQueryAsync();
+            await schemaCommand.ExecuteNonQueryAsync();
 
-        // The database is marked with the current version, so the next open skips the schema.
-        await using SqliteCommand versionCommand = connection.CreateCommand();
-        versionCommand.CommandText = "PRAGMA user_version = 7;";
-        await versionCommand.ExecuteNonQueryAsync();
+            // A conversation begun with 1.0.0 already has its handshake table, which the script above leaves as it was, without the column of the forms.
+            await using SqliteCommand formsColumnCommand = connection.CreateCommand();
+            formsColumnCommand.CommandText = "SELECT COUNT(*) FROM pragma_table_info('channel_metadata') WHERE name = 'supports_forms';";
+            if ((long)(await formsColumnCommand.ExecuteScalarAsync() ?? 0L) == 0L)
+            {
+                // Its channel never declared forms, so for the rest of that conversation Morgana asks for the values in prose.
+                formsColumnCommand.CommandText = "ALTER TABLE channel_metadata ADD COLUMN supports_forms INTEGER NOT NULL DEFAULT 0;";
+                await formsColumnCommand.ExecuteNonQueryAsync();
+            }
 
-        logger.LogInformation(
-            "Initialized database schema v7 for: {GetFileName}", Path.GetFileName(connection.DataSource));
+            // The database is marked with the current version, so the next open skips the schema.
+            await using SqliteCommand versionCommand = connection.CreateCommand();
+            versionCommand.CommandText = "PRAGMA user_version = 7;";
+            await versionCommand.ExecuteNonQueryAsync();
+
+            // Tables, column and version reach the file together: no caller ever meets a database marked current that is not.
+            await schemaTransaction.CommitAsync();
+
+            logger.LogInformation(
+                "Database schema brought from v{CurrentVersion} to v7 for: {GetFileName}", currentVersion, Path.GetFileName(connection.DataSource));
+        }
+        #endregion
     }
 
     /// <summary>Encrypts a text with AES-256-CBC, returning the IV followed by the ciphertext.</summary>

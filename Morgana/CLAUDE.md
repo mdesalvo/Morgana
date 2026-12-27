@@ -401,7 +401,7 @@ per speaker beside the messages, never on each of them. Its prompt is prose of t
 ## Persistence
 
 Per-conversation SQLite at `{StoragePath}/morgana-{conversationId}.sqlite`, schema version in
-`PRAGMA user_version` (currently 7), idempotent initialization.
+`PRAGMA user_version` (currently 7), idempotent initialization. A database left by 1.0.0 (version 6) is brought up to date as it is opened, in one transaction.
 
 | Table | Purpose |
 |---|---|
