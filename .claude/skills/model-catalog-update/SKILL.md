@@ -123,11 +123,14 @@ maintained like a `models.json` and for text-to-speech models alone:
 
 | Plugin | File | Official sources |
 |---|---|---|
+| AzureSpeech | `Channels/Cauldron/Cauldron.TextToSpeechModels/AzureSpeech/voices.json` | https://azure.microsoft.com/en-us/pricing/details/speech/ (a script fills in its figures) · `GET https://prices.azure.com/api/retail/prices?$filter=contains(productName,'Speech') and armRegionName eq 'westeurope'` (the same figures as data) |
 | Google | `Channels/Cauldron/Cauldron.TextToSpeechModels/Google/voices.json` | https://ai.google.dev/gemini-api/docs/pricing · https://ai.google.dev/gemini-api/docs/models · https://ai.google.dev/gemini-api/docs/deprecations |
 | OpenAI | `Channels/Cauldron/Cauldron.TextToSpeechModels/OpenAI/voices.json` | https://developers.openai.com/api/docs/pricing · https://developers.openai.com/api/docs/deprecations · `https://developers.openai.com/api/docs/models/<id>` |
 
 The `voices.json` of the Ollama plugin lists cloud models alone, since a model on an installation's own server has no price. It is empty for
 as long as https://ollama.com/pricing lists no cloud model that speaks: check it with https://docs.ollama.com/capabilities/speech.
+The `voices.json` of the AzureSpeech plugin lists no model but the two families that Azure bills apart, under the names of its price page: `Neural`
+is the meter `S1 Neural Text To Speech Characters` and `NeuralHD` is `Neural HD Text to Speech Characters`. Both charge by the character alone.
 A `voices.json` under `Channels/Cauldron/Cauldron.TextToSpeechModels/` that this table does not name belongs to a vendor added
 since: find its official pages, update the file with the rest and add its row here.
 

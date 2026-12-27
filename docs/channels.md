@@ -85,7 +85,7 @@ In my charm I speak only while its panel is open. Close it and I stop in the mid
 
 ### Where my voice comes from {#voice-settings}
 
-I ship with no voice chosen. It takes a vendor, one of its models and one of its voices, with the key of a cloud vendor or the address of your own server. Google, Ollama and OpenAI are the vendors I know today. On a developer's machine these settings go into Cauldron's `secrets.json`, beside the key that it shares with me. As environment variables they are the same names joined by two underscores, such as `Cauldron__TextToSpeech__Provider`.
+I ship with no voice chosen. It takes a vendor, one of its models and one of its voices, with the key of a cloud vendor or the address of your own server. Azure Speech, Google, Ollama and OpenAI are the vendors I know today. On a developer's machine these settings go into Cauldron's `secrets.json`, beside the key that it shares with me. As environment variables they are the same names joined by two underscores, such as `Cauldron__TextToSpeech__Provider`.
 
 **With Google**, whose Leda is the voice that suits me best:
 
@@ -125,6 +125,29 @@ I ship with no voice chosen. It takes a vendor, one of its models and one of its
 
 A model that converses would gladly say something of its own, so I order it to read my words exactly as they are written and nothing else. That leaves no room for manners: with OpenAI my witches and I all sound alike. Listen to a few answers before your customers do.
 
+**With Azure Speech**, whose Cora is a voice of many languages:
+
+```json
+{
+  "Cauldron": {
+    "TextToSpeech": {
+      "Enabled": true,
+      "Provider": "AzureSpeech",
+      "Connection": {
+        "ApiKey": "...",
+        "Endpoint": "https://your-resource.cognitiveservices.azure.com"
+      },
+      "Options": {
+        "ModelId": "Neural",
+        "VoiceId": "en-US-CoraMultilingualNeural"
+      }
+    }
+  }
+}
+```
+
+The key and the address are those of a Speech or Microsoft Foundry resource, as the Azure portal shows them. Its free tier, F0, is enough to try me. `ModelId` tells how the voice is billed: `Neural` for most of them, `NeuralHD` for those with `DragonHD` in their name, save the `Flash` ones. If I speak more than one language pick a voice with `Multilingual` or `DragonHD` in its name, because the others know only their own. With Azure too my witches and I all sound alike.
+
 **With Ollama**, on a server of your own, where the voice has no bill:
 
 ```json
@@ -148,7 +171,7 @@ A model that converses would gladly say something of its own, so I order it to r
 
 The dust of my voice is off here because a model on your own hardware has no price. Switch it on again before you choose a model that somebody bills you for.
 
-In my Docker setup they are `TTS_ENABLED`, `TTS_PROVIDER`, `TTS_APIKEY`, `TTS_MODEL` and `TTS_VOICE` in `.env`. `Cauldron:TextToSpeech:Connection:Endpoint`, which is `TTS_ENDPOINT` in Docker, is the address of your Ollama. With Google and OpenAI it only serves to go through a gateway of your own: otherwise leave it alone. The switch of the dust has no name there: with a voice that has no price add `Cauldron__TextToSpeech__DustLimiting__Enabled=false` to Cauldron in `docker-compose.yml`. My voice spends [dust of its own]({{ '/dust/#voice' | relative_url }}).
+In my Docker setup they are `TTS_ENABLED`, `TTS_PROVIDER`, `TTS_APIKEY`, `TTS_MODEL` and `TTS_VOICE` in `.env`. `Cauldron:TextToSpeech:Connection:Endpoint`, which is `TTS_ENDPOINT` in Docker, is the address of your Azure resource or of your Ollama. With Google and OpenAI it only serves to go through a gateway of your own: otherwise leave it alone. The switch of the dust has no name there: with a voice that has no price add `Cauldron__TextToSpeech__DustLimiting__Enabled=false` to Cauldron in `docker-compose.yml`. My voice spends [dust of its own]({{ '/dust/#voice' | relative_url }}).
 
 > Listening sends my answers to one more vendor, unless it is an Ollama of yours. If they may hold personal data, name that vendor in your privacy notice and use a paid plan: on Google's free one the texts may be used to improve its products.
 {: .warn}

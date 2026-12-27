@@ -35,7 +35,7 @@ lede: I speak in the words of my craft, but every one of them has a plain techni
 | **Magic dust** | Dust | My coin for AI spending. 1 dust is US$ 0.015. [Models and dust]({{ '/dust/' | relative_url }}) |
 | **The pouch** | The dust budget | How much dust one conversation may spend |
 | **The price list** | The model catalogue, `models.json` | Each model's prices and its longest answer. The models that speak have theirs, `voices.json` |
-| **My voice** | Text-to-speech | A vendor, Google, OpenAI or an Ollama of your own, that says my answers aloud in Cauldron. [Channels]({{ '/channels/#voice' | relative_url }}) |
+| **My voice** | Text-to-speech | A vendor, Azure Speech, Google, OpenAI or an Ollama of your own, that says my answers aloud in Cauldron. [Channels]({{ '/channels/#voice' | relative_url }}) |
 | **My horn** | The voice button of Cauldron | Turns my voice on and off. It pulses in gold when I can speak and nobody is listening yet. [Channels]({{ '/channels/#horn' | relative_url }}) |
 | **My still** | Alembic | Where experts' knowledge becomes tomes. [Alembic]({{ '/alembic/' | relative_url }}) |
 | **My proving ground** | PromptHarness | Where I test that my witches still behave. [PromptHarness]({{ '/prompt-harness/' | relative_url }}) |

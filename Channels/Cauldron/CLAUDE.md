@@ -24,7 +24,7 @@ One process and one image, in projects that reference each other one way only:
   hub, the handler that signs both, the voice and the contract of its vendors, Markdown, the trusted image domains and the telemetry.
   **It knows nothing of the page**: what a refusal means to the visitor is decided by `ConversationLifecycleService`, which
   makes no HTTP call of its own
-- **`Cauldron.TextToSpeechModels`** holds one project per vendor of the voice, today `Google`, `Ollama` and `OpenAI`. Each is a plugin: `Cauldron.Blazor` builds
+- **`Cauldron.TextToSpeechModels`** holds one project per vendor of the voice, today `AzureSpeech`, `Google`, `Ollama` and `OpenAI`. Each is a plugin: `Cauldron.Blazor` builds
   it into `plugins/` and loads it at startup without ever referencing it
 - **`Widget`** is a static-asset RCL, described below
 
@@ -158,12 +158,16 @@ Optional, off unless `Cauldron:TextToSpeech:Enabled`: a vendor speaks the replie
   with the history, so a recovered reply sounds as its push would have. It stays on the server and goes to the vendor alone.
   An implementation uses the richest of its three levels that the vendor understands: Google takes the tags as a short style.
   OpenAI's models take none of them: they converse, so every word beyond the order to read tempts them to speak their own mind.
-  Ollama refuses a call that carries any
+  Ollama refuses a call that carries any. A voice of Azure knows a few styles of its own at most and many know none
 - **OpenAI reads through its Realtime API**, one session per reply. A single order, written in
   the client, turns a conversing model into a reader. Never heard with a real key: only a fake OpenAI has spoken
 - **Ollama reads through the speech endpoint of its OpenAI-compatible API**, called by OpenAI's SDK because OllamaSharp has nothing for speech.
   The raw call is used, since the SDK's own streaming asks for events that Ollama does not send. `phonon` wants Ollama on Apple Silicon.
   Heard for real through Gradium's own `ptts-openai-server`, which takes the same call on any CPU: Ollama itself has never spoken
+- **Azure Speech reads through its REST API**, called with Cauldron's own HTTP client. Microsoft's Speech SDK is a native library for each
+  platform and nobody publishes an `ITextToSpeechClient` over it. The path `/tts/cognitiveservices/v1` answers on the address of a resource as on that
+  of its region. `ModelId` never reaches Azure, whose voices have no model to choose: it names the family that is billed, `Neural` or `NeuralHD`.
+  Never heard with a real key: only a fake Azure has spoken
 - **One audio format**: every vendor's client delivers raw PCM, 24 kHz, 16 bit little-endian, mono, whatever the vendor speaks
 - **The contract of a vendor is Microsoft's `ITextToSpeechClient`**, traced by its own OpenTelemetry wrapper. The fingerprint travels in the
   additional properties of the options, under its type name. It holds prose of the prompts, so the wrapper never records sensitive data
@@ -225,10 +229,10 @@ collide with the widget's CSS or inherit into its shadow root.
 | `Cauldron:Widget:AllowedEmbedOrigins` | Origins allowed to frame Cauldron, emitted as CSP `frame-ancestors`. Empty (the default) means `'self'` only: **no external site can embed the widget until its origin is listed** |
 | `Cauldron:TrustedImageDomains` | Bare host names Cauldron shows images from, over https only, emitted as CSP `img-src` beside `'self'`. An image from anywhere else is not rendered: Markdown shows its alt text and a card keeps only its caption |
 | `Cauldron:Plugins:Directories` | Where the vendors of the voice are looked for, `plugins` always first |
-| `Cauldron:TextToSpeech` | `Enabled` (default false), `Provider` (the name of a plugin, `Google`, `Ollama` or `OpenAI` today) |
+| `Cauldron:TextToSpeech` | `Enabled` (default false), `Provider` (the name of a plugin, `AzureSpeech`, `Google`, `Ollama` or `OpenAI` today) |
 | `Cauldron:TextToSpeech:Reliability` | `MaxRetries` of a call that the vendor refused (default 2) and `TimeoutSeconds`, the longest silence allowed to it, retries included (default 15) |
-| `Cauldron:TextToSpeech:Connection` | What the vendor asks for. Google and OpenAI: `ApiKey`, a secret, plus `Endpoint` for an installation behind a gateway: left on its marker, the public address is called. Ollama: `Endpoint`, mandatory, plus `ApiKey` only for a server that asks for one |
-| `Cauldron:TextToSpeech:Options` | `ModelId` and `VoiceId`, under the names the vendor serves them |
+| `Cauldron:TextToSpeech:Connection` | What the vendor asks for. Google and OpenAI: `ApiKey`, a secret, plus `Endpoint` for an installation behind a gateway: left on its marker, the public address is called. Ollama: `Endpoint`, mandatory, plus `ApiKey` only for a server that asks for one. AzureSpeech: `ApiKey` and `Endpoint`, both mandatory |
+| `Cauldron:TextToSpeech:Options` | `ModelId` and `VoiceId`, under the names the vendor serves them. AzureSpeech: `Neural` or `NeuralHD` as `ModelId`, whichever the voice is billed as |
 | `Cauldron:TextToSpeech:Pricing` | Not shipped: the price of the model comes from the vendor's `voices.json`, which is empty for Ollama. `UsdPerMillionCharacters` and `UsdPerMinute` are declared here for a negotiated price or for a model that the file does not list |
 | `Cauldron:TextToSpeech:DustLimiting` | `Enabled`, `BudgetPerConversation` (20) and `SpentMessage` |
 | `Cauldron:OpenTelemetry:*` | `Enabled`, `ServiceName`, `OtlpEndpoint`. Metric `cauldron.security.events` counts each image withheld from a delivered reply, tagged by `security.door` (`markdown_image` or `card_image`) and `security.outcome`, never by domain: the host goes to the Warning log alone, never the whole URL. `cauldron.dust.consumed` and `cauldron.speech.failures` tell what the voice spends and when it fails. Each call to its vendor is a trace, timed by `gen_ai.client.operation.duration` too |

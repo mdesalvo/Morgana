@@ -86,17 +86,19 @@ Vendors charge a voice by the characters it reads, by the minutes it sounds or b
 dust = (characters ÷ 1 000 000 × UsdPerMillionCharacters + minutes × UsdPerMinute) ÷ 0.015
 ```
 
-Each vendor's plugin carries them in a price list of its own, `voices.json`. These are the cloud models that can speak for me, Google's priced as from 1 January 2027 and OpenAI's as of 26 December 2026. The last column says how many answers of 600 characters the default pouch buys, more or less:
+Each vendor's plugin carries them in a price list of its own, `voices.json`. These are the cloud models that can speak for me, Google's priced as from 1 January 2027, OpenAI's as of 26 December 2026 and Azure's as of 27 December 2026. The last column says how many answers of 600 characters the default pouch buys, more or less:
 
 | Vendor | Model | `UsdPerMillionCharacters` | `UsdPerMinute` | Answers |
 |---|---|---|---|---|
+| Azure Speech | `Neural` | 15.00 | 0 | 33 |
+| Azure Speech | `NeuralHD` | 22.00 | 0 | 22 |
 | Google | `gemini-3.8-flash-lite-tts` | 0.25 | 0.018 | 22 |
 | Google | `gemini-3.8-flash-tts` | 0.25 | 0.027 | 14 |
 | OpenAI | `gpt-realtime-2.1-mini` | 0.75 | 0.024 | 16 |
 | OpenAI | `gpt-realtime-2.1` | 7.00 | 0.0768 | 5 |
 | OpenAI | `gpt-realtime-1.5` | 5.00 | 0.0768 | 5 |
 
-Google and OpenAI charge by the token, so these numbers are their prices converted. OpenAI charges my words twice, as the text to read and as the transcript that comes with the sound.
+Google and OpenAI charge by the token, so these numbers are their prices converted. OpenAI charges my words twice, as the text to read and as the transcript that comes with the sound. Azure charges by the character alone, whatever the voice: its two rows are the two families that it bills apart.
 
 A model on your own Ollama has no price, so the list of that vendor is empty: with such a model set `Cauldron:TextToSpeech:DustLimiting:Enabled` to `false`. If your hardware is not free for you, write what a minute of sound costs you in `UsdPerMinute` and the budget protects that too.
 

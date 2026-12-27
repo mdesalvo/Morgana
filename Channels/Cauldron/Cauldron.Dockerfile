@@ -24,6 +24,7 @@ WORKDIR /src
 COPY ["Channels/Cauldron/Directory.Build.props", "Channels/Cauldron/"]
 COPY ["Channels/Cauldron/Cauldron.Blazor/Cauldron.Blazor.csproj", "Channels/Cauldron/Cauldron.Blazor/"]
 COPY ["Channels/Cauldron/Cauldron.Services/Cauldron.Services.csproj", "Channels/Cauldron/Cauldron.Services/"]
+COPY ["Channels/Cauldron/Cauldron.TextToSpeechModels/AzureSpeech/Cauldron.TextToSpeechModels.AzureSpeech.csproj", "Channels/Cauldron/Cauldron.TextToSpeechModels/AzureSpeech/"]
 COPY ["Channels/Cauldron/Cauldron.TextToSpeechModels/Google/Cauldron.TextToSpeechModels.Google.csproj", "Channels/Cauldron/Cauldron.TextToSpeechModels/Google/"]
 COPY ["Channels/Cauldron/Cauldron.TextToSpeechModels/Ollama/Cauldron.TextToSpeechModels.Ollama.csproj", "Channels/Cauldron/Cauldron.TextToSpeechModels/Ollama/"]
 COPY ["Channels/Cauldron/Cauldron.TextToSpeechModels/OpenAI/Cauldron.TextToSpeechModels.OpenAI.csproj", "Channels/Cauldron/Cauldron.TextToSpeechModels/OpenAI/"]
@@ -75,6 +76,8 @@ EXPOSE 5002
 COPY --from=publish /app/publish .
 
 # Verify the vendors of Morgana's voice are in place, since Cauldron finds them nowhere else and would refuse to start
+RUN test -f /app/plugins/Cauldron.TextToSpeechModels.AzureSpeech.dll || \
+    (echo "ERROR: Cauldron.TextToSpeechModels.AzureSpeech.dll not found in plugins/" && exit 1)
 RUN test -f /app/plugins/Cauldron.TextToSpeechModels.Google.dll || \
     (echo "ERROR: Cauldron.TextToSpeechModels.Google.dll not found in plugins/" && exit 1)
 RUN test -f /app/plugins/Cauldron.TextToSpeechModels.Ollama.dll || \
