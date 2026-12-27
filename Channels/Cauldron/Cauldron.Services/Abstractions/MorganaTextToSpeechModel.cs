@@ -72,6 +72,8 @@ public abstract class MorganaTextToSpeechModel
             }
         }
 
+        logger.LogInformation("Text-to-speech model loading completed: {TotalTextToSpeechModels} total providers discovered", textToSpeechModels.Count);
+
         // An empty list is no fault here: the startup gate says that the chosen vendor is missing.
         return textToSpeechModels;
     }

@@ -314,5 +314,13 @@ app.MapGet("/health", () => Results.Ok(new
 // ============================================================================
 // 7. APPLICATION STARTUP
 // ============================================================================
+// The plugins found above are all those installed: only this line tells which of them speaks, if any does.
+ILogger startupLogger = app.Services.GetRequiredService<ILogger>();
+if (textToSpeech.Enabled)
+    startupLogger.LogInformation("Morgana's voice is on: {Provider} speaks with model {ModelId} and voice {VoiceId}", textToSpeech.Provider, textToSpeech.Options.ModelId, textToSpeech.Options.VoiceId);
+// A silent installation says so, or a voice left off by mistake would look like one that fails.
+else
+    startupLogger.LogInformation("Morgana's voice is off");
+
 // Cauldron serves until the host stops.
 await app.RunAsync();
