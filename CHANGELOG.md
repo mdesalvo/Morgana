@@ -10,6 +10,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 The chat gives way to **a conversation written in an open book**, with Morgana sitting behind it. The widget gets a booklet of its own.
 ### 🎯 Major Feature: Morgana has a voice
 Morgana reads her answers aloud in Cauldron and **her words light up as she says them**. Every agent has its own manner, a horn turns the voice on and off.
+### 🎯 Major Feature: Morgana comes alive
+Morgana breathes, turns her head and changes expression in her painted room. **Every gesture has a reason**: she watches the user write, searches her book for the answer and goes back to reading when left alone.
 ### 🎯 Major Feature: Voice vendors as plugins
 **Each text-to-speech vendor is a plugin**: **Azure Speech**, **Google**, **Ollama** and **OpenAI** ship with Cauldron, any other can join without touching it.
 
