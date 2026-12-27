@@ -27,7 +27,7 @@ For production hotfixes, activated when the user says:
 ## Procedure
 
 1. **Extract current version** from `<repo root>/Morgana/Directory.Build.props`
-   - It is `<VersionPrefix>X.Y.Z</VersionPrefix>`, with no `VersionSuffix`: since 1.0.0 Morgana ships stable versions only
+   - It is `<VersionPrefix>X.Y.Z</VersionPrefix>`, followed by `<VersionSuffix>betaN</VersionSuffix>` only while a major version is in beta
    - `AssemblyVersion` and `FileVersion` stay `$(VersionPrefix)` and are never touched
 
 2. **Increment the version** following Semantic Versioning
