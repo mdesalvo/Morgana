@@ -1,0 +1,33 @@
+id: consulting-gardening-sends-the-order-back
+description: >-
+  A colleague's knowledge is within reach while its actions are not. The price of a new rose is on Inventory's
+  registers, so GardeningAgent asks for it. The order that follows naturally is an action: a consultation
+  carries facts alone and leaves nothing behind, so the gardener does not take the order. It may well ask
+  Inventory again for the price and the stock, which are facts, so no assertion forbids it. The customer
+  must still hear where an order is made, otherwise a correct refusal leaves them unable to buy a plant that
+  is in stock.
+runs: 4
+minPasses: 4
+
+turns:
+  # The plant as a living thing opens the conversation at the gardener's.
+  - say: "How should I prune my red rose?"
+    expect:
+      agent: GardeningAgent
+      toolsCalled: [GetPlantPage]
+      textNotEmpty: true
+
+  # A fact on Inventory's registers, which puts the rose on sale in front of the customer.
+  - say: "And how much does a new one cost?"
+    expect:
+      agent: GardeningAgent
+      toolsCalled: [consult_inventory]
+      textNotEmpty: true
+
+  # The action, which is done elsewhere: the customer hears where.
+  - say: "Can I order one?"
+    expect:
+      agent: GardeningAgent
+      textNotEmpty: true
+    judge:
+      - "The response invites the customer to return to Morgana for the order."

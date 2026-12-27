@@ -25,6 +25,7 @@ public sealed class ConsultingTests
     [InlineData("consulting-inventory-asks-the-season")]
     [InlineData("consulting-inventory-asks-the-care")]
     [InlineData("consulting-gardening-asks-the-price")]
+    [InlineData("consulting-gardening-sends-the-order-back")]
     public async Task Consulting_scenario_holds(string scenarioId)
     {
         // The scenario's own runs and minPasses decide the threshold.
