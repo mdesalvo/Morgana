@@ -381,6 +381,8 @@ div.card { background: none; }
   .cards { grid-template-columns: 1fr 1fr; gap: 14px; }
   .cards.three { grid-template-columns: repeat(3, 1fr); }
   .shots.two { grid-template-columns: 1fr 1fr; }
+  /* Pictures of different shapes side by side share the frame of the widest. A taller terminal shows its foot, where the prompt is, unless --keep says otherwise. A click opens it whole. */
+  .shots.even .shot img { aspect-ratio: var(--frame); object-fit: cover; object-position: var(--keep, bottom); }
   .flow.across { flex-direction: row; gap: 0; }
   .flow.across .step { flex: 1; min-width: 0; border-left: 0; border-top: 2px solid var(--line); padding: 12px 14px 0 0; }
   .flow.across .step.you { border-top-color: var(--pink); }

@@ -34,7 +34,7 @@ An answer can be a text, a whole number, a day or one choice from a list. All of
 
 You write nothing for this in a witch's tome. My own rules tell her when a button needs a form. A mirror that cannot draw one loses nothing either, because there the same questions come in words.
 
-<div class="shots two">
+<div class="shots two even" style="--frame: 1400 / 774">
 {% include shot.html src="cauldron/form.jpg" caption="Cauldron: the form opens on the right, opposite the side where cards hang" %}
 {% include shot.html src="grimoire/form.jpg" caption="Grimoire: the same questions, one at a time at the prompt" %}
 </div>
@@ -254,7 +254,7 @@ Cauldron__Widget__AllowedEmbedOrigins__0=https://www.example.com
 
 Grimoire is the whole Cauldron experience inside a terminal window. Cards are drawn as boxes, buttons become a list you walk with the arrow keys and answers appear as they are written. A [form](#forms) asks its questions one at a time where you type: Enter accepts an answer and Esc brings the buttons back.
 
-<div class="shots">
+<div class="shots even" style="--frame: 1073 / 386; --keep: top">
 {% include shot.html src="grimoire/welcome.jpg" caption="My welcome. The arrow keys and Enter choose a button" %}
 {% include shot.html src="grimoire/palette.jpg" caption="Typing / opens my list of commands" %}
 </div>
