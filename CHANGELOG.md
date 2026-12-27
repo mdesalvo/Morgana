@@ -11,7 +11,7 @@ The chat gives way to **a conversation written in an open book**, with Morgana s
 ### 🎯 Major Feature: Morgana has a voice
 Morgana reads her answers aloud in Cauldron and **her words light up as she says them**. Every agent has its own manner, a horn turns the voice on and off.
 ### 🎯 Major Feature: Voice vendors as plugins
-**Each text-to-speech vendor is a plugin**: Azure Speech, Google, Ollama and OpenAI ship with Cauldron, any other can join without touching it.
+**Each text-to-speech vendor is a plugin**: **Azure Speech**, **Google**, **Ollama** and **OpenAI** ship with Cauldron, any other can join without touching it.
 
 ### ✨ Added
 - A button can carry **a form** when it needs at least 2 values that only the user can give. Cauldron and Grimoire show it, as any channel that declares `SupportsForms` capability
