@@ -21,6 +21,8 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v5
       
+      # A version with a suffix, such as 2.0.0-beta1, is a prerelease: its images go out under that version alone,
+      # so whoever pulls latest stays on the last stable one
       - name: Extract version from tag or input
         id: version
         run: |
@@ -47,7 +49,7 @@ jobs:
           push: true
           tags: |
             ${{ env.DOCKER_USERNAME }}/morgana:${{ steps.version.outputs.VERSION }}
-            ${{ env.DOCKER_USERNAME }}/morgana:latest
+            ${{ !contains(steps.version.outputs.VERSION, '-') && format('{0}/morgana:latest', env.DOCKER_USERNAME) || '' }}
           cache-from: type=registry,ref=${{ env.DOCKER_USERNAME }}/morgana:latest
           cache-to: type=inline
       
@@ -59,7 +61,7 @@ jobs:
           push: true
           tags: |
             ${{ env.DOCKER_USERNAME }}/cauldron:${{ steps.version.outputs.VERSION }}
-            ${{ env.DOCKER_USERNAME }}/cauldron:latest
+            ${{ !contains(steps.version.outputs.VERSION, '-') && format('{0}/cauldron:latest', env.DOCKER_USERNAME) || '' }}
           cache-from: type=registry,ref=${{ env.DOCKER_USERNAME }}/cauldron:latest
           cache-to: type=inline
 
@@ -71,7 +73,7 @@ jobs:
           push: true
           tags: |
             ${{ env.DOCKER_USERNAME }}/grimoire:${{ steps.version.outputs.VERSION }}
-            ${{ env.DOCKER_USERNAME }}/grimoire:latest
+            ${{ !contains(steps.version.outputs.VERSION, '-') && format('{0}/grimoire:latest', env.DOCKER_USERNAME) || '' }}
           cache-from: type=registry,ref=${{ env.DOCKER_USERNAME }}/grimoire:latest
           cache-to: type=inline
 
@@ -83,7 +85,7 @@ jobs:
           push: true
           tags: |
             ${{ env.DOCKER_USERNAME }}/rune:${{ steps.version.outputs.VERSION }}
-            ${{ env.DOCKER_USERNAME }}/rune:latest
+            ${{ !contains(steps.version.outputs.VERSION, '-') && format('{0}/rune:latest', env.DOCKER_USERNAME) || '' }}
           cache-from: type=registry,ref=${{ env.DOCKER_USERNAME }}/rune:latest
           cache-to: type=inline
 
@@ -95,6 +97,6 @@ jobs:
           push: true
           tags: |
             ${{ env.DOCKER_USERNAME }}/alembic:${{ steps.version.outputs.VERSION }}
-            ${{ env.DOCKER_USERNAME }}/alembic:latest
+            ${{ !contains(steps.version.outputs.VERSION, '-') && format('{0}/alembic:latest', env.DOCKER_USERNAME) || '' }}
           cache-from: type=registry,ref=${{ env.DOCKER_USERNAME }}/alembic:latest
           cache-to: type=inline
