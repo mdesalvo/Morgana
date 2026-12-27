@@ -14,7 +14,7 @@ Morgana reads her answers aloud in Cauldron and **her words light up as she says
 **Each text-to-speech vendor is a plugin**: **Azure Speech**, **Google**, **Ollama** and **OpenAI** ship with Cauldron, any other can join without touching it.
 
 ### ✨ Added
-- A button can carry **a form** when it needs at least 2 values that only the user can give. Cauldron and Grimoire show it, as any channel that declares `SupportsForms` capability
+- A button can carry **a form** when it needs at least 2 values that only the user can give. Cauldron and Grimoire show it, as any channel that declares `SupportsForms` expressivity
 - Alembic lets the author choose how an agent sounds
 - Claude Opus 5.6, Claude Sonnet 5.6, Gemini Helium and GPT-6.3 Astra join the built-in price lists
 
