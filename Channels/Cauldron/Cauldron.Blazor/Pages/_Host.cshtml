@@ -68,7 +68,7 @@
         </div>
 
         <!-- The painting Morgana sits in -->
-        <div class="room"><img src="images/room.webp" alt="Morgana reading her spellbook in her study" /><canvas id="trail" aria-hidden="true"></canvas><canvas id="face" aria-hidden="true"></canvas><canvas id="magic" aria-hidden="true"></canvas></div>
+        <div class="room"><img src="images/room.webp" alt="Morgana reading her spellbook in her study" /><canvas id="morgana" aria-hidden="true"></canvas><canvas id="magic" aria-hidden="true"></canvas></div>
         <div class="shade"></div>
 
         <!-- Blazor Server Root Component -->
@@ -97,10 +97,13 @@
         <!-- Automatically reconnects on connection loss -->
         <script src="_framework/blazor.server.js"></script>
 
-        <!-- What only the browser can do with the book: splitting text into screenfuls, turning the leaf, the sparks -->
+        <!-- What only the browser can do with the book: splitting text into screenfuls, turning the leaf -->
         <script src="js/book.js" asp-append-version="true"></script>
 
-        <!-- Morgana as she speaks: her voice, her lips, her lids and her gaze -->
+        <!-- The room and Morgana in it: her breath, her gaze, her face, the lights. It comes before the voice, which hands it her sound -->
+        <script src="js/animation.js" asp-append-version="true"></script>
+
+        <!-- Morgana's voice and the words that light up as she says them -->
         <script src="js/speech.js" asp-append-version="true"></script>
     </body>
 </html>

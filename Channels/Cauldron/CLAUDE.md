@@ -18,8 +18,8 @@ One process and one image, in projects that reference each other one way only:
 - **`Cauldron.Blazor`** is the application: `Program.cs` with its settings, plus everything the visitor sees. `Services/` holds
   what serves the screen: chat state, streaming, conversation lifecycle, browser storage, landing message. `Components/` holds the
   Razor components, of which the `RichCard*` family is one per card `type` discriminator, dispatched by `RichCardComponent.razor`.
-  `Messages/` holds the shapes that are **not** wire contracts. `wwwroot/js/` holds the two scripts: `book.js` for the book and its room,
-  `speech.js` for Morgana's voice and her face as she speaks
+  `Messages/` holds the shapes that are **not** wire contracts. `wwwroot/js/` holds the three scripts: `book.js` for the book,
+  `speech.js` for Morgana's voice, `animation.js` for the painted room and Morgana alive in it
 - **`Cauldron.Services`** is what Cauldron does away from the screen: `MorganaClientService` for REST, `SignalRService` for the
   hub, the handler that signs both, the voice and the contract of its vendors, Markdown, the trusted image domains and the telemetry.
   **It knows nothing of the page**: what a refusal means to the visitor is decided by `ConversationLifecycleService`, which
@@ -252,9 +252,15 @@ hand. A card hangs beside her and leaves its name on her page, which calls it ba
   every tick, so a script that moved or split those nodes would break the renderer. `book.js` reads the
   book from a `MutationObserver` and writes only what Blazor never renders: inline styles, scroll
   positions, the `hidden` of the arrows and of the card, the content of `.stage`. `speech.js` watches the
-  same way and writes the `#face` canvas, the `aria-pressed` and `data-calling` of the horn and the highlight of the words being read. The two scripts share only the
-  `voiced` class on `<body>` and the `morgana-reads` event, by which `speech.js` tells `book.js` the word to keep in sight. There is no JS
-  interop in either direction. **Never make those attributes dynamic in Razor**
+  same way and writes the `aria-pressed` and `data-calling` of the horn and the highlight of the words being read. `animation.js` writes the two canvases of
+  the room alone. The scripts share only the `voiced` class on `<body>` and two events of `speech.js`: `morgana-reads` tells `book.js` the word to
+  keep in sight, `morgana-voice` hands `animation.js` the function that measures how she sounds. There is no JS interop in either direction. **Never make those attributes dynamic in Razor**
+- **Morgana is the painting, moved.** `animation.js` draws the room again on the graphics card, pulled by a few units where the soft masks of
+  `motion.webp` allow it: she breathes, turns her head to what she looks at and leans on the syllables of her voice. `window.webp` holds the
+  window behind her with her outline, so its frames stay straight. **Every gesture has a reason on the page**: she looks at the visitor's page while they
+  write, at her book while she searches and goes back to reading when left alone. In the widget her gestures are wider, since the room
+  is small. While nothing happens the room is drawn half as often to spare the battery. Without WebGL 2, or for a visitor who asks for
+  less motion, the painting stays still
 - **No scrollbars**: `PagedView.razor` pours its content into CSS columns as tall as the page and shows
   one at a time, so text splits into screenfuls while it is still streaming, its length unknown
 - **Colour says who speaks**: violet for Morgana and pink for a specialist, in signature, silk and light.

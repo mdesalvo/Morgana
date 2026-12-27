@@ -118,9 +118,9 @@ h1:focus {
     height: 100%;
 }
 
-/* The trails redrawn as they waver are the painting itself, so they fade into the dark with it */
+/* Morgana and her trails redrawn as they move are the painting itself, so they fade into the dark with it */
 .room img,
-.room #trail {
+.room #morgana {
     mask-image: linear-gradient(#000 80%, transparent);
 }
 
@@ -275,4 +275,7 @@ body:not(.painted:has(.study.ready)) .offline {
         animation: none !important;
         transition: none !important;
     }
+
+    /* Stopped halfway through a blink she would look unwell: the painting has her eyes open */
+    .room #morgana { display: none; }
 }

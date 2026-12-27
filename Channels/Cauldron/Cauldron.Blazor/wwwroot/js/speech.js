@@ -1,27 +1,17 @@
 "use strict";
 
 /*
- * Morgana as she speaks: her voice, her lips, her lids and her gaze.
+ * Morgana's voice: the sound, the horn that turns it on and the words that light up as she says them.
  *
- * The pages belong to Blazor, so this script watches the letters appear and never edits them. All it writes is the #face canvas,
- * which lies between the painting and the lights that book.js casts over both. It also writes the state of the horn that turns her voice on
- * and marks the words she is saying, telling book.js which one it is: the page is turned there.
- * The horn is on the page only where Morgana has a voice: without it her lips never move and no sound is ever asked for.
+ * The pages belong to Blazor, so this script watches them and never edits them. All it writes is the state of the horn and the marks on
+ * the words she is saying, telling book.js which one it is: the page is turned there. It hands animation.js the function that measures her
+ * voice, by which her lips and her head move.
+ * The horn is on the page only where Morgana has a voice: without it no sound is ever asked for.
  */
 (() => {
-    const calm = matchMedia("(prefers-reduced-motion: reduce)");
     const find = selector => document.querySelector(selector);
 
-    /* ----- The letters: her eyes go to them while they come ----- */
-
-    // How much of the reply is on the page and when its last letter came.
-    let writtenLetters = 0, lastLetterAt = -Infinity;
-
-    // The class is watched too: a reply that stops streaming brings the count back to none, so the first letter of the next one is heard.
     new MutationObserver(() => {
-        const letters = find(".book > .left .streaming .message-text")?.textContent.length ?? 0;
-        if (letters > writtenLetters) lastLetterAt = performance.now();
-        writtenLetters = letters;
         listenToHorn();
         // The typewriter has just replaced the words that were lit: they are lit again before the page is painted.
         followVoice();
@@ -43,7 +33,7 @@
 
     let choice = recall(), isPanelOpen = true, hasVoiceFailed = false, horn = null, offeredIds = [], reply = null;
     let audio = null, meter = null;
-    const askedIds = new Set(), waveform = new Float32Array(1024);
+    const askedIds = new Set(), waveform = new Float32Array(1024), spectrum = new Uint8Array(waveform.length / 2);
 
     // The browser holds the sound back until the visitor has touched the page, so wanting her voice is not yet hearing it.
     const isVoiceOn = () => choice === "on" && audio?.state === "running";
@@ -302,11 +292,20 @@
         document.dispatchEvent(new CustomEvent("morgana-reads", { detail: null }));
     }
 
-    // How wide the sound of this moment opens her mouth, from 0 to 1.
+    // How the sound of this moment is, both from 0 to 1: how loud and how bright. An "ee" rings high and an "oh" low, which shows in where the
+    // second swell of the voice lies. Null while nobody hears her.
     function measureVoice() {
+        if (!isVoiceHeard() || hasVoiceFailed) return null;
         meter.getFloatTimeDomainData(waveform);
-        return Math.min(1, Math.sqrt(waveform.reduce((sum, sample) => sum + sample * sample, 0) / waveform.length) * 4.5);
+        meter.getByteFrequencyData(spectrum);
+        const strength = (from, to) => spectrum.subarray(from * waveform.length / RATE, to * waveform.length / RATE).reduce((sum, level) => sum + level * level, 0);
+        const dark = strength(600, 1300), bright = strength(1700, 2900);
+        return {
+            loudness: Math.min(1, Math.sqrt(waveform.reduce((sum, sample) => sum + sample * sample, 0) / waveform.length) * 4.5),
+            brightness: bright / (dark + bright + 1)
+        };
     }
+    document.dispatchEvent(new CustomEvent("morgana-voice", { detail: measureVoice }));
 
     document.addEventListener("click", event => {
         if (!horn || !event.target.closest(".voice-btn")) return;
@@ -327,74 +326,4 @@
         isPanelOpen = event.data === "morgana-opened";
         if (horn) openAudio();
     });
-
-    /*
-     * ----- Her face -----
-     * It is redrawn over the painting from a sheet of itself: eyes in three rows, one a gaze (the visitor, her page, the
-     * visitor's) and five steps of the lids a row, then a row of five mouths, from the least open to the widest.
-     */
-    const face = Object.assign(new Image(), { src: "images/face.webp" });
-    const canvas = find("#face"), brush = canvas.getContext("2d");
-    // Where the pieces lie, in the painting's own coordinates.
-    const EYES = { x: 764, y: 342, w: 130, h: 36 }, MOUTH = { x: 775, y: 387, w: 84, h: 58 }, STEPS = 5;
-    // A blink shuts faster than it opens. Milliseconds.
-    const LIDS_FALL = 80, LIDS_REST = 50, LIDS_RISE = 150;
-    // Without a new letter or a sound for this long she has stopped reading: the typewriter waits for the model between one sentence and
-    // the next and a voice takes its breath.
-    const SILENCE = 250;
-    let lastSoundAt = -Infinity, blinkAt = 2500, hasLooked = false, gaze = 0, lips = 0, shownFace = "";
-
-    function drawFace(now) {
-        if (!face.complete || !face.naturalWidth) return;
-
-        // Only a sound moves her lips: lips that moved with the letters would promise a voice that nobody hears.
-        const isVoiced = isVoiceHeard() && !hasVoiceFailed, loudness = isVoiced ? measureVoice() : 0;
-        if (loudness > .12) lastSoundAt = now;
-        const isReading = now - (isVoiced ? lastSoundAt : lastLetterAt) < SILENCE;
-
-        // Whoever reads aloud looks up from the page at every pause.
-        if (gaze === 1 && !isReading) blinkAt = Math.min(blinkAt, now);
-        const blink = now - blinkAt;
-        let lids = 0;
-        // The eyes move behind closed lids, so the gaze never jumps in sight. From a glance they always come back to the visitor. It
-        // goes often to her page while she reads from it, otherwise now and then to the one that awaits them.
-        if (blink > LIDS_FALL && !hasLooked) {
-            hasLooked = true;
-            gaze = gaze || Math.random() > (isReading ? .5 : .25) ? 0 : isReading ? 1 : 2;
-        }
-        if (blink > LIDS_FALL + LIDS_REST + LIDS_RISE) {
-            // People blink every few seconds, now and then twice in a row. A glance is over sooner.
-            blinkAt = now + (gaze ? 900 + Math.random() * 900 : Math.random() < .15 ? 120 : 2200 + Math.random() * 4000);
-            hasLooked = false;
-        } else if (blink > 0) lids = Math.min(1, blink / LIDS_FALL, (LIDS_FALL + LIDS_REST + LIDS_RISE - blink) / LIDS_RISE);
-
-        // They follow the sound a little behind, as a mouth does: jumping straight to it they would flicker.
-        lips += (loudness - lips) * .45;
-
-        const step = Math.round(lids * (STEPS - 1)), opening = Math.round(lips * STEPS);
-        const scale = Math.min(devicePixelRatio, 1.5), w = Math.round(canvas.clientWidth * scale), h = Math.round(canvas.clientHeight * scale);
-        // Most of the time she only looks at the visitor: a face already on the canvas is not drawn again.
-        const nextFace = [w, h, step, gaze, opening].join();
-        if (nextFace === shownFace) return;
-        shownFace = nextFace;
-
-        if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-        brush.setTransform(w / 1576, 0, 0, h / 768, 0, 0);
-        brush.clearRect(0, 0, 1576, 768);
-        // At rest the painting itself is her face.
-        if (step || gaze) drawPiece(EYES, step, gaze * EYES.h);
-        if (opening) drawPiece(MOUTH, opening - 1, 3 * EYES.h);
-
-        function drawPiece(piece, column, top) {
-            brush.drawImage(face, column * EYES.w, top, piece.w, piece.h, piece.x, piece.y, piece.w / 2, piece.h / 2);
-        }
-    }
-
-    let lastDraw = 0;
-    function animateFace(now) {
-        // Thirty frames a second are plenty for a face and leave the processor to the pages.
-        if (now - lastDraw > 32) { lastDraw = now; drawFace(now); }
-        if (!calm.matches) requestAnimationFrame(animateFace);
-    }
-    requestAnimationFrame(animateFace);
 })();

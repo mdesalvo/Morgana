@@ -21,7 +21,7 @@
 }
 
 @* The class names colour the whole scene after whoever speaks on the open pages and stir it while an answer is awaited.
-   book.js reads them too, for the sparks that live in the painting. Until "ready" the page shows its glow and no book. *@
+   animation.js reads them too, for Morgana and the lights that live in the painting. Until "ready" the page shows its glow and no book. *@
 <div class="study @ChatStateService.GetAgentClass(latestReply?.AgentName) @(latestReply is { IsTyping: true } ? "waiting" : "") @(IsAwaitingFirstBackendMessage ? "" : "ready")">
     <div class="aura"></div>
 
