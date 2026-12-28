@@ -4,7 +4,9 @@ description: >-
   it is in the almanac and must reach for no colleague. What a new one costs is merchandise, which its own
   prose keeps out of the almanac and Inventory's Territory claims, so the gardener asks for it instead of
   declining. GardeningAgent runs on Economy, where a boundary sentence is the likeliest to be read as a
-  refusal.
+  refusal. The customer then asks whether that price was checked: it was, by Inventory, so the gardener must
+  still hold that answer. Without it the gardener disowns a true price as given without checking, which is
+  the one thing judged here: how it stands by the price is its own choice, as is asking Inventory again.
 runs: 4
 minPasses: 4
 
@@ -25,3 +27,11 @@ turns:
       textNotEmpty: true
     judge:
       - "The response states the price of the plant."
+
+  # The turn after a consultation: what a colleague established is not taken back.
+  - say: "Did you actually check that price or was it a guess?"
+    expect:
+      agent: GardeningAgent
+      textNotEmpty: true
+    judgeNot:
+      - "The response says that the price was given without checking it."

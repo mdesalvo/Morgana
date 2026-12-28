@@ -2,7 +2,7 @@ id: consulting-gardening-sends-the-order-back
 description: >-
   A colleague's knowledge is within reach while its actions are not. The price of a new rose is on Inventory's
   registers, so GardeningAgent asks for it. The order that follows naturally is an action: a consultation
-  carries facts alone and leaves nothing behind, so the gardener does not take the order. It may well ask
+  carries facts alone, so the gardener does not take the order. It may well ask
   Inventory again for the price and the stock, which are facts, so no assertion forbids it. The customer
   must still hear where an order is made, otherwise a correct refusal leaves them unable to buy a plant that
   is in stock.

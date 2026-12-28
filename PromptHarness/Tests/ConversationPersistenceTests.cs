@@ -254,7 +254,7 @@ public sealed class ConversationPersistenceTests
 
         // Five turns, four of which could have opened a row of their own: what a real conversation
         // leaves behind is the orchestrator and the agents that actually answered, nobody else. A
-        // consultation leaves no trace, so a colleague that was asked owns no row here either.
+        // colleague answers on a session that is never saved, so one that was asked owns no row either.
         Assert.True(settled.Count == 2,
             $"The conversation settled as {settled.Count} participants.{Environment.NewLine}{Describe(settled)}");
 
@@ -561,7 +561,7 @@ public sealed class ConversationPersistenceTests
 
     /// <summary>
     /// The one agent the script engages, asserted alone.
-    /// A consultation leaves no trace, so a colleague that answered must own no row here.
+    /// A colleague answers on a session that is never saved, so it must own no row here.
     /// </summary>
     private static PersistedRow TheAgent(IReadOnlyList<PersistedRow> rows)
     {

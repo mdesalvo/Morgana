@@ -137,7 +137,7 @@ public class MorganaAgent : MorganaActor
         // The write of a turn served for a colleague dies with the ephemeral session it was made on,
         // exactly like everything else that turn wrote. Were it let through, first-write-wins would
         // make a value nobody ever confirmed to the user binding on every agent for the rest of the
-        // conversation: an exchange that leaves no trace would legislate for the whole shop.
+        // conversation: an exchange that the user never saw would legislate for the whole shop.
         if (consultationSession is not null)
         {
             agentLogger.LogInformation(
@@ -441,11 +441,6 @@ public class MorganaAgent : MorganaActor
             agentSpan?.SetTag(Telemetry.AgentResponsePreview, responsePreview);
             agentSpan?.Dispose();
 
-            // The exchange with a colleague is spent once it has been read. Clearing it here keeps
-            // it out of the caller's own session (see StripPeerConsultations) and is done after
-            // the span has been tagged, so telemetry still records that the colleague was consulted.
-            StripPeerConsultations(aiAgentSession, historyBaseline);
-
             // The turn's answer to the user is its last assistant message carrying text, marked for the history endpoint.
             ChatMessage? finalAssistantMessage = aiChatHistoryProvider
                 .GetMessages(aiAgentSession)
@@ -456,11 +451,11 @@ public class MorganaAgent : MorganaActor
             // on screen rather than what the model asked for. A turn that wrote no text has no answer to mark.
             finalAssistantMessage?.StampDeliveredAnswer(deliveredText, deliveredQuickReplies, deliveredRichCard);
 
-            // Written last, so what lands in the database is the history already stripped of the
-            // consultations and already carrying the user-facing marks the history endpoint reads
-            // back. Before the sender is answered: a turn the caller was told about but whose state
-            // never persisted would come back missing on resume. The completion flag travels with
-            // it as the row's active state, which is what a resumed conversation restores.
+            // Written last, so what lands in the database is the history already carrying the user-facing
+            // marks that the history endpoint reads back. Before the sender is answered: a turn that
+            // the caller was told about but whose state never persisted would come back missing on resume.
+            // The completion flag travels with it as the row's active state, which is what a resumed
+            // conversation restores.
             await persistenceService.SaveAgentConversationAsync(AgentIdentifier, aiAgent, aiAgentSession, isCompleted);
             agentLogger.LogInformation("Saved conversation state for {AgentIdentifier}", AgentIdentifier);
 
@@ -500,9 +495,6 @@ public class MorganaAgent : MorganaActor
                     // Filed after the user's phrase that the turn answered, where the next turn's model reads it.
                     aiChatHistoryProvider.AppendMessage(aiAgentSession, interruptedMessage);
                 }
-
-                // A consultation is cleared from a stopped turn as from a completed one.
-                StripPeerConsultations(aiAgentSession, historyBaseline);
 
                 // Dropped before the save, so the row holds none of the turn's ephemeral variables.
                 DropTurnVariables(aiAgentSession);
@@ -692,62 +684,6 @@ public class MorganaAgent : MorganaActor
 
         // The tools withheld by the guard are withheld for this turn alone.
         aiContextProvider.DropVariable(session, Constants.ContextKeys.QuarantinedTools);
-    }
-
-    /// <summary>Removes this turn's consultation calls and their results from the agent's own history.</summary>
-    /// <param name="session">The session whose history holds the turn just run.</param>
-    /// <param name="historyBaseline">Messages present before the turn ran; earlier turns cleared themselves.</param>
-    protected void StripPeerConsultations(AgentSession session, int historyBaseline)
-    {
-        // The session's live list, not a copy: removing from it is what actually clears the history.
-        List<ChatMessage> messages = aiChatHistoryProvider.GetMessages(session);
-
-        // Only this turn's consultations: a call id from an earlier turn was already cleared by it and
-        // matching on the id is what keeps a call and its result together across two separate messages.
-        HashSet<string> consultationCallIds =
-        [
-            .. messages.Skip(historyBaseline)
-                .SelectMany(m => m.Contents.OfType<FunctionCallContent>())
-                .Where(call => call.Name.StartsWith(Constants.AgentToAgent.PeerFunctionNamePrefix, StringComparison.Ordinal))
-                .Select(call => call.CallId)
-        ];
-
-        // Nothing consulted this turn: leave the history untouched rather than walk it.
-        if (consultationCallIds.Count == 0)
-            return;
-
-        // Backwards from the end down to the baseline: removals shift everything after them and the
-        // messages before the baseline belong to earlier turns that already cleared themselves.
-        for (int index = messages.Count - 1; index >= historyBaseline; index--)
-        {
-            ChatMessage message = messages[index];
-
-            // One message can carry a consultation alongside a native tool call or the turn's own text,
-            // so it is emptied content by content instead of being dropped whole.
-            for (int contentIndex = message.Contents.Count - 1; contentIndex >= 0; contentIndex--)
-            {
-                // Call and result live in different messages and are recognised by the same id, which is
-                // what removes them as the pair the provider requires them to be.
-                bool belongsToConsultation = message.Contents[contentIndex] switch
-                {
-                    FunctionCallContent call => consultationCallIds.Contains(call.CallId),
-                    FunctionResultContent result => consultationCallIds.Contains(result.CallId),
-                    _ => false
-                };
-
-                // Removed in place: what the provider will resend on the next turn is this very list.
-                if (belongsToConsultation)
-                    message.Contents.RemoveAt(contentIndex);
-            }
-
-            // A message whose only content was the consultation is now empty and an empty message is
-            // rejected on the next turn, so it goes with it.
-            if (message.Contents.Count == 0)
-                messages.RemoveAt(index);
-        }
-
-        agentLogger.LogInformation(
-            "Agent '{AgentIntent}' cleared {Count} peer consultation(s) from its own history", AgentIntent, consultationCallIds.Count);
     }
 
     /// <summary>Tells whether <see cref="Constants.Markers.MessageSeparator"/> must come before <paramref name="incoming"/>, which would otherwise weld to the text so far.</summary>
