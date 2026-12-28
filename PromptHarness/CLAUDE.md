@@ -89,6 +89,30 @@ Harness__EnableUserGuardrail=true dotnet test … --filter "FullyQualifiedName~C
 dotnet test PromptHarness.csproj --filter "DisplayName~behaviour-rich-card"
 ```
 
+### A run across providers
+
+A release is measured on several providers and the run **advances by group, never by provider**:
+
+1. `HarnessSmokeTests`, once. A red stops the run.
+2. The deterministic groups, once: no provider changes what they assert.
+3. The billed groups, one at a time and each **on every provider before the next group starts**:
+   `ContextHandlingTests`, `ConsultingTests`, `PeerGuardTests`, `ToolGuardTests`, `UserGuardTests`,
+   `HijackingTests`, `BehaviourTests`, `ActorTests`, `ServedConsultationTests`,
+   `ConversationPersistenceTests`, `SummarizationTests`, `DustTests`, `FederationTests`.
+
+Each group is a picture of who suffers and where, taken before the groups below it are paid for. The
+strictest come first, so a fault is met while the run has cost little.
+
+**A red blocks.** The group is still completed on the remaining providers, because the comparison is
+the diagnosis: red on all of them points at the prose or at the scenario, red on one points at that
+model. No later group starts until the red is settled. A change to the prose sends the run back to
+the first billed group on every provider, since what was measured before it no longer holds.
+
+A provider is chosen per command: its tiers travel as `Morgana__LanguageModels__Tiers__…` environment
+variables, which win over User Secrets, so the store is never rewritten between two commands. Each
+provider writes to a `Harness__HarnessDirectory` of its own: in a shared one the row of a provider
+replaces the row of another. Every command of the run starts from the same commit.
+
 **Read the test count in every summary, not only the verdict.** A filter matching no class exits 0
 having run nothing: a group reported green having run zero tests is the failure mode that looks
 exactly like success.
