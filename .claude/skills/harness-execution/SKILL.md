@@ -194,7 +194,7 @@ Activated when the user says things like:
 
 - Every run is billed — live LLM calls, no mocking. Never run without both questions (scope,
   threshold) answered first and never assume a repeat of a previous scope/threshold.
-- The judge (`LLMJudge`) always runs on the same provider under test, on the framework tier (`Morgana:ActorSystem:Tier`), with a
+- The judge (`LLMJudge`) always runs on the same provider under test, on the `Efficiency` tier whatever `Morgana:ActorSystem:Tier` says, with a
   deliberately strict system prompt ("do not be charitable"). A judge-proposition failure is not
   automatically a prompt defect — check whether the proposition itself is well-calibrated before
   concluding the agent is wrong (see the `behaviour-conversation-closure` / `context-cross-agent`
