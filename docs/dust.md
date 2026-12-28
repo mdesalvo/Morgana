@@ -238,6 +238,8 @@ Each model has its own ceiling on how long one answer may be. A level may lower 
       - Morgana__LanguageModels__Tiers__Efficiency__Options__MaxOutputTokens=4096
 ```
 
+Thoughts are billed as part of the answer, so [how hard a model thinks]({{ '/install/#effort' | relative_url }}) weighs on your dust as much as its length does.
+
 ### Checking your numbers
 
 After changing a price, have a few conversations with me and compare two measures in your monitoring tools: `morgana.dust.consumed` and the token counts `gen_ai.usage.*`. Dust divided by tokens should match the rate you expect for that level. Far too little usually means a price left at zero. Far too much usually means a comma where a dot belongs.

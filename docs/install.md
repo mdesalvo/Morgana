@@ -71,6 +71,27 @@ All three levels must be filled, even when no witch uses one of them. I never fa
 > **Must you set prices?** Not when you pick a model from the vendor's list: I already know what it costs. [Models and dust]({{ '/dust/' | relative_url }}) explains the few cases where you must.
 {: .tip}
 
+#### How hard a model thinks {#effort}
+
+Many models think before they answer. More thinking helps with a tangled request, but the customer waits longer and more dust is spent, because vendors bill thoughts as if they were written words. Each level can say how much of it you want. `.env` does not cover this one, so in Docker it goes in `docker-compose.override.yml`:
+
+```yaml
+      - Morgana__LanguageModels__Tiers__Economy__Options__Reasoning__Effort=Low
+```
+
+| Effort | What you ask for |
+|---|---|
+| `None` | No thinking at all |
+| `Low` | A quick thought. A good start for my own chores |
+| `Medium` | A balance between care and speed |
+| `High` | Long thinking, for requests with many steps |
+| `ExtraHigh` | The longest thinking that this scale can ask for. Where the vendor has nothing above `High` you get `High` |
+
+The names are the same for every vendor: I hand your choice over in the words that each of them understands. If you say nothing, the model follows its own habit and habits differ a lot: one answers at once, another thinks as hard as it can even about a greeting.
+
+> **On Ollama always state it.** Several of its cloud models think at their highest unless they are told otherwise, so my smallest chore would be slow and dear. Models have steps of their own too: one that is asked for a step that it does not have goes back to its habit. Ollama's `/api/show` lists the steps of a model under `thinking`. To use one by its own name, such as `max` or `true`, write `Options__AdditionalProperties__think` in place of `Options__Reasoning__Effort`.
+{: .tip}
+
 ### 3 · A cupboard
 
 `ConversationPersistence:StoragePath` is the folder where I keep the conversation files. My Docker setup already points it at a volume called `morgana-storage`, so in Docker there is nothing to do. Outside Docker, pick a folder that is backed up.
