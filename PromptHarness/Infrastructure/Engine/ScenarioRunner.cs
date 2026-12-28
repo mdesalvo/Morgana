@@ -14,13 +14,15 @@ namespace PromptHarness.Infrastructure.Engine;
 /// <param name="Tokens">Token usage summed over the run's turns, the judge's calls excluded as the harness's cost and not Morgana's.</param>
 /// <param name="Turns">Every turn played, kept whole so a failing run's model calls can be written out.</param>
 /// <param name="ModelCalls">The LLM calls of a run made of no turns, as a calibration case that asks a guard directly; a run made of turns carries its calls on each turn instead.</param>
+/// <param name="ConversationDatabase">The host's database of the run's conversation; null when the run opened none.</param>
 public sealed record RunOutcome(
     int Index,
     IReadOnlyList<string> Failures,
     IReadOnlyList<string> Transcript,
     TokenUsage Tokens,
     IReadOnlyList<TurnResult> Turns,
-    IReadOnlyList<ModelCall>? ModelCalls = null)
+    IReadOnlyList<ModelCall>? ModelCalls = null,
+    string? ConversationDatabase = null)
 {
     /// <summary>The LLM calls of a run that has no turns, never null.</summary>
     public IReadOnlyList<ModelCall> Calls => ModelCalls ?? [];
@@ -59,6 +61,10 @@ public sealed record ScenarioOutcome(ScenarioDefinition Scenario, int Required, 
          + $"per run: {CallsPerRun:F1} LLM calls, in={InputTokensPerRun}, out={OutputTokensPerRun}, "
          + $"cacheRead={(Runs.Count == 0 ? 0 : TotalTokens.CacheReadTokens / Runs.Count)}";
 
+    /// <summary>The file, beside the failure reports, that keeps a run's conversation; null when the run opened none.</summary>
+    public string? KeptDatabaseName(RunOutcome run) =>
+        run.ConversationDatabase is null ? null : $"{Scenario.Id}.run{run.Index}.sqlite";
+
     /// <summary>Human-readable report, printed on failure.</summary>
     public string Report()
     {
@@ -72,9 +78,15 @@ public sealed record ScenarioOutcome(ScenarioDefinition Scenario, int Required, 
         // a passing run adds nothing a reader needs to diagnose what went wrong.
         foreach (RunOutcome run in Runs.Where(run => !run.Passed))
         {
-            // The run's number, then each of its violated expectations.
+            // The run's number, which also names its section of the model report.
             report.AppendLine();
             report.AppendLine(CultureInfo.InvariantCulture, $"--- run {run.Index} ---");
+
+            // The conversation's own database is named here, so whoever reads the failure opens it without searching.
+            if (KeptDatabaseName(run) is { } databaseName)
+                report.AppendLine(CultureInfo.InvariantCulture, $"conversation: {databaseName}");
+
+            // Each expectation the run violated, on a line of its own.
             foreach (string failure in run.Failures)
                 report.AppendLine(CultureInfo.InvariantCulture, $"  ✗ {failure}");
 
@@ -116,8 +128,11 @@ public sealed class ScenarioRunner
     /// <summary>Provider and models under test, recorded in the harness — a token count without them means nothing.</summary>
     private readonly string llmDescriptor;
 
-    /// <summary>Binds the runner to the channel it plays turns on, the observer of their signals, the judge, the customer and the harness's options.</summary>
-    public ScenarioRunner(HarnessChannel channel, TurnObserver observer, LLMJudge judge, LLMCustomer customer, HarnessOptions options, string llmDescriptor)
+    /// <summary>Where the host keeps the database of each conversation, deleted when the invocation ends.</summary>
+    private readonly string storagePath;
+
+    /// <summary>Binds the runner to the channel it plays turns on, the observer of their signals, the judge, the customer, the harness's options and the host's storage.</summary>
+    public ScenarioRunner(HarnessChannel channel, TurnObserver observer, LLMJudge judge, LLMCustomer customer, HarnessOptions options, string llmDescriptor, string storagePath)
     {
         this.channel = channel;
         this.observer = observer;
@@ -125,6 +140,7 @@ public sealed class ScenarioRunner
         this.customer = customer;
         this.options = options;
         this.llmDescriptor = llmDescriptor;
+        this.storagePath = storagePath;
     }
 
     /// <summary>Loads a scenario by id and runs it.</summary>
@@ -295,7 +311,12 @@ public sealed class ScenarioRunner
                 await channel.EndConversationAsync(conversationId);
         }
 
+        // A failed run is investigated on the conversation it played, so the run says which database holds it.
+        string? conversationDatabase = conversationId is null
+            ? null
+            : Path.Combine(storagePath, $"morgana-{conversationId}.sqlite");
+
         // The run as the scenario's outcome counts it.
-        return new RunOutcome(index, failures, transcript, tokens, turns);
+        return new RunOutcome(index, failures, transcript, tokens, turns, ConversationDatabase: conversationDatabase);
     }
 }

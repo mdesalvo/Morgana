@@ -6,13 +6,13 @@ using PromptHarness.Infrastructure.Wiring;
 namespace PromptHarness.Infrastructure.Reporting;
 
 /// <summary>
-/// Persists the transcript and the model calls of every run that did not hold, beside the scenario's journey, whether or not the scenario cleared its threshold.
+/// Persists the transcript, the model calls and the conversation's database of every run that did not hold, beside the scenario's journey, whether or not the scenario cleared its threshold.
 /// The journey row says that a scenario went 2/5 and never why, while a paid run's evidence must survive a closed terminal; a scenario passing at its
 /// threshold keeps its report too, since its one failing run is the warning with no margin left. The report is rewritten whole and deleted once every run holds.
 /// </summary>
 public static class FailureLog
 {
-    /// <summary>Writes the transcript of every run that failed; once every run of the scenario held, it removes a previous report instead.</summary>
+    /// <summary>Writes the evidence of every run that failed; once every run of the scenario held, it removes a previous report instead.</summary>
     public static void Write(ScenarioOutcome outcome, string phase, string harnessDirectory)
     {
         try
@@ -21,6 +21,13 @@ public static class FailureLog
             string directory = Path.Combine(HarnessWriter.ResolveDirectory(harnessDirectory), "failures");
             string path = Path.Combine(directory, $"{outcome.Scenario.Id}.log");
             string modelPath = Path.Combine(directory, $"{outcome.Scenario.Id}.model.log");
+
+            // The databases of an earlier measurement go first: a run that failed then may have held now and its conversation would read as current.
+            if (System.IO.Directory.Exists(directory))
+            {
+                foreach (string earlierDatabase in System.IO.Directory.GetFiles(directory, $"{outcome.Scenario.Id}.run*.sqlite"))
+                    File.Delete(earlierDatabase);
+            }
 
             // Not outcome.Passed: a scenario can clear its threshold with a failing run inside it;
             // that run is the one worth reading. Delete only when there is nothing to report.
@@ -49,6 +56,11 @@ public static class FailureLog
             // What the model was handed and answered, beside the transcript: why it acted as it did is
             // read here, never inferred from its words or bought again with another run.
             File.WriteAllText(modelPath, ModelReport(outcome));
+
+            // The host's storage goes with the invocation, so the conversation of each failing run is kept here: its agent
+            // can be questioned on the session it really had. A calibration case or an aborted start played none.
+            foreach (RunOutcome run in outcome.Runs.Where(run => !run.Passed && run.ConversationDatabase is not null))
+                File.Copy(run.ConversationDatabase!, Path.Combine(directory, outcome.KeptDatabaseName(run)!), overwrite: true);
         }
         catch (IOException)
         {
@@ -71,6 +83,10 @@ public static class FailureLog
         foreach (RunOutcome run in outcome.Runs.Where(run => !run.Passed))
         {
             report.AppendLine(CultureInfo.InvariantCulture, $"=== run {run.Index} ===");
+
+            // The same database the transcript names: the calls below were made on that conversation.
+            if (outcome.KeptDatabaseName(run) is { } databaseName)
+                report.AppendLine(CultureInfo.InvariantCulture, $"conversation: {databaseName}");
 
             // Instructions and tools repeat on every call of the same caller and alternate between agent,
             // guard and classifier: each distinct text is written once per run and later cited by number.

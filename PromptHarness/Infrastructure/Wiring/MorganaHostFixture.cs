@@ -257,7 +257,7 @@ public sealed class MorganaHostFixture : IAsyncLifetime
         LLMDescriptor = DescribeLlm();
 
         // The engine every scenario group runs through.
-        Runner = new ScenarioRunner(Channel, Observer, Judge, customer, Options, LLMDescriptor);
+        Runner = new ScenarioRunner(Channel, Observer, Judge, customer, Options, LLMDescriptor, storagePath);
     }
 
     /// <inheritdoc />

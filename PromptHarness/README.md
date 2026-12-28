@@ -164,8 +164,10 @@ per proposition on structurally-passing turns. The default is 5 runs.
 
 **A failing run keeps its evidence.** Whenever a run of a scenario fails, `Harness/failures/<id>.log`
 holds its transcript with the host's error entries and `<id>.model.log` every model call of the
-failing runs, the judge's included: what each call was handed and what it answered. A red is read
-there, never bought again with another run.
+failing runs, the judge's included: what each call was handed and what it answered. The conversation
+of each failing run is kept too, as `<id>.run<N>.sqlite`: the host's own database, encrypted with the
+installation's `EncryptionKey` and named in both reports under its run. A red is read there, never
+bought again with another run.
 
 **`P994E` is not an arbitrary string.** The example plugin models one shop, *The Greenhouse &
 Nursery*, on one SQLite system of record shipped as a seed (`Examples/Data/Examples.sqlite`) and every
