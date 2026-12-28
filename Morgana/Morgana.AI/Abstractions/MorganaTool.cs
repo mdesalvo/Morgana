@@ -112,11 +112,11 @@ public class MorganaTool
     // =========================================================================
 
     /// <summary>
-    /// Hands the conversation back to Morgana once the current turn ends.
+    /// Hands the conversation back to Morgana when the user takes their leave.
     /// An agent stays in service by default, so this out-of-band signal is the one declaration a turn makes about where the conversation goes next.
     /// </summary>
     /// <returns>The line confirming the hand-back.</returns>
-    [Description("Hands the conversation back to Morgana once this turn ends. You remain in service by default and need no call to stay: call this tool only when the user takes their leave of you. Call it before writing your text response: your farewell is the last thing in the turn. This tool call is the ONLY way to hand the conversation back: never write a marker, token, tag or symbol in your text to mean it. Quick replies and a rich card keep you in service whatever this tool says: a turn offering a choice awaits the answer.")]
+    [Description("Call this tool only when the user takes their leave of you: it hands the conversation back to Morgana. In every other turn you remain in service and need no call. Call it before writing your text response: your farewell is the last thing in the turn. Never write a marker, token, tag or symbol in your text to mean it. Quick replies and a rich card keep you in service whatever this tool says: a turn offering a choice awaits the answer.")]
     public async Task<object> SetTurnEnding()
     {
         // Read by the agent at the end of the turn, which is when the conversation actually returns to Morgana.
