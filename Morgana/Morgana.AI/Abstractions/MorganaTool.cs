@@ -196,7 +196,7 @@ public class MorganaTool
             return "Warning: No quick replies were set (empty data).";
         }
 
-        // A form that nobody can complete is refused whole: the user would press a button that sends a broken sentence.
+        // One faulty button refuses them all: the user would find it blank or press it and send a broken sentence.
         foreach (QuickReply quickReply in quickReplies)
         {
             // The sentence with the place of every field taken out: a brace still standing is a placeholder without its field.
@@ -207,6 +207,9 @@ public class MorganaTool
             // The first fault found is the one that the model is told, a button at a time.
             string? refusal = quickReply switch
             {
+                // The user could not tell what pressing it would do.
+                _ when string.IsNullOrWhiteSpace(quickReply.Label) => "its 'label' is empty",
+
                 // The exit must leave at the first press.
                 { Termination: true } when quickReplyFields.Count > 0 => "the exit button carries no 'fields'",
 

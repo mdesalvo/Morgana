@@ -106,6 +106,21 @@ public sealed class TurnEndingTests
     }
 
     [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    [InlineData(null)]
+    public async Task Button_without_a_label_is_refused(string? label)
+    {
+        // The label comes from the model's own JSON, where it can be missing altogether.
+        ToolRig rig = await ToolRig.CreateAsync(new ScriptedChatClient());
+        QuickReply blankButton = new JsonObject { ["id"] = "order", ["label"] = label, ["value"] = "I want to order" }.Deserialize<QuickReply>()!;
+
+        // The good button beside it is not drawn either, so the model writes them again together.
+        object? result = await rig.Tool.SetQuickReplies([new QuickReply("stock", "Stock", "What do you have?"), blankButton]);
+        Assert.Equal("Error: No quick replies were set. Button 'order': its 'label' is empty.", result?.ToString());
+    }
+
+    [Theory]
     [InlineData("I want {quantity} of these", "text", null, "Error: No quick replies were set.")]
     [InlineData("I want {plant}", "choice", null, "Error: No quick replies were set.")]
     [InlineData("I want {plant}", "choice", "Rose", "Quick reply buttons set successfully")]
