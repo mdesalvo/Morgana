@@ -13,7 +13,7 @@
         {
             @* animation-delay is derived from the index, so the buttons cascade in rather
                than appearing all at once. *@
-            <button class="quick-reply-btn @(IsOfferedByMorgana(reply) ? "morgana" : "") @(IsReplySelected(reply.Id) ? "selected" : "") @(IsDisabled ? "disabled" : "")"
+            <button class="quick-reply-btn @(IsOfferedByMorgana(reply) ? "morgana" : "") @(reply.Label?.Length > LongestHalfPageLabel ? "long" : "") @(IsReplySelected(reply.Id) ? "selected" : "") @(IsDisabled ? "disabled" : "")"
                     style="animation-delay: @((position * 60).ToString(CultureInfo.InvariantCulture))ms"
                     disabled="@IsDisabled"
                     @onclick="() => OnReplyClick(reply)">
@@ -48,6 +48,9 @@
 
     /// <summary>The id of the button with which Morgana keeps the visitor with the agent, as her configuration writes it.</summary>
     private const string ContinueAgentId = "continue_agent";
+
+    /// <summary>The longest label, in characters, that two lines of half a phone's page can show whole.</summary>
+    private const int LongestHalfPageLabel = 28;
 
     /// <summary>Tells whether <paramref name="reply"/> is one of the pair that Morgana appends under an agent's own, which wears her colour.</summary>
     private static bool IsOfferedByMorgana(QuickReply reply)

@@ -28,6 +28,14 @@
     animation: unroll .45s both cubic-bezier(.2, .8, .3, 1);
 }
 
+/* A label is a few words: a longer one is cut, so that the ribbon still fits whole in the strip of the booklet */
+.quick-reply-btn .label {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+}
+
 /* Morgana's own pair closes every agent's offer in her colour */
 .quick-reply-btn.morgana {
     --silk: #6d3bd1;
@@ -60,6 +68,9 @@
         padding: .05em 1.3em .05em .6em;
         font-size: 15px;
     }
+
+    /* Half a page is too narrow for these words */
+    .quick-reply-btn.long { grid-column: 1 / -1; }
 }
 
 /* ----- The form of a reply: a sheet like the card's, hung over the visitor's page so that the card stays readable beside it ----- */
@@ -72,7 +83,7 @@
 }
 
 .reply-form { display: grid; gap: 10px; }
-.field { display: grid; gap: 3px; }
+.field { display: grid; gap: 3px; break-inside: avoid; }
 .field-label { color: #cdc1e6; }
 
 /* The browser's own controls, in the colours of the sheet */

@@ -141,7 +141,6 @@
     margin-left: auto;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
-    overflow-wrap: anywhere;
 }
 
 .rich-card-key-value-emphasized {
@@ -156,9 +155,17 @@
 .rich-card-key-value-emphasized .rich-card-key { color: #fff; font-weight: 600; }
 .rich-card-key-value-emphasized .rich-card-value { color: #fff; font-weight: 700; }
 
+/* It takes no room of its own: a line that needed some could go alone to the next screenful, which would show an empty card */
 .rich-card-divider {
+    position: relative;
+    margin: 18px 0;
+}
+
+.rich-card-divider::after {
+    content: "";
+    position: absolute;
+    inset: -9px 0 auto;
     height: 1px;
-    margin: 9px 0;
     background: linear-gradient(90deg, transparent, rgba(var(--glow), .7) 50%, transparent);
 }
 
@@ -177,12 +184,19 @@
 .rich-card-list li,
 .rich-card-list-item { break-inside: avoid; }
 
-/* No item crosses to the next screenful alone */
-.rich-card-list li:last-child:not(:first-child),
-.rich-card-list-item:last-child:not(:first-child),
-.rich-card-key-value:last-child:not(:first-child) { break-before: avoid; }
+/* No item crosses to the next screenful alone. Of two one may: held together they would take their whole section along */
+.rich-card-list li:last-child:nth-child(n+3),
+.rich-card-list-item:last-child:nth-child(n+3),
+.rich-card-key-value:last-child:nth-child(n+3) { break-before: avoid; }
 
-.rich-card-grid { display: grid; gap: 8px; margin: 6px 0; }
+/* The columns that the card asks for, as long as each is wide enough to be read: the others go to the next row */
+.rich-card-grid {
+    --share: calc((100% - (var(--columns) - 1) * 8px) / var(--columns));
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, max(7em, var(--share))), 1fr));
+    gap: 8px;
+    margin: 6px 0;
+}
 
 .rich-card-grid-item {
     padding: 8px 12px;
@@ -193,7 +207,7 @@
 }
 
 .rich-card-grid-key { font-size: .85em; }
-.rich-card-grid-value { font-size: 1.1em; font-weight: 700; overflow-wrap: anywhere; }
+.rich-card-grid-value { font-size: 1.1em; font-weight: 700; }
 
 .rich-card-badge {
     --tone: 177, 156, 217;
@@ -215,15 +229,30 @@
 .rich-card-badge-error { --tone: 239, 130, 130; }
 .rich-card-badge-info { --tone: 100, 181, 246; }
 
-/* Never taller than one screenful: a picture cannot be split */
-.rich-card-image { margin-bottom: 10px; break-inside: avoid; }
+/* A frame with the picture in its middle and the caption at its foot */
+.rich-card-image {
+    margin: 6px 0 10px;
+    overflow: hidden;
+    border: 1px solid rgba(var(--glow), .35);
+    border-radius: 8px;
+    background: rgba(var(--glow), .08);
+    break-inside: avoid;
+}
 
+/* Never taller than one screenful, since a picture cannot be split. book.js takes it down further when that spares the card a screenful */
 .rich-card-image-content {
     display: block;
     max-width: 100%;
-    max-height: calc(var(--room) - 3em);
-    border: 1px solid rgba(var(--glow), .35);
-    border-radius: 8px;
+    max-height: min(var(--picture, 100vh), var(--room) - 3em);
+    margin: 0 auto;
+}
+
+.rich-card-image-caption {
+    padding: 5px 12px;
+    border-top: 1px solid rgba(var(--glow), .2);
+    font-size: .88em;
+    font-style: italic;
+    text-align: center;
 }
 
 .rich-card-image-small .rich-card-image-content { max-width: 35%; }
@@ -232,11 +261,15 @@
 
 .rich-card-unknown { color: #ffcf6b; }
 
-/* In the booklet a card flows with the page, from one screenful to the next. Its header may close one alone: seen right under
-   the words, it says that the card is there */
+/* In the booklet a card flows with the page, from one screenful to the next */
 @media (max-width: 800px) {
-    .rich-card-header { margin-bottom: 7px; padding-bottom: 5px; break-after: auto; }
+    .rich-card-header { margin-bottom: 7px; padding-bottom: 5px; }
     .rich-card-title { padding-right: 0; font-size: 1.2em; }
     .rich-card-section { margin-bottom: 6px; padding: 4px 10px; }
-    .rich-card-key-value { padding: 2px 0; }
+    .rich-card-image { margin: 4px 0 8px; }
+    .rich-card-image-caption { padding: 1px 12px 2px; }
+    /* In a low window a title and the cells under it are taller than the page: the cells stay whole */
+    .rich-card-section-header { break-after: auto; }
+    .rich-card-key-value:not(.rich-card-key-value-emphasized) { padding: 2px 0; }
+    .rich-card-key-value-emphasized { padding: 4px 10px; }
 }

@@ -21,10 +21,6 @@
     margin-bottom: -2.6em;
 }
 
-.message-text tr {
-    break-inside: avoid;
-}
-
 .message-text h1 { font-size: 1.3em; }
 .message-text h2 { font-size: 1.15em; }
 .message-text h3 { font-size: 1.05em; }
@@ -68,7 +64,6 @@
     padding: 0.8em 1em;
     margin: 0.5em 0;
     white-space: pre-wrap;
-    overflow-wrap: anywhere;
 }
 
 .message-text pre code {
@@ -102,23 +97,50 @@
     margin: 0.6em 0;
 }
 
+/* Laid out as a grid, since Firefox never carries the rows of a table on to the next screenful. book.js counts the columns */
 .message-text table {
-    border-collapse: collapse;
-    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(var(--columns), auto);
     margin: 0.5em 0;
     font-size: 0.9em;
+    /* Words stay whole in the cells: book.js lets them break in a table that would not fit the page */
+    overflow-wrap: break-word;
+}
+
+.message-text :is(thead, tbody) { display: contents; }
+
+.message-text tr {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    border: 1px solid var(--rule);
+    border-top: 0;
+    break-inside: avoid;
+}
+
+/* The names of the columns stay with the row under them, where the browser can keep them together */
+.message-text thead tr {
+    border-top: 1px solid var(--rule);
+    break-after: avoid;
 }
 
 .message-text th,
 .message-text td {
-    border: 1px solid var(--rule);
     padding: 0.4em 0.6em;
     text-align: left;
 }
 
+.message-text :is(th, td) + :is(th, td) { border-left: 1px solid var(--rule); }
+
 .message-text th {
     background: rgba(139, 92, 246, 0.1);
     font-weight: 600;
+}
+
+/* On a phone four columns fit whole only with smaller letters and closer lines */
+@media (max-width: 480px) {
+    .message-text table { font-size: 0.8em; }
+    .message-text :is(th, td) { padding: 0.3em 0.35em; }
 }
 
 /* First and last element margin cleanup on the page */

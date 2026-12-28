@@ -263,6 +263,12 @@ hand. A card hangs beside her and leaves its name on her page, which calls it ba
   less motion, the painting stays still
 - **No scrollbars**: `PagedView.razor` pours its content into CSS columns as tall as the page and shows
   one at a time, so text splits into screenfuls while it is still streaming, its length unknown
+- **Nothing is ever wider than the page**: the screenfuls are counted by their width, so one word sticking out would shift them all.
+  Long words break, those of a table only when it would not fit otherwise. A label takes two lines at most
+- **No page is left empty by a card**: its pictures give their height to the words first, then grow back as far as each stays in
+  its screenful. No title stands alone over an empty panel: `book.js` splits the section under it when that is too tall to follow
+  whole. In the booklet a card that does not fit under the words goes to the next screenful to stay whole, unless the words
+  would be left at the top of an empty page
 - **Colour says who speaks**: violet for Morgana and pink for a specialist, in signature, silk and light.
   The last letters of a streaming reply wear it through the CSS Highlight API, which adds no node
 - **The widget and narrow windows have a booklet of their own**, below 800px: one page held upright with

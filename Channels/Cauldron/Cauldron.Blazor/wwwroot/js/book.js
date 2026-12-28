@@ -18,6 +18,10 @@
     // Letters may shrink this far before the text takes a second screenful: a line too many is not worth one.
     const SMALLEST_LETTERS = .88;
 
+    // A picture gives its height to the words of its card down to here, in pixels: any smaller it would show nothing. The booklet
+    // goes lower, since with many ribbons in the strip its page is hardly taller than a title and a picture.
+    const smallestPicture = () => narrow.matches ? 64 : 110;
+
     // The screenful in view of each paged view. "strayed" tells whether the visitor moved off the line being written or read aloud.
     const places = new WeakMap();
 
@@ -54,6 +58,49 @@
         return Math.round(view.scrollLeft / (view.clientWidth + gap)) + Math.round((word.x + word.width / 2 - page.x - page.width / 2) / stride);
     }
 
+    // What a title of a card names. A badge right under it is still part of the title and keeps it no company.
+    const contentUnder = title => [...title.nextElementSibling.children].find(block => !block.matches(".rich-card-badge"));
+
+    // The titles of a card whose first content went to the next screenful, leaving them over an empty panel.
+    function lonelyTitles(view) {
+        const half = view.getBoundingClientRect().width / 2;
+        return [...view.querySelectorAll(".rich-card-header, .rich-card-section-header")].filter(title => {
+            const content = contentUnder(title);
+            return content && content.getClientRects()[0]?.x - title.getClientRects()[0]?.x > half;
+        });
+    }
+
+    // Splits the sections that are too tall to follow their title whole.
+    function splitTallSections(view) {
+        for (let title; title = lonelyTitles(view).find(title => contentUnder(title).style.breakInside !== "auto");)
+            contentUnder(title).style.breakInside = "auto";
+    }
+
+    // Counts the screenfuls once no title stands alone and no words are left at the top of an empty page.
+    function settleCards(view) {
+        const sections = view.querySelectorAll(".rich-card-section"), keepWhole = blocks => blocks.forEach(block => block.style.breakInside = "");
+        const page = view.getBoundingClientRect();
+        keepWhole(sections);
+
+        // In the booklet a card that does not fit under the words goes to the next screenful to stay whole. It starts under them all the same
+        // when it is too tall for that or when they fill less than half a page, as long as its title has company there.
+        for (const card of view.querySelectorAll(".page-card")) {
+            card.style.breakInside = "";
+            const words = [...card.previousElementSibling?.getClientRects() ?? []].at(-1);
+            const isUnderWords = () => card.getClientRects()[0].x - words.x < page.width / 2;
+            if (!words || !card.getClientRects().length || isUnderWords()) continue;
+            if (card.getClientRects().length === 1 && words.bottom - page.y > page.height / 2) continue;
+            card.style.breakInside = "auto";
+            const opening = contentUnder(card.querySelector(".rich-card-header"));
+            if (opening?.matches(".rich-card-section") && !isUnderWords()) opening.style.breakInside = "auto";
+            splitTallSections(view);
+            if (lonelyTitles(view).length) keepWhole([card, ...sections]);
+        }
+
+        splitTallSections(view);
+        return screensOf(view);
+    }
+
     function layOut(paged) {
         const view = paged.querySelector(".paged-view"), text = view.firstElementChild, place = placeOf(view);
         const [up, down] = paged.querySelectorAll(".arrow");
@@ -62,18 +109,43 @@
         // The letters shrink by small steps as the text grows, so a reply being written never jumps.
         text.style.fontSize = "";
         up.hidden = down.hidden = true;
+
+        // A table keeps its words whole, unless it would come out of the page. A row tells its width: the table itself may go on in the next screenful.
+        for (const table of text.querySelectorAll("table")) {
+            table.style.setProperty("--columns", table.rows[0].cells.length);
+            table.style.overflowWrap = "";
+            if (table.rows[0].offsetWidth > view.clientWidth) table.style.overflowWrap = "anywhere";
+        }
+
+        // Pictures start from their smallest, which gives them the best chance to stand with their words. They grow back at the end.
+        // On the book Morgana's page holds the card too, undrawn: its frames have no place to compare.
+        const frames = [...text.querySelectorAll(".rich-card-image")].filter(frame => frame.getClientRects().length), smallest = smallestPicture();
+        if (frames.length) text.style.setProperty("--picture", smallest + "px");
+
         const size = parseFloat(getComputedStyle(text).fontSize);
-        let screens = screensOf(view);
+        let screens = settleCards(view);
         // In the booklet a card often follows the words, so more than one screenful is the rule and the letters stay as they are.
         for (let scale = .98; !narrow.matches && screens > 1 && scale >= SMALLEST_LETTERS; scale -= .02) {
             text.style.fontSize = size * scale + "px";
-            screens = screensOf(view);
+            screens = settleCards(view);
         }
 
         // The arrows take some room of their own, so the screenfuls are counted again with them in place.
         if (screens > 1) {
             up.hidden = down.hidden = false;
-            screens = screensOf(view);
+            screens = settleCards(view);
+        }
+
+        // They grow as far as each stays in its screenful: one that went to the next would leave a hole behind. One still on its way
+        // would grow by a height that nobody knows yet, so all wait for it.
+        if (frames.length && frames.every(frame => frame.querySelector("img")?.complete ?? true)) {
+            const columnsOf = () => frames.map(frame => Math.round(frame.getClientRects()[0].x)).join();
+            const columns = columnsOf();
+            for (let height = innerHeight / 2; height > smallest; height *= .94) {
+                text.style.setProperty("--picture", height + "px");
+                if (screensOf(view) === screens && columnsOf() === columns) break;
+                text.style.setProperty("--picture", smallest + "px");
+            }
         }
 
         // While a reply is being written the view follows the pen, unless the visitor went back to read.

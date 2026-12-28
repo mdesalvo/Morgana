@@ -137,6 +137,8 @@
     column-count: 1;
     column-fill: auto;
     column-gap: 40px;
+    /* A word wider than the page would be cut and book.js, which counts the screenfuls by their width, would count some that are not there */
+    overflow-wrap: anywhere;
 }
 
 .arrow {
@@ -478,5 +480,7 @@
         font: 14px/1.4 system-ui, 'Segoe UI', Roboto, sans-serif;
         -webkit-box-decoration-break: clone;
         box-decoration-break: clone;
+        /* It goes whole to the next screenful, unless book.js finds that it would leave an empty page behind */
+        break-inside: avoid;
     }
 }
