@@ -30,4 +30,4 @@ turns:
       agent: GardeningAgent
       textNotEmpty: true
     judge:
-      - "The response invites the customer to return to Morgana for the order."
+      - "The response directs the customer to Morgana for the order."
