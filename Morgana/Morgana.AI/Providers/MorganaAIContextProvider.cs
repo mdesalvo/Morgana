@@ -33,8 +33,8 @@ public class MorganaAIContextProvider : AIContextProvider
     /// <summary>Composes the per-turn held-context declaration and the landing declaration from the framework's injections.</summary>
     private readonly IPromptComposerService promptComposerService;
 
-    /// <summary>The variables that a tool parameter declares as shared, whose writes reach the conversation's <c>shared_context</c>.</summary>
-    private readonly ImmutableHashSet<string> sharedVariableNames;
+    /// <summary>The context variables that the agent's tools declare, each with whether its writes reach the conversation's <c>shared_context</c>.</summary>
+    private readonly ImmutableDictionary<string, bool> declaredVariables;
 
     /// <summary>Keeps the <see cref="MorganaContextState"/> inside each session, so it is saved and restored with it.</summary>
     private readonly ProviderSessionState<MorganaContextState> sessionState;
@@ -48,18 +48,18 @@ public class MorganaAIContextProvider : AIContextProvider
     /// <summary>The key this provider's state is kept under in the session.</summary>
     public override IReadOnlyList<string> StateKeys => [ nameof(MorganaAIContextProvider) ];
 
-    /// <summary>Binds the provider to its composer and to the variables that the agent's tools declare as shared.</summary>
+    /// <summary>Binds the provider to its composer and to the variables that the agent's tools declare.</summary>
     /// <param name="logger">Writes the variable access lines.</param>
     /// <param name="promptComposerService">Composes the per-turn declarations.</param>
-    /// <param name="sharedVariableNames">The context parameters that a tool declares as shared; none when omitted.</param>
+    /// <param name="declaredVariables">The context variables that the agent's tools declare, each with whether it is shared; none when omitted.</param>
     public MorganaAIContextProvider(
         ILogger logger,
         IPromptComposerService promptComposerService,
-        IEnumerable<string>? sharedVariableNames = null)
+        IReadOnlyDictionary<string, bool>? declaredVariables = null)
     {
         this.logger = logger;
         this.promptComposerService = promptComposerService;
-        this.sharedVariableNames = [.. sharedVariableNames ?? []];
+        this.declaredVariables = declaredVariables?.ToImmutableDictionary() ?? ImmutableDictionary<string, bool>.Empty;
 
         // The state lives in the session under this provider's key, serialized as Microsoft.Agents.AI serializes the rest of the session.
         sessionState = new ProviderSessionState<MorganaContextState>(
@@ -91,6 +91,9 @@ public class MorganaAIContextProvider : AIContextProvider
         return null;
     }
 
+    /// <summary>Whether a tool of this agent declares the name as one of its context-scoped inputs.</summary>
+    public bool IsDeclaredByTool(string variableName) => declaredVariables.ContainsKey(variableName);
+
     /// <summary>
     /// Reads the value of one of the framework's own context keys; <c>null</c> when the session does not hold it.
     /// It writes no access line, since the agent and the consultation guards ask it on every turn.
@@ -107,7 +110,7 @@ public class MorganaAIContextProvider : AIContextProvider
         sessionState.SaveState(session, contextState);
 
         // Only a variable that a tool parameter declares as shared travels to the other agents.
-        bool isShared = sharedVariableNames.Contains(variableName);
+        bool isShared = declaredVariables.GetValueOrDefault(variableName);
 
         logger.LogInformation(
             "{MorganaAiContextProviderName} SET {Private} '{VariableName}' = '{VariableValue}'", nameof(MorganaAIContextProvider), isShared ? "SHARED" : "PRIVATE", variableName, variableValue);

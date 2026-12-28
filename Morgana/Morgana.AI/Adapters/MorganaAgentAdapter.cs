@@ -258,9 +258,9 @@ public class MorganaAgentAdapter
         return new Records.CreatedAgent(aiAgent, morganaAIContextProvider, chatHistoryProvider);
     }
 
-    /// <summary>Builds the agent's context provider, knowing which of its tools' parameters are shared with the other agents.</summary>
+    /// <summary>Builds the agent's context provider, knowing which of its tools' parameters live in the context and which of them are shared with the other agents.</summary>
     /// <param name="agentName">The agent's intent, named in the log line.</param>
-    /// <param name="tools">The agent's tool definitions, read for shared context parameters.</param>
+    /// <param name="tools">The agent's tool definitions, read for their context parameters.</param>
     /// <param name="sharedContextCallback">Files a shared variable's value in the conversation's <c>shared_context</c>.</param>
     private MorganaAIContextProvider CreateAIContextProvider(
         string agentName,
@@ -269,21 +269,20 @@ public class MorganaAgentAdapter
     {
         // A parameter is shared only when it is both flagged shared and context-scoped: a request-scoped one is
         // asked every turn, so filing it first-write-wins would freeze a per-turn input. One variable is usually
-        // declared on several tools, so each name is taken once.
-        List<string> sharedVariables = [.. tools
+        // declared on several tools, so each name is taken once and is shared when any of them shares it.
+        Dictionary<string, bool> declaredVariables = tools
              .SelectMany(t => t.Parameters)
-             .Where(p => p.Shared && string.Equals(p.Scope, Constants.Scopes.Context, StringComparison.OrdinalIgnoreCase))
-             .Select(p => p.Name)
-             .Distinct()];
+             .Where(p => string.Equals(p.Scope, Constants.Scopes.Context, StringComparison.OrdinalIgnoreCase))
+             .GroupBy(p => p.Name)
+             .ToDictionary(declarations => declarations.Key, declarations => declarations.Any(p => p.Shared));
 
         logger.LogInformation(
-            sharedVariables.Count > 0
-                ? $"Agent '{agentName}' has {sharedVariables.Count} shared variables: {string.Join(", ", sharedVariables)}"
-                : $"Agent '{agentName}' has NO shared variables");
+            "Agent '{AgentName}' declares {Count} context variables, of which shared: {SharedVariables}",
+            agentName, declaredVariables.Count, string.Join(", ", declaredVariables.Where(variable => variable.Value).Select(variable => variable.Key)));
 
-        // Only a write to a name in the shared set reaches the registry. The composer goes with the provider because the
+        // Only a write to a shared variable reaches the registry. The composer goes with the provider because the
         // held-context declaration names what the session holds at each turn, which nobody knows at creation time.
-        return new MorganaAIContextProvider(logger, promptComposerService, sharedVariables)
+        return new MorganaAIContextProvider(logger, promptComposerService, declaredVariables)
         {
             // The agent's own filing of a shared value in the conversation's registry
             OnSharedContextUpdate = sharedContextCallback

@@ -435,7 +435,7 @@ public static class Constants
         public const string Set = "SET";
 
         /// <summary>
-        /// The stable head of all three context-access lines: the emitter, the operation and the variable name.
+        /// The stable head of every context-access line: the emitter, the operation and the variable name.
         /// Everything the harness needs is here, so the tails below may change without moving the reader.
         /// </summary>
         public const string ContextAccessHead = "{MorganaToolName} ({Name}) {Operation} variable '{VariableName}'";
@@ -448,6 +448,9 @@ public static class Constants
 
         /// <summary>Write of a variable, with the value stored.</summary>
         public const string ContextSet = ContextAccessHead + " into agent context. Value is: {Value}";
+
+        /// <summary>Write refused because no tool of the agent declares the name: the attempt stays on record as the write the model asked for.</summary>
+        public const string ContextSetRefused = ContextAccessHead + " refused: no tool of the agent declares it.";
 
         /// <summary>
         /// The per-turn declaration of the variables handed to the model outright, several at once.

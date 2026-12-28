@@ -12,7 +12,7 @@ public enum ContextOperation
     /// <summary><c>GetContextVariable</c> did not find the variable.</summary>
     Miss,
 
-    /// <summary><c>SetContextVariable</c> wrote the variable.</summary>
+    /// <summary><c>SetContextVariable</c> was called for the variable, a write refused by the tool included.</summary>
     Set,
 
     /// <summary>

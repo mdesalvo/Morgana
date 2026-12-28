@@ -84,19 +84,29 @@ public class MorganaTool
     }
 
     /// <summary>
-    /// Writes a variable to the agent's context, answering what was written.
+    /// Writes a variable to the agent's context, answering what was written or that no tool declares the name.
     /// A variable that a tool parameter declares as shared also reaches the conversation's <c>shared_context</c>, where every other agent reads it.
     /// </summary>
     /// <param name="variableName">The variable to write, such as <c>customerCode</c>.</param>
     /// <param name="variableValue">The value to store.</param>
-    /// <returns>The line naming the variable and the value written.</returns>
+    /// <returns>The line naming the variable and the value written; otherwise the reason nothing was written.</returns>
     [Description("Writes a value to a CLOSED vocabulary of agent-context keys. Legal variable names are ONLY names a tool's own description flags as a context-scoped input — its 'CONTEXT-SCOPED INPUTS OF THIS TOOL' line (for example 'customerCode') — or reserved ephemeral keys managed by the framework. The only legitimate writes are values for such an input — and every such value you obtain MUST be written, whether the user gave it in answer to your question or volunteered it unprompted in their very first message. Write it as soon as you have it, before or alongside the tool call that consumes it; a value you merely pass to a tool without persisting is gone for every later turn. NEVER invent a variable name, NEVER store user input under a new key, NEVER use this tool to 'save progress', 'grant access', 'remember what the user said', or mirror the subject of the user's question. If you feel the urge to invent a key, STOP: call your domain tool or answer the user in plain text instead.")]
     public async Task<object> SetContextVariable(
         [Description("The name of the variable for which you are requesting write access to the agent's context (for example: 'customerCode')")] string variableName,
         [Description("The value of the variable for which you are requesting write access to the agent's context (for example: 'P994E')")] string variableValue)
     {
-        // Written to the session of the turn in flight, which also forwards a shared variable to the registry.
         ToolContext ctx = getToolContext();
+
+        // An invented name would be declared to the model on every later turn.
+        if (!ctx.Provider.IsDeclaredByTool(variableName))
+        {
+            toolLogger.LogWarning(
+                Constants.ObservableLogs.ContextSetRefused,
+                Constants.ObservableLogs.ToolName, GetType().Name, Constants.ObservableLogs.Set, variableName);
+            return $"Error: '{variableName}' is not a context-scoped input of any of your tools. Nothing was written.";
+        }
+
+        // Written to the session of the turn in flight, which also forwards a shared variable to the registry.
         await ctx.Provider.SetVariableAsync(ctx.Session, variableName, variableValue);
 
         toolLogger.LogInformation(
@@ -115,12 +125,25 @@ public class MorganaTool
     /// Hands the conversation back to Morgana when the user takes their leave.
     /// An agent stays in service by default, so this out-of-band signal is the one declaration a turn makes about where the conversation goes next.
     /// </summary>
-    /// <returns>The line confirming the hand-back.</returns>
+    /// <returns>The line confirming the hand-back; otherwise the reason the agent remains in service.</returns>
     [Description("Call this tool only when the user takes their leave of you: it hands the conversation back to Morgana. In every other turn you remain in service and need no call. Call it before writing your text response: your farewell is the last thing in the turn. Never write a marker, token, tag or symbol in your text to mean it. Quick replies and a rich card keep you in service whatever this tool says: a turn offering a choice awaits the answer.")]
     public async Task<object> SetTurnEnding()
     {
-        // Read by the agent at the end of the turn, which is when the conversation actually returns to Morgana.
         ToolContext ctx = getToolContext();
+
+        // A card or buttons await the user's answer, so the agent stays in service.
+        string? turnOffer =
+            ctx.Provider.GetFrameworkKeyValue(ctx.Session, Constants.ContextKeys.RichCard) is not null ? "a rich card"
+            : ctx.Provider.GetFrameworkKeyValue(ctx.Session, Constants.ContextKeys.QuickReplies) is not null ? "quick replies"
+            : null;
+
+        if (turnOffer != null)
+        {
+            toolLogger.LogWarning("SetTurnEnding called in a turn that carries {TurnOffer}", turnOffer);
+            return $"Error: No turn ending was set. This turn carries {turnOffer}, so your work is not concluded: you remain in service." + NothingReachedUserFact();
+        }
+
+        // Read by the agent at the end of the turn, which is when the conversation actually returns to Morgana.
         await ctx.Provider.SetVariableAsync(ctx.Session, Constants.ContextKeys.TurnEnding, true);
 
         toolLogger.LogInformation("LLM handed the conversation back to Morgana via SetTurnEnding tool");
@@ -225,7 +248,7 @@ public class MorganaTool
     // RICH CARD SYSTEM TOOL
     // =========================================================================
 
-    /// <summary>Attaches the card the channel draws below the turn's text, refusing one that does not parse or exceeds the card's limits.</summary>
+    /// <summary>Attaches the card the channel draws below the turn's text, refusing one that does not parse, holds nothing or exceeds the card's limits.</summary>
     /// <param name="richCard">The card as a JSON string: title, optional subtitle and components.</param>
     /// <returns>The line confirming the card; otherwise the reason it was refused.</returns>
     [Description("Render structured information as a visual card instead of a wall of text. Use for invoices, profiles, reports, comparisons — any data that benefits from visual hierarchy. Call this tool before writing your text response: the card renders below your message.\n\n=== ROOT STRUCTURE (MANDATORY) ===\n{\"title\": \"string (required)\", \"subtitle\": \"string (optional)\", \"components\": [array (required)]}\nRoot MUST carry 'title' and 'components'. NEVER 'sections', 'data' or any other wrapper.\n\n=== THE 8 COMPONENT TYPES ===\nCompose these like building blocks: pick each one by the SEMANTIC NATURE of the data (labeled field? prose? list? status? picture?), group related ones with 'section', separate groups with 'divider'.\n\n1. text_block — narrative prose: explanations, warnings, notes. Not for labeled data (use key_value) or item lists (use list).\n   content (string, required) · style (optional): \"normal\" (default) | \"bold\" | \"muted\" | \"small\"\n   {\"type\": \"text_block\", \"content\": \"⚠️ Payment is 53 days overdue. Late fees may apply.\", \"style\": \"bold\"}\n\n2. key_value — one labeled field: any \"Label: Value\" datum. For 2+ homogeneous fields side by side use grid instead.\n   key (string, required) · value (string, required) · emphasize (bool, optional, default false)\n   {\"type\": \"key_value\", \"key\": \"Due Date\", \"value\": \"15/12/2025\", \"emphasize\": true}\n\n3. divider — a horizontal rule between logical groups. Not between every component.\n   no properties\n   {\"type\": \"divider\"}\n\n4. list — an enumeration of related items: line items, steps, features. For labeled pairs use key_value or grid.\n   items (array of strings, required) · style (optional): \"bullet\" (default) | \"numbered\" | \"plain\"\n   {\"type\": \"list\", \"items\": [\"Premium 100Mbps Plan: €90.00\", \"Static IP: €5.00\"], \"style\": \"bullet\"}\n\n5. section — a nestable container grouping components under a heading.\n   title (string, required) · subtitle (string, optional) · components (array, required)\n   Max depth 3 from root: components > section > section > section is allowed, a fourth level is not.\n   {\"type\": \"section\", \"title\": \"Billing Details\", \"components\": [{\"type\": \"key_value\", \"key\": \"Period\", \"value\": \"October 2025\"}]}\n\n6. grid — a compact multi-column layout for homogeneous key-value pairs (profile fields, quarterly figures). Items are simple pairs only, never nested content.\n   columns (integer, required, 2-4 recommended) · items (array of {\"key\", \"value\"}, required)\n   {\"type\": \"grid\", \"columns\": 3, \"items\": [{\"key\": \"Q1\", \"value\": \"€45K\"}, {\"key\": \"Q2\", \"value\": \"€52K\"}, {\"key\": \"Q3\", \"value\": \"€48K\"}]}\n\n7. badge — a short status or category tag: Paid, Overdue, Priority, Draft.\n   text (string, required) · variant (optional): \"success\" (positive: Paid, Active) | \"warning\" (attention: Pending, Due Soon) | \"error\" (negative: Overdue, Failed) | \"info\" (New, Beta) | \"neutral\" (default, no semantics)\n   {\"type\": \"badge\", \"text\": \"Overdue\", \"variant\": \"error\"}\n\n8. image — a picture from a URL. Whenever tool output carries an image URL, use this component and NEVER a markdown link inside a text_block.\n   src (string, required) · alt (string, recommended) · caption (string, optional) · size (optional): \"small\" (200px) | \"medium\" (400px, default) | \"large\" (600px) | \"full\" (container width)\n   {\"type\": \"image\", \"src\": \"https://example.com/product.jpg\", \"alt\": \"Premium Widget Model X\", \"caption\": \"In store - €49.99\", \"size\": \"medium\"}\n\n=== RULES ===\nEvery component object carries 'type' as its FIRST property and that type is exactly one of the eight above. Serialize the whole structure to a JSON string before passing it to the tool.\n\n=== EXAMPLES ===\n\nFlat (user profile):\n{\"title\": \"User Profile\", \"subtitle\": \"Account #USR-123\", \"components\": [{\"type\": \"image\", \"src\": \"https://example.com/avatar.jpg\", \"alt\": \"User avatar\", \"size\": \"small\"}, {\"type\": \"key_value\", \"key\": \"Name\", \"value\": \"[User Name]\"}, {\"type\": \"key_value\", \"key\": \"Member Since\", \"value\": \"January 2023\"}, {\"type\": \"divider\"}, {\"type\": \"badge\", \"text\": \"Active\", \"variant\": \"success\"}]}\n\nNested (invoice with sections):\n{\"title\": \"Invoice INV-2025-001\", \"subtitle\": \"Due 15/12/2025\", \"components\": [{\"type\": \"section\", \"title\": \"Billing Details\", \"components\": [{\"type\": \"key_value\", \"key\": \"Customer\", \"value\": \"[Company Name]\"}, {\"type\": \"key_value\", \"key\": \"Status\", \"value\": \"Pending\", \"emphasize\": true}]}, {\"type\": \"divider\"}, {\"type\": \"section\", \"title\": \"Line Items\", \"components\": [{\"type\": \"list\", \"items\": [\"Premium 100Mbps Plan: €90.00\", \"Installation Fee: €35.00\"], \"style\": \"bullet\"}]}, {\"type\": \"divider\"}, {\"type\": \"key_value\", \"key\": \"TOTAL\", \"value\": \"€130.00\", \"emphasize\": true}]}")]
@@ -238,11 +261,18 @@ public class MorganaTool
             RichCard? parsedRichCard = JsonSerializer.Deserialize<RichCard>(
                 richCard, Records.DefaultJsonSerializerOptions);
 
-            // A JSON null is no card: the model reads the refusal and the turn keeps no card.
+            // A JSON null is no card.
             if (parsedRichCard == null)
             {
                 toolLogger.LogWarning("SetRichCard called with invalid JSON structure");
                 return "Error: Rich card JSON structure is invalid.";
+            }
+
+            // An empty card would replace the one already set in this turn.
+            if (parsedRichCard.Components is not { Count: > 0 })
+            {
+                toolLogger.LogWarning("SetRichCard called with no components: '{Title}'", parsedRichCard.Title);
+                return "Error: Rich card has no components. Nothing was changed: a card already set in this turn stays.";
             }
 
             // The card's own components are level 0 and each section opens one more, up to the three levels every channel renders.
@@ -278,7 +308,7 @@ public class MorganaTool
         }
         catch (JsonException ex)
         {
-            // A card that is not valid JSON is refused: the model reads the fact and the turn keeps no card.
+            // A card that is not valid JSON is refused.
             toolLogger.LogError(ex, "Failed to parse rich card JSON in SetRichCard");
             return "Error: Rich card JSON format is invalid. Please check the structure and try again.";
         }

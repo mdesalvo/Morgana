@@ -13,7 +13,7 @@ using Xunit;
 namespace PromptHarness.Tests;
 
 /// <summary>
-/// The group asserting what a presentation tool tells the model about the text of its turn and about a card or a form it refuses.
+/// The group asserting what a base tool tells the model about the text of its turn and about a card, a form, a variable or a hand-back it refuses.
 /// A landing declaration reaches the model on the landing turn alone.
 /// The rich card's limit is measured as the prose states it: three sections nested below the card's own components pass and a fourth is refused.
 /// A form passes only when its answers complete the sentence that the button sends.
@@ -168,6 +168,83 @@ public sealed class TurnEndingTests
             Assert.StartsWith("Error: Rich card exceeds maximum nesting depth of 3 (found: 4).", result?.ToString(), StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("""{"title":"placeholder","components":[]}""")]
+    [InlineData("""{"title":"x"}""")]
+    public async Task Rich_card_with_nothing_to_show_never_replaces_the_one_already_set(string emptyCard)
+    {
+        // The turn has already drawn the card the user is meant to read.
+        ToolRig rig = await ToolRig.CreateAsync(new ScriptedChatClient());
+        const string answeringCard = """{"title":"Moon Orchid","components":[{"type":"key_value","key":"Water","value":"Once a week"}]}""";
+        await rig.Tool.SetRichCard(answeringCard);
+
+        // The idle second call a model may add beside it.
+        object? result = await rig.Tool.SetRichCard(emptyCard);
+
+        // The model reads that the earlier card stands and the turn still holds that card.
+        Assert.Equal("Error: Rich card has no components. Nothing was changed: a card already set in this turn stays.", result?.ToString());
+        Assert.Equal(answeringCard, rig.Provider.GetFrameworkKeyValue(rig.Session, "rich_card"));
+    }
+
+    [Theory]
+    [InlineData("SetRichCard", "a rich card")]
+    [InlineData("SetQuickReplies", "quick replies")]
+    public async Task Turn_carrying_a_card_or_buttons_is_never_handed_back(string offeringToolName, string turnOffer)
+    {
+        // The model sets what the user is meant to answer, takes its work for finished and writes its words after both calls.
+        ScriptedChatClient model = new ScriptedChatClient(
+            new ChatResponse(new ChatMessage(ChatRole.Assistant,
+            [
+                new FunctionCallContent("call-0", offeringToolName, ToolCall(offeringToolName).Arguments),
+                ToolCall("SetTurnEnding")
+            ])),
+            Text("Here is how to look after it."));
+        ToolRig rig = await ToolRig.CreateAsync(model);
+
+        // One turn of the real loop, which runs the two calls in the order the model wrote them.
+        await rig.Agent.RunAsync([new ChatMessage(ChatRole.User, "How should I look after my moon orchid?")], rig.Session, cancellationToken: TestContext.Current.CancellationToken);
+
+        // The model reads that it remains in service with its words still owed and no hand-back is on record.
+        Assert.Equal(
+            $"Error: No turn ending was set. This turn carries {turnOffer}, so your work is not concluded: you remain in service." + NothingReachedFact,
+            ResultOf(model, "call-1"));
+        Assert.Null(rig.Provider.GetFrameworkKeyValue(rig.Session, "turn_ending"));
+    }
+
+    [Fact]
+    public async Task Empty_list_of_buttons_never_holds_back_a_farewell()
+    {
+        // A model that means "no buttons" may say it with an empty list before taking its leave.
+        ToolRig rig = await ToolRig.CreateAsync(new ScriptedChatClient());
+        await rig.Tool.SetQuickReplies([]);
+
+        // The hand-back of a turn that offers the user nothing.
+        object? result = await rig.Tool.SetTurnEnding();
+
+        // No button is on screen, so the conversation returns to Morgana.
+        Assert.StartsWith("Turn ending set:", result?.ToString(), StringComparison.Ordinal);
+        Assert.Equal(true, rig.Provider.GetFrameworkKeyValue(rig.Session, "turn_ending"));
+    }
+
+    [Fact]
+    public async Task Variable_that_no_tool_declares_is_never_written()
+    {
+        // An agent whose tools declare the customer code and nothing else.
+        ToolRig rig = await ToolRig.CreateAsync(new ScriptedChatClient(), new Dictionary<string, bool> { ["customerCode"] = false });
+
+        // A name the model made up and the one its tools ask for.
+        object? inventedResult = await rig.Tool.SetContextVariable("ignored", "ignored");
+        object? declaredResult = await rig.Tool.SetContextVariable("customerCode", "P994E");
+
+        // The invented name leaves no trace in the context, so no later turn declares it to the model.
+        Assert.Equal("Error: 'ignored' is not a context-scoped input of any of your tools. Nothing was written.", inventedResult?.ToString());
+        Assert.Null(rig.Provider.GetVariable(rig.Session, "ignored"));
+
+        // The declared name is written.
+        Assert.Equal("Information customerCode inserted in context with value: P994E", declaredResult?.ToString());
+        Assert.Equal("P994E", rig.Provider.GetVariable(rig.Session, "customerCode"));
+    }
+
     [Fact]
     public async Task Landing_declaration_reaches_the_model_on_the_landing_turn_alone()
     {
@@ -244,11 +321,14 @@ public sealed class TurnEndingTests
         /// <summary>The agent whose model is the scripted client behind the loop.</summary>
         public required ChatClientAgent Agent { get; init; }
 
+        /// <summary>The provider holding what the tool wrote, read back to see what a refused call left behind.</summary>
+        public required MorganaAIContextProvider Provider { get; init; }
+
         /// <summary>The session that the tool reads and writes its context in.</summary>
         public required AgentSession Session { get; init; }
 
-        /// <summary>Wires the tool, the loop and the session around the scripted model.</summary>
-        public static async Task<ToolRig> CreateAsync(ScriptedChatClient model)
+        /// <summary>Wires the tool, the loop and the session around the scripted model, for an agent whose tools declare <paramref name="declaredVariables"/>.</summary>
+        public static async Task<ToolRig> CreateAsync(ScriptedChatClient model, Dictionary<string, bool>? declaredVariables = null)
         {
             // The loop is the real one: the tools are only told what the turn wrote because it runs them.
             IChatClient loop = new ChatClientBuilder(model).UseFunctionInvocation().Build();
@@ -256,7 +336,8 @@ public sealed class TurnEndingTests
             // The provider keeps the tool's variables and declares the held ones as a deployed agent's does, through the real composer.
             MorganaAIContextProvider provider = new MorganaAIContextProvider(
                 NullLogger.Instance,
-                new ConfigurationPromptComposerService(new ConfigurationPromptResolverService(new ScriptedDomain())));
+                new ConfigurationPromptComposerService(new ConfigurationPromptResolverService(new ScriptedDomain())),
+                declaredVariables);
 
             // The session belongs to an agent that carries no tools: it only holds the tool's context variables.
             AgentSession session = await new ChatClientAgent(new ScriptedChatClient()).CreateSessionAsync();
@@ -280,8 +361,8 @@ public sealed class TurnEndingTests
                 }
             });
 
-            // The three pieces a test drives: the tool called directly, the agent run through the loop and their shared session.
-            return new ToolRig { Tool = tool, Agent = agent, Session = session };
+            // What a test drives and reads back: the tool called directly, the agent run through the loop, what they wrote and their shared session.
+            return new ToolRig { Tool = tool, Agent = agent, Provider = provider, Session = session };
         }
     }
 }
