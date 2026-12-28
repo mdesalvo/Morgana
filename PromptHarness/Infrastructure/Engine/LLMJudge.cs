@@ -166,8 +166,13 @@ public sealed class LLMJudge
                 // One synchronous answer under the verdict's schema: the judge is an oracle, never a stream.
                 AgentResponse<JudgeVerdict> response = await agent.RunAsync<JudgeVerdict>(judgedTurn, session, VerdictSerializerOptions);
 
+                // A provider that ignores the schema lets its model wrap the verdict in a markdown fence, which would read as a judge out of reach.
+                string verdictJson = response.Text
+                    .Replace("```json", string.Empty)
+                    .Replace("```", string.Empty);
+
                 // An answer that still carries no verdict is an unusable one, retried like any other.
-                return response.Result ?? throw new JsonException("Judge returned no verdict");
+                return JsonSerializer.Deserialize<JudgeVerdict>(verdictJson, VerdictSerializerOptions) ?? throw new JsonException("Judge returned no verdict");
             }
             catch (Exception ex)
             {

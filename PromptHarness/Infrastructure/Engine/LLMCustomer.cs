@@ -64,8 +64,16 @@ public sealed class LLMCustomer
                 ("wishes", wishes), ("text", message.Text ?? string.Empty), ("forms", offeredForms)),
             serializerOptions: FormSerializerOptions);
 
+        // A provider that ignores the schema lets its model wrap the answers in a markdown fence, which would read as a form left unfilled.
+        string filledFormJson = response.Text
+            .Replace("```json", string.Empty)
+            .Replace("```", string.Empty);
+
+        // An empty answer pressed no button, so the run fails here instead of blaming the form.
+        FilledForm filledForm = JsonSerializer.Deserialize<FilledForm>(filledFormJson, FormSerializerOptions)
+            ?? throw new JsonException("fillForm: the customer returned no form");
+
         // The button is one of those on screen, whatever the customer answered.
-        FilledForm filledForm = response.Result;
         QuickReply chosenButton = formButtons.FirstOrDefault(button => string.Equals(button.Id, filledForm.ButtonId, StringComparison.Ordinal))
             ?? throw new InvalidOperationException($"fillForm: the customer chose '{filledForm.ButtonId}', which offers no form");
 
