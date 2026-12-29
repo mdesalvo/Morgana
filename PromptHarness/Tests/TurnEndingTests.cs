@@ -1,17 +1,19 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging.Abstractions;
 using Morgana.AI.Providers;
 using Morgana.AI.Services;
 using Morgana.AI.Tools;
+using Morgana.Contracts;
 using PromptHarness.Infrastructure;
 using Xunit;
 
 namespace PromptHarness.Tests;
 
 /// <summary>
-/// The group asserting what a presentation tool tells the model about the text of its turn and about a card it refuses.
+/// The group asserting what a presentation tool tells the model about the text of its turn and about a card or a button it refuses.
 /// A landing declaration reaches the model on the landing turn alone.
 /// The rich card's limit is measured as the prose states it: three sections nested below the card's own components pass and a fourth is refused.
 /// Deterministic and free: a scripted chat client stands behind the real tool loop and every literal a model sees is spelled out, so a changed contract shows.
@@ -125,6 +127,40 @@ public sealed class TurnEndingTests
             Assert.StartsWith("Error: Rich card exceeds maximum nesting depth of 3 (found: 4).", result?.ToString(), StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("""{"title":"placeholder","components":[]}""")]
+    [InlineData("""{"title":"x"}""")]
+    public async Task Rich_card_with_nothing_to_show_never_replaces_the_one_already_set(string emptyCard)
+    {
+        // The turn has already drawn the card the user is meant to read.
+        ToolRig rig = await ToolRig.CreateAsync(new ScriptedChatClient());
+        const string answeringCard = """{"title":"Moon Orchid","components":[{"type":"key_value","key":"Water","value":"Once a week"}]}""";
+        await rig.Tool.SetRichCard(answeringCard);
+
+        // The idle second call a model may add beside it.
+        object? result = await rig.Tool.SetRichCard(emptyCard);
+
+        // The model reads that the earlier card stands and the turn still holds that card.
+        Assert.Equal("Error: Rich card has no components. Nothing was changed: a card already set in this turn stays.", result?.ToString());
+        Assert.Equal(answeringCard, rig.Provider.GetFrameworkKeyValue(rig.Session, "rich_card"));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    [InlineData(null)]
+    public async Task Button_without_a_label_is_refused(string? label)
+    {
+        // The label comes from the model's own JSON, where it can be missing altogether.
+        ToolRig rig = await ToolRig.CreateAsync(new ScriptedChatClient());
+        QuickReply blankButton = new JsonObject { ["id"] = "order", ["label"] = label, ["value"] = "I want to order" }.Deserialize<QuickReply>()!;
+
+        // The good button beside it is not drawn either, so the model writes them again together.
+        object? result = await rig.Tool.SetQuickReplies([new QuickReply("stock", "Stock", "What do you have?"), blankButton]);
+        Assert.Equal("Error: No quick replies were set. Button 'order': its 'label' is empty.", result?.ToString());
+        Assert.Null(rig.Provider.GetFrameworkKeyValue(rig.Session, "quick_replies"));
+    }
+
     [Fact]
     public async Task Landing_declaration_reaches_the_model_on_the_landing_turn_alone()
     {
@@ -201,6 +237,9 @@ public sealed class TurnEndingTests
         /// <summary>The agent whose model is the scripted client behind the loop.</summary>
         public required ChatClientAgent Agent { get; init; }
 
+        /// <summary>The provider that holds what the tool sets during the turn.</summary>
+        public required MorganaAIContextProvider Provider { get; init; }
+
         /// <summary>The session that the tool reads and writes its context in.</summary>
         public required AgentSession Session { get; init; }
 
@@ -237,8 +276,8 @@ public sealed class TurnEndingTests
                 }
             });
 
-            // The three pieces a test drives: the tool called directly, the agent run through the loop and their shared session.
-            return new ToolRig { Tool = tool, Agent = agent, Session = session };
+            // The pieces a test drives: the tool called directly, the agent run through the loop, their shared session and the provider that reads it.
+            return new ToolRig { Tool = tool, Agent = agent, Provider = provider, Session = session };
         }
     }
 }

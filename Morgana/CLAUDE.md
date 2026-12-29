@@ -189,9 +189,9 @@ What must be known before touching it:
   conversation an exchange is served on: a partner's is namespaced under the issuer the filter
   proved, never the `contextId` the caller wrote. `MorganaHostedAgent` owns no model and `Ask`s the
   actor the router would have reached.
-- **The exchange leaves no trace.** The answering side runs on an ephemeral session nothing is
-  written to; the asking side strips the `consult_*` call and its result from its own history once
-  read, as a matched pair.
+- **Only the asking side remembers.** The answering side runs on an ephemeral session that
+  nothing is written to. The asking side keeps the `consult_*` call and its result in its own history, as it
+  keeps those of any tool: they are what its answer rests on when a later turn returns to it.
 - **Nothing is served on credit.** Behind this door a request reaches an agent with none of the
   guard, classifier and channel rate limit a user's path goes through, so `IPeerAdmissionService`
   bounds how many conversations a partner may **open** — the one limiter that **fails closed**. What a
@@ -440,7 +440,7 @@ names. Exporters configured under `Morgana:OpenTelemetry:Exporters`.
 
 ## Startup Validation
 
-Nine checks, each fatal, all guarding one failure shape: **a topology that validates cleanly and then
+Ten checks, each fatal, all guarding one failure shape: **a topology that validates cleanly and then
 fails or opens, silently.**
 
 1. Every configured intent has an agent and every agent an intent
@@ -450,9 +450,12 @@ fails or opens, silently.**
 5. Plugin `agents.json` files merge with no duplicated intent or prompt id and none declares `other`
    or a framework prompt id
 6. All three tiers declared, each naming a registered provider and carrying a `Connection`, none with a provider, model or used connection field left on its placeholder, each tier's model priced once its `models.json` entry and the tier's own `Pricing` are laid over each other, an Anthropic tier carrying an output ceiling, no provider registered twice, `ActorSystem:Tier` naming a tier
-7. Every admitted issuer — channel, partner and the ring alike — carries a name and a key of at least 256 bits and no name is admitted twice; every channel's `CallbackOrigins` is a bare http(s) origin
+7. Every admitted issuer — channel, partner and the ring alike — carries a name and a key of at least 256 bits, never a placeholder, while no name is admitted twice; every channel's `CallbackOrigins` is a bare http(s) origin
 8. `ValidateTrustConfiguration`: each `Partners[]` entry names somebody once, does something, is coherent per open direction and carries a key that can sign
 9. `ValidatePublishedAddress`: `PublicUrl`, where declared, is absolute, on a bearer-carrying scheme and names one interface
+10. `ConversationPersistence` names a `StoragePath` and a 256-bit `EncryptionKey`, neither left on its placeholder
+
+A check refuses by throwing an `InvalidOperationException` that names the fault: `Program.cs` prints that message alone and exits with code 1.
 
 **Where they run matters**: a refusal is a *startup* refusal only because `Program.cs` resolves the
 configuration and registry services immediately after building the container. Left lazy, the same

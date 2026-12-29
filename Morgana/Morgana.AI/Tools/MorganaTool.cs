@@ -113,11 +113,11 @@ public class MorganaTool
     // =========================================================================
 
     /// <summary>
-    /// Hands the conversation back to Morgana once the current turn ends.
+    /// Hands the conversation back to Morgana when the user takes their leave.
     /// An agent stays in service by default, so this out-of-band signal is the one declaration a turn makes about where the conversation goes next.
     /// </summary>
     /// <returns>The line confirming the hand-back.</returns>
-    [Description("Hands the conversation back to Morgana once this turn ends. You remain in service by default and need no call to stay: call this tool only when the user takes their leave of you. Call it before writing your text response: your farewell is the last thing in the turn. This tool call is the ONLY way to hand the conversation back: never write a marker, token, tag or symbol in your text to mean it. Quick replies and a rich card keep you in service whatever this tool says: a turn offering a choice awaits the answer.")]
+    [Description("Call this tool only when the user takes their leave of you: it hands the conversation back to Morgana. In every other turn you remain in service and need no call. Call it before writing your text response: your farewell is the last thing in the turn. Never write a marker, token, tag or symbol in your text to mean it. Quick replies and a rich card keep you in service whatever this tool says: a turn offering a choice awaits the answer.")]
     public async Task<object> SetTurnEnding()
     {
         // Read by the agent at the end of the turn, which is when the conversation actually returns to Morgana.
@@ -174,6 +174,16 @@ public class MorganaTool
             return "Warning: No quick replies were set (empty data).";
         }
 
+        // One blank button refuses them all: the user could not tell what pressing it would do.
+        QuickReply? blankQuickReply = quickReplies.FirstOrDefault(quickReply => string.IsNullOrWhiteSpace(quickReply.Label));
+        if (blankQuickReply != null)
+        {
+            toolLogger.LogWarning("SetQuickReplies called with a button without a label: '{Id}'", blankQuickReply.Id);
+
+            // Refused with the button at fault, so the model writes them again together.
+            return $"Error: No quick replies were set. Button '{blankQuickReply.Id}': its 'label' is empty.";
+        }
+
         // Kept in the turn's ephemeral context, where the agent reads them once the turn ends and attaches them to its answer.
         ToolContext ctx = getToolContext();
         await ctx.Provider.SetVariableAsync(ctx.Session, Constants.ContextKeys.QuickReplies,
@@ -189,7 +199,7 @@ public class MorganaTool
     // RICH CARD SYSTEM TOOL
     // =========================================================================
 
-    /// <summary>Attaches the card the channel draws below the turn's text, refusing one that does not parse or exceeds the card's limits.</summary>
+    /// <summary>Attaches the card the channel draws below the turn's text, refusing one that does not parse, holds nothing or exceeds the card's limits.</summary>
     /// <param name="richCard">The card as a JSON string: title, optional subtitle and components.</param>
     /// <returns>The line confirming the card; otherwise the reason it was refused.</returns>
     [Description("Render structured information as a visual card instead of a wall of text. Use for invoices, profiles, reports, comparisons — any data that benefits from visual hierarchy. Call this tool before writing your text response: the card renders below your message.\n\n=== ROOT STRUCTURE (MANDATORY) ===\n{\"title\": \"string (required)\", \"subtitle\": \"string (optional)\", \"components\": [array (required)]}\nRoot MUST carry 'title' and 'components'. NEVER 'sections', 'data' or any other wrapper.\n\n=== THE 8 COMPONENT TYPES ===\nCompose these like building blocks: pick each one by the SEMANTIC NATURE of the data (labeled field? prose? list? status? picture?), group related ones with 'section', separate groups with 'divider'.\n\n1. text_block — narrative prose: explanations, warnings, notes. Not for labeled data (use key_value) or item lists (use list).\n   content (string, required) · style (optional): \"normal\" (default) | \"bold\" | \"muted\" | \"small\"\n   {\"type\": \"text_block\", \"content\": \"⚠️ Payment is 53 days overdue. Late fees may apply.\", \"style\": \"bold\"}\n\n2. key_value — one labeled field: any \"Label: Value\" datum. For 2+ homogeneous fields side by side use grid instead.\n   key (string, required) · value (string, required) · emphasize (bool, optional, default false)\n   {\"type\": \"key_value\", \"key\": \"Due Date\", \"value\": \"15/12/2025\", \"emphasize\": true}\n\n3. divider — a horizontal rule between logical groups. Not between every component.\n   no properties\n   {\"type\": \"divider\"}\n\n4. list — an enumeration of related items: line items, steps, features. For labeled pairs use key_value or grid.\n   items (array of strings, required) · style (optional): \"bullet\" (default) | \"numbered\" | \"plain\"\n   {\"type\": \"list\", \"items\": [\"Premium 100Mbps Plan: €90.00\", \"Static IP: €5.00\"], \"style\": \"bullet\"}\n\n5. section — a nestable container grouping components under a heading.\n   title (string, required) · subtitle (string, optional) · components (array, required)\n   Max depth 3 from root: components > section > section > section is allowed, a fourth level is not.\n   {\"type\": \"section\", \"title\": \"Billing Details\", \"components\": [{\"type\": \"key_value\", \"key\": \"Period\", \"value\": \"October 2025\"}]}\n\n6. grid — a compact multi-column layout for homogeneous key-value pairs (profile fields, quarterly figures). Items are simple pairs only, never nested content.\n   columns (integer, required, 2-4 recommended) · items (array of {\"key\", \"value\"}, required)\n   {\"type\": \"grid\", \"columns\": 3, \"items\": [{\"key\": \"Q1\", \"value\": \"€45K\"}, {\"key\": \"Q2\", \"value\": \"€52K\"}, {\"key\": \"Q3\", \"value\": \"€48K\"}]}\n\n7. badge — a short status or category tag: Paid, Overdue, Priority, Draft.\n   text (string, required) · variant (optional): \"success\" (positive: Paid, Active) | \"warning\" (attention: Pending, Due Soon) | \"error\" (negative: Overdue, Failed) | \"info\" (New, Beta) | \"neutral\" (default, no semantics)\n   {\"type\": \"badge\", \"text\": \"Overdue\", \"variant\": \"error\"}\n\n8. image — a picture from a URL. Whenever tool output carries an image URL, use this component and NEVER a markdown link inside a text_block.\n   src (string, required) · alt (string, recommended) · caption (string, optional) · size (optional): \"small\" (200px) | \"medium\" (400px, default) | \"large\" (600px) | \"full\" (container width)\n   {\"type\": \"image\", \"src\": \"https://example.com/product.jpg\", \"alt\": \"Premium Widget Model X\", \"caption\": \"In store - €49.99\", \"size\": \"medium\"}\n\n=== RULES ===\nEvery component object carries 'type' as its FIRST property and that type is exactly one of the eight above. Serialize the whole structure to a JSON string before passing it to the tool.\n\n=== EXAMPLES ===\n\nFlat (user profile):\n{\"title\": \"User Profile\", \"subtitle\": \"Account #USR-123\", \"components\": [{\"type\": \"image\", \"src\": \"https://example.com/avatar.jpg\", \"alt\": \"User avatar\", \"size\": \"small\"}, {\"type\": \"key_value\", \"key\": \"Name\", \"value\": \"[User Name]\"}, {\"type\": \"key_value\", \"key\": \"Member Since\", \"value\": \"January 2023\"}, {\"type\": \"divider\"}, {\"type\": \"badge\", \"text\": \"Active\", \"variant\": \"success\"}]}\n\nNested (invoice with sections):\n{\"title\": \"Invoice INV-2025-001\", \"subtitle\": \"Due 15/12/2025\", \"components\": [{\"type\": \"section\", \"title\": \"Billing Details\", \"components\": [{\"type\": \"key_value\", \"key\": \"Customer\", \"value\": \"[Company Name]\"}, {\"type\": \"key_value\", \"key\": \"Status\", \"value\": \"Pending\", \"emphasize\": true}]}, {\"type\": \"divider\"}, {\"type\": \"section\", \"title\": \"Line Items\", \"components\": [{\"type\": \"list\", \"items\": [\"Premium 100Mbps Plan: €90.00\", \"Installation Fee: €35.00\"], \"style\": \"bullet\"}]}, {\"type\": \"divider\"}, {\"type\": \"key_value\", \"key\": \"TOTAL\", \"value\": \"€130.00\", \"emphasize\": true}]}")]
@@ -202,11 +212,18 @@ public class MorganaTool
             RichCard? parsedRichCard = JsonSerializer.Deserialize<RichCard>(
                 richCard, Records.DefaultJsonSerializerOptions);
 
-            // A JSON null is no card: the model reads the refusal and the turn keeps no card.
+            // A JSON null is no card.
             if (parsedRichCard == null)
             {
                 toolLogger.LogWarning("SetRichCard called with invalid JSON structure");
                 return "Error: Rich card JSON structure is invalid.";
+            }
+
+            // An empty card would replace the one already set in this turn.
+            if (parsedRichCard.Components is not { Count: > 0 })
+            {
+                toolLogger.LogWarning("SetRichCard called with no components: '{Title}'", parsedRichCard.Title);
+                return "Error: Rich card has no components. Nothing was changed: a card already set in this turn stays.";
             }
 
             // The card's own components are level 0 and each section opens one more, up to the three levels every channel renders.
@@ -242,7 +259,7 @@ public class MorganaTool
         }
         catch (JsonException ex)
         {
-            // A card that is not valid JSON is refused: the model reads the fact and the turn keeps no card.
+            // A card that is not valid JSON is refused.
             toolLogger.LogError(ex, "Failed to parse rich card JSON in SetRichCard");
             return "Error: Rich card JSON format is invalid. Please check the structure and try again.";
         }

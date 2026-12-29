@@ -5,6 +5,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [1.1.0] - UNDER DEVELOPMENT
+### 🐛 Fixed
+- A storage path left on its placeholder became the folder of the conversations
+- An encryption key left on its placeholder was refused with an obscure error
+- An agent could disown a true answer at the next turn, since it did not remember what a colleague had told it
+- An agent could take leave of a user who had only asked a question
+- A rich card could be replaced by an empty one before the user saw it
+- A quick reply could reach the user without a label
+
+### 📦 Dependencies
+- Updated `Microsoft.Extensions.AI` to 10.11.1
+- Updated `Microsoft.IdentityModel.JsonWebTokens` to 8.26.0, which leaves behind a vulnerable package (GHSA-jhxf-6qff-p2jg)
+
+
 ## [1.0.0] - 2026-12-04
 ## **Morgana turns one. Twelve moons after her first spell she is ready to help you take care of your customers through her benevolent magic!  🧙‍ 🪄 🔮**
 

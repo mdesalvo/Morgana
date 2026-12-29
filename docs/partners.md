@@ -79,7 +79,7 @@ A faraway witch reaches mine without passing through the guard and the message l
 - **A secret per coven.** Nobody but that coven can sign its questions. My mirrors' keys never open this door.
 - **A ceiling.** A faraway coven may open only so many conversations an hour. When I cannot check the count, I refuse.
 - **A guard of its own.** My PeerGuard reads every question before my witch does and refuses anything that tries to steer her.
-- **No traces left.** My witch answers on a page that is torn out right afterwards and the asking witch removes the exchange from her notebook once she has read the answer. Neither conversation fills up with the other coven's words.
+- **Only the asker remembers.** My witch answers on a page that is torn out right afterwards, so nothing of the question stays with her. The witch who asked keeps the answer in her own notebook, encrypted like the rest of it: that is how she can stand by what she told you when you come back to it.
 - **Nobody else sets my voice.** A faraway coven cannot change my language, my tone or my rules. A question that tries is refused.
 
 ## How a witch knows whom to consult
