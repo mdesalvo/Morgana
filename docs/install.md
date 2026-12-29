@@ -92,6 +92,9 @@ The names are the same for every vendor: I hand your choice over in the words th
 > **On Ollama always state it.** Several of its cloud models think at their highest unless they are told otherwise, so my smallest chore would be slow and dear. Models have steps of their own too: one that is asked for a step that it does not have goes back to its habit. Ollama's `/api/show` lists the steps of a model under `thinking`. To use one by its own name, such as `max` or `true`, write `Options__AdditionalProperties__think` in place of `Options__Reasoning__Effort`.
 {: .tip}
 
+> **Choose a model that can carry me.** My prose is dense: every request brings many instructions to hold together and several tools to call at the right moment. As a rule of thumb, look for a model with tool calling and at least 30 billion parameters. A smaller one may answer with confidence without ever calling a tool, so your customers would read figures that nobody looked up. `gemma4:31b` is the smallest that has served me quite well.
+{: .tip}
+
 With Ollama's cloud, `gemma4` can serve all three levels. It has no steps, only thinking on or off: off it is quick at my chores, on it gives my witches the care that they need. In `.env` each level names it:
 
 ```bash
