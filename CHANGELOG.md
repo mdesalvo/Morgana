@@ -34,7 +34,6 @@ Morgana breathes, turns her head and changes expression in her painted room. **E
 - An agent could take leave of a user who had only asked a question
 - A rich card could be replaced by an empty one before the user saw it
 - A quick reply could reach the user without a label
-- An honest MCP server could be refused because a description told when to call its tool
 
 ### 📦 Dependencies
 - Updated `Microsoft.Extensions.AI` to 10.11.1

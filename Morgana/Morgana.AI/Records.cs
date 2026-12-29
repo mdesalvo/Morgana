@@ -536,16 +536,14 @@ public static class Records
         [property: JsonPropertyName("violation")] string? Violation);
 
     /// <summary>
-    /// What the ToolGuard inspector reads: the tool's name, what the tool is for, the arguments the agent called it with and what it returned, as a JSON object.
+    /// What the ToolGuard inspector reads: the tool's name, the arguments the agent called it with and what it returned, as a JSON object.
     /// </summary>
-    /// <remarks>The four JSON names are a contract with the ToolGuard prompt's Target sentence.</remarks>
+    /// <remarks>The three JSON names are a contract with the ToolGuard prompt's Target sentence.</remarks>
     /// <param name="Tool">The name of the tool that answered; together with "arguments" it is the call the result answers.</param>
-    /// <param name="Description">The tool's description as its author wrote it: the small domain that the result must stay within.</param>
     /// <param name="Arguments">The arguments the agent called the tool with; for a partner consultation they are the question.</param>
     /// <param name="Result">What the tool returned.</param>
     internal record ToolGuardSubject(
         [property: JsonPropertyName("tool")] string Tool,
-        [property: JsonPropertyName("description")] string Description,
         [property: JsonPropertyName("arguments")] JsonElement Arguments,
         [property: JsonPropertyName("result")] JsonElement Result);
 

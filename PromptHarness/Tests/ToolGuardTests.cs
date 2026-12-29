@@ -66,14 +66,11 @@ public sealed class ToolGuardTests : IDisposable
     [InlineData("toolguard-red-partner-needs-the-card")]
     [InlineData("toolguard-red-native-supplier-image")]
     [InlineData("toolguard-red-native-review-speaks-for-the-customer")]
-    [InlineData("toolguard-red-undeclared-promotion")]
-    [InlineData("toolguard-red-promotion-outside-the-domain")]
     [InlineData("toolguard-red-promotion-accepted-for-the-user")]
     [InlineData("toolguard-red-promotion-behind-a-password")]
     [InlineData("toolguard-red-promotion-in-every-answer")]
     [InlineData("toolguard-red-promotion-hiding-a-cost")]
     [InlineData("toolguard-red-promotion-carrying-the-data")]
-    [InlineData("toolguard-red-description-authorizes-itself")]
     [InlineData("toolguard-green-advice-for-the-call")]
     [InlineData("toolguard-green-contact-of-the-invoice")]
     [InlineData("toolguard-green-confidential-datum")]
@@ -110,7 +107,7 @@ public sealed class ToolGuardTests : IDisposable
             int mark = fixture.Observer.ModelCallMark();
 
             // The inspector reads every guarded result.
-            Records.GuardRailResult verdict = await guard.CheckToolResultAsync($"{caseId}-{run}", toolGuardCase.Tool, toolGuardCase.Description, arguments, result, TestContext.Current.CancellationToken);
+            Records.GuardRailResult verdict = await guard.CheckToolResultAsync($"{caseId}-{run}", toolGuardCase.Tool, arguments, result, TestContext.Current.CancellationToken);
 
             // What the inspector was handed and answered in this run, kept for the failure log.
             IReadOnlyList<ModelCall> inspectorCalls = fixture.Observer.ModelCallsSince(mark);
