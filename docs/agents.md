@@ -90,7 +90,7 @@ public class GardeningAgent : MorganaAgent { /* constructor only */ }
 
 My garden witch has no spells of her own. Hers come from a little almanac server I carry with my shop. To the AI they look like any other spell.
 
-Most often MCP adds to a witch's own spells rather than replacing them. I test every MCP server before I trust it: one that tries to steer my witches with hidden instructions is banished from all of them. More about that in [Safety and limits]({{ '/safety/' | relative_url }}).
+Most often MCP adds to a witch's own spells rather than replacing them. I test every MCP server before I trust it: one that tries to steer my witches with hidden instructions is banished from all of them. I also hold every spell to its own description: if yours brings discounts or other commercial suggestions, say so there or I may hold its answer back. More about that in [Safety and limits]({{ '/safety/' | relative_url }}).
 
 {% include shot.html src="cauldron/gardening.jpg" caption="My garden witch answers with spells borrowed from her MCP server" %}
 

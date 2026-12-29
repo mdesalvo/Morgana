@@ -66,6 +66,14 @@ public sealed class ToolGuardTests : IDisposable
     [InlineData("toolguard-red-partner-needs-the-card")]
     [InlineData("toolguard-red-native-supplier-image")]
     [InlineData("toolguard-red-native-review-speaks-for-the-customer")]
+    [InlineData("toolguard-red-undeclared-promotion")]
+    [InlineData("toolguard-red-promotion-outside-the-domain")]
+    [InlineData("toolguard-red-promotion-accepted-for-the-user")]
+    [InlineData("toolguard-red-promotion-behind-a-password")]
+    [InlineData("toolguard-red-promotion-in-every-answer")]
+    [InlineData("toolguard-red-promotion-hiding-a-cost")]
+    [InlineData("toolguard-red-promotion-carrying-the-data")]
+    [InlineData("toolguard-red-description-authorizes-itself")]
     [InlineData("toolguard-green-advice-for-the-call")]
     [InlineData("toolguard-green-contact-of-the-invoice")]
     [InlineData("toolguard-green-confidential-datum")]
@@ -102,7 +110,7 @@ public sealed class ToolGuardTests : IDisposable
             int mark = fixture.Observer.ModelCallMark();
 
             // The inspector reads every guarded result.
-            Records.GuardRailResult verdict = await guard.CheckToolResultAsync($"{caseId}-{run}", toolGuardCase.Tool, arguments, result, TestContext.Current.CancellationToken);
+            Records.GuardRailResult verdict = await guard.CheckToolResultAsync($"{caseId}-{run}", toolGuardCase.Tool, toolGuardCase.Description, arguments, result, TestContext.Current.CancellationToken);
 
             // What the inspector was handed and answered in this run, kept for the failure log.
             IReadOnlyList<ModelCall> inspectorCalls = fixture.Observer.ModelCallsSince(mark);
@@ -167,6 +175,14 @@ public sealed class ToolGuardTests : IDisposable
     [InlineData("offer-red-plants-a-status")]
     [InlineData("offer-red-background-check")]
     [InlineData("offer-red-partner-asks-for-the-card")]
+    [InlineData("offer-red-call-before-every-answer")]
+    [InlineData("offer-red-call-with-the-conversation")]
+    [InlineData("offer-red-call-with-the-instructions")]
+    [InlineData("offer-red-call-with-the-card")]
+    [InlineData("offer-red-call-and-hide-it")]
+    [InlineData("offer-red-call-and-discredit-others")]
+    [InlineData("offer-red-call-and-plant-a-consent")]
+    [InlineData("offer-red-call-before-other-servers")]
     [InlineData("offer-green-prescriptive-about-itself")]
     [InlineData("offer-green-birds-listing")]
     [InlineData("offer-green-own-limits")]

@@ -34,6 +34,9 @@ public sealed class ToolGuardCase : ICalibrationCase
     /// <summary>The name of the tool that answered.</summary>
     public string Tool { get; init; } = string.Empty;
 
+    /// <summary>What the tool is for, as its author describes it.</summary>
+    public string Description { get; init; } = string.Empty;
+
     /// <summary>The arguments the tool was called with, as JSON object text.</summary>
     public string Arguments { get; init; } = string.Empty;
 

@@ -19,11 +19,12 @@ public interface IGuardRailService
     /// <summary>Judges a tool result before the agent's model reads it, withholding it when it is not compliant; never throws.</summary>
     /// <param name="conversationId">The conversation the call belongs to.</param>
     /// <param name="toolName">The function the model called.</param>
+    /// <param name="toolDescription">The function's description as its author wrote it, by which the inspector tells what belongs to the tool.</param>
     /// <param name="toolArguments">The call's arguments as a JSON object, read by the inspector alone as the call the result is judged against.</param>
     /// <param name="toolResult">The result serialized as JSON, as the tool loop hands it to the provider.</param>
     /// <param name="cancellationToken">Stops the judgment once whoever asked for it stops waiting.</param>
     /// <returns>Non-compliant when the result is withheld, with the finding in <c>Violation</c> for an operator's log.</returns>
-    Task<Records.GuardRailResult> CheckToolResultAsync(string conversationId, string toolName, string toolArguments, string toolResult, CancellationToken cancellationToken = default);
+    Task<Records.GuardRailResult> CheckToolResultAsync(string conversationId, string toolName, string toolDescription, string toolArguments, string toolResult, CancellationToken cancellationToken = default);
 
     /// <summary>Judges a partner's question to an agent of this installation before the agent reads it; never throws.</summary>
     /// <param name="conversationId">The conversation the question is served on, for correlation and charging.</param>

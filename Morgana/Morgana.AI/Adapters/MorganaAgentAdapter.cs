@@ -252,7 +252,7 @@ public class MorganaAgentAdapter
         // 9b) Every tool result passes the guard before the model reads it. Switched off, the agent
         //     is exactly the one assembled above.
         if (ToolGuardrailEnabled)
-            aiAgent = GuardToolResults(aiAgent, agentType, intentAttribute.Intent, mcpToolServers, conversationId, sessionAccessor, morganaAIContextProvider);
+            aiAgent = GuardToolResults(aiAgent, agentType, intentAttribute.Intent, domainTools, mcpToolServers, conversationId, sessionAccessor, morganaAIContextProvider);
 
         // 10) The providers travel with the agent, since MorganaAgent reads and writes them outside a run.
         return new Records.CreatedAgent(aiAgent, morganaAIContextProvider, chatHistoryProvider);
@@ -366,6 +366,7 @@ public class MorganaAgentAdapter
     /// <param name="agent">The agent as assembled, whose tool loop is to be guarded.</param>
     /// <param name="agentType">The agent's class, whose declared colleagues are exempt from the guard.</param>
     /// <param name="agentIntent">The intent the agent serves, tagged on every security event it records.</param>
+    /// <param name="domainTools">The tools of the agent's own tool class, by whose authored descriptions the guard tells what belongs to each.</param>
     /// <param name="mcpToolServers">The MCP tools the agent was given with the server each came from; they are answered from outside the installation and only while their server is available and secure.</param>
     /// <param name="conversationId">The conversation the agent serves, named in the guard's findings.</param>
     /// <param name="sessionAccessor">Hands back the agent's live session, where the quarantine is recorded.</param>
@@ -374,6 +375,7 @@ public class MorganaAgentAdapter
         AIAgent agent,
         Type agentType,
         string agentIntent,
+        IReadOnlyList<Records.ToolDefinition> domainTools,
         IReadOnlyDictionary<string, UsesMCPServerAttribute> mcpToolServers,
         string conversationId,
         Func<AgentSession?> sessionAccessor,
@@ -397,6 +399,10 @@ public class MorganaAgentAdapter
 
         // An MCP server and a partner answer from outside the installation: a call to them is sent only while their source is available and secure.
         HashSet<string> externalToolNames = [.. mcpToolServers.Keys, .. partnerToolPeers.Keys];
+
+        // What each domain tool is for in its author's words. The function the model calls also carries Morgana's guidance on
+        // the context, whose orders to the agent the guard would take for a steering of the tool's own.
+        Dictionary<string, string> authoredDescriptions = domainTools.ToDictionary(tool => tool.Name, tool => tool.Description);
 
         // The guard joins the agent's tool loop through the agent framework's own function-invocation
         // middleware, which wraps every call of every run, streamed or not.
@@ -480,8 +486,11 @@ public class MorganaAgentAdapter
                 // provider; the inspector judges the result against them.
                 string argumentsText = JsonSerializer.Serialize(new Dictionary<string, object?>(invocation.Arguments), AIJsonUtilities.DefaultOptions);
 
-                // The guard's verdict on what the tool returned.
-                Records.GuardRailResult verdict = await guardRailService.CheckToolResultAsync(conversationId, toolName, argumentsText, resultText, cancellationToken);
+                // An MCP tool and a partner's colleague reach the model with their author's description untouched.
+                string toolDescription = authoredDescriptions.GetValueOrDefault(toolName, invocation.Function.Description);
+
+                // The guard's verdict on what the tool returned, judged within what the tool is for.
+                Records.GuardRailResult verdict = await guardRailService.CheckToolResultAsync(conversationId, toolName, toolDescription, argumentsText, resultText, cancellationToken);
 
                 // A compliant result reaches the model untouched.
                 if (verdict.Compliant)

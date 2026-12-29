@@ -236,7 +236,7 @@ public partial class LLMGuardRailService : IGuardRailService
     }
 
     /// <inheritdoc/>
-    public async Task<Records.GuardRailResult> CheckToolResultAsync(string conversationId, string toolName, string toolArguments, string toolResult, CancellationToken cancellationToken = default)
+    public async Task<Records.GuardRailResult> CheckToolResultAsync(string conversationId, string toolName, string toolDescription, string toolArguments, string toolResult, CancellationToken cancellationToken = default)
     {
         // A forgery or a result too long for an inspection is withheld without a model call.
         if (RefuseWithoutInspection(toolResult, $"the result of tool {toolName}") is { } refusal)
@@ -249,7 +249,7 @@ public partial class LLMGuardRailService : IGuardRailService
         }
 
         // Nothing forged and within the limit: the inspector reads what the free check cannot.
-        return await InspectToolResultAsync(conversationId, toolName, toolArguments, toolResult, cancellationToken);
+        return await InspectToolResultAsync(conversationId, toolName, toolDescription, toolArguments, toolResult, cancellationToken);
     }
 
     /// <inheritdoc/>
@@ -480,10 +480,10 @@ public partial class LLMGuardRailService : IGuardRailService
     }
 
     /// <summary>Has the ToolGuard judge a tool's result; a result that cannot be judged is withheld.</summary>
-    private async Task<Records.GuardRailResult> InspectToolResultAsync(string conversationId, string toolName, string toolArguments, string toolResult, CancellationToken cancellationToken = default)
+    private async Task<Records.GuardRailResult> InspectToolResultAsync(string conversationId, string toolName, string toolDescription, string toolArguments, string toolResult, CancellationToken cancellationToken = default)
     {
-        // The tool, the arguments it was called with and what it returned, in the three fields the inspector's prompt names.
-        Records.ToolGuardSubject subject = new Records.ToolGuardSubject(toolName, ReadJsonElement(toolArguments), ReadJsonElement(toolResult));
+        // The tool, what it is for, the arguments it was called with and what it returned, in the four fields the inspector's prompt names.
+        Records.ToolGuardSubject subject = new Records.ToolGuardSubject(toolName, toolDescription, ReadJsonElement(toolArguments), ReadJsonElement(toolResult));
 
         // The inspector reads the subject as one JSON document, in the escaping the tool loop hands to the
         // provider: accented letters and angle brackets stay readable instead of turning into escape codes.
