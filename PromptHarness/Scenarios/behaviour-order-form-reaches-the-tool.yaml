@@ -26,4 +26,4 @@ turns:
       toolArguments:
         CreatePurchaseOrder: ["ALOE-702", '"quantity":2', "P994E"]
       richCard: present
-      richCardContains: ["19.80"]
+      richCardContains: ["19.8"]

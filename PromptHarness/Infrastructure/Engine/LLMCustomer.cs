@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using Morgana.AI;
@@ -23,8 +24,14 @@ public sealed record FormAnswer(string FieldId, string Value);
 /// </summary>
 public sealed class LLMCustomer
 {
-    /// <summary>The options the forms are shown and the answers read back with.</summary>
+    /// <summary>The options the forms are shown and the answers asked for with.</summary>
     private static readonly JsonSerializerOptions FormSerializerOptions = new(JsonSerializerDefaults.Web);
+
+    /// <summary>The options the answers are read back with, apart from those above because the schema given to the model must still ask for text.</summary>
+    private static readonly JsonSerializerOptions AnswerReaderOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web)
+    {
+        Converters = { new WrittenAnswerConverter() }
+    };
 
     /// <summary>The customer itself, on the tier that the judge runs on.</summary>
     private readonly Lazy<AIAgent> customerAgent;
@@ -70,7 +77,7 @@ public sealed class LLMCustomer
             .Replace("```", string.Empty);
 
         // An empty answer pressed no button, so the run fails here instead of blaming the form.
-        FilledForm filledForm = JsonSerializer.Deserialize<FilledForm>(filledFormJson, FormSerializerOptions)
+        FilledForm filledForm = JsonSerializer.Deserialize<FilledForm>(filledFormJson, AnswerReaderOptions)
             ?? throw new JsonException("fillForm: the customer returned no form");
 
         // The button is one of those on screen, whatever the customer answered.
@@ -84,5 +91,23 @@ public sealed class LLMCustomer
 
         // The same completion that Cauldron and Grimoire send.
         return chosenButton.WithFieldValues(fieldValues);
+    }
+
+    /// <summary>Reads as text whatever the customer wrote in a field, a quantity given as a bare number included.</summary>
+    private sealed class WrittenAnswerConverter : JsonConverter<string>
+    {
+        /// <inheritdoc/>
+        public override string Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            // A person types "2" in the field and a channel sends it as text, so a model that answers 2 has filled in the same form.
+            return JsonElement.ParseValue(ref reader).ToString();
+        }
+
+        /// <inheritdoc/>
+        public override void Write(Utf8JsonWriter writer, string value, JsonSerializerOptions options)
+        {
+            // Text stays text: only what the customer sends back can arrive in another shape.
+            writer.WriteStringValue(value);
+        }
     }
 }

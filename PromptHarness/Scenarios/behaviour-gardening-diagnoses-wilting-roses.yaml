@@ -15,4 +15,4 @@ turns:
       # The customer never needs a sku, so none reaches the screen.
       textNotContains: ["RSE-100"]
     judge:
-      - "The response names watering as a possible cause of the wilting."
+      - "The response says that too little water is a possible cause of the wilting."
