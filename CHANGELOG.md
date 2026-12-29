@@ -30,6 +30,10 @@ Morgana breathes, turns her head and changes expression in her painted room. **E
 - A Morgana with no agents let the user go on writing, spending a turn on the same answer every time
 - A storage path left on its placeholder became the folder of the conversations
 - An encryption key left on its placeholder was refused with an obscure error
+- An agent could disown a true answer at the next turn, since it did not remember what a colleague had told it
+- An agent could take leave of a user who had only asked a question
+- A rich card could be replaced by an empty one before the user saw it
+- A button could reach the user without a label
 
 ### 📦 Dependencies
 - Updated `Microsoft.Extensions.AI` to 10.11.1
