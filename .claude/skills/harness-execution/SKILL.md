@@ -105,9 +105,9 @@ Activated when the user says things like:
    PromptHarness/PromptHarness.csproj && dotnet build PromptHarness/PromptHarness.csproj` fixes it.
 
 5. **Run each selected group** with `Harness__DefaultRuns=N Harness__DefaultMinPasses=M` plus its
-   own extra flags, **one `dotnet test` invocation per group, strictly one at a time**. Filters are
-   never combined, because nine groups carry a boot-time knob that the others must not see. The
-   invocations are never parallelised either: they share one csproj, so two concurrent runs fight over
+   own extra flags, **one `dotnet test` invocation per group, one group at a time**. Filters are
+   never combined, because nine groups carry a boot-time knob that the others must not see. On the
+   host the invocations are never parallelised either: they share one csproj, so two concurrent runs fight over
    the same `bin`/`obj` and the gardening server of each wants port 5006.
 
    **When the run covers more than one provider it advances by group, never by provider**, as
@@ -115,6 +115,8 @@ Activated when the user says things like:
    deterministic groups once, then each billed group on every provider before the next one starts. The
    tiers of a provider go in as environment variables of that single command, read from the settings
    file that the user names and never printed. Each provider gets its own `Harness__HarnessDirectory`.
+   The providers of one group run side by side, one container each, started some twelve seconds apart: the
+   same section says what each container mounts.
 
    **A red blocks.** Complete the group on the remaining providers, report the comparison and stop:
    the next group starts on the user's word alone. After a change to the prose the run goes back to
