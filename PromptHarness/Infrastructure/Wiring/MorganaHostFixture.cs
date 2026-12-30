@@ -224,7 +224,7 @@ public sealed class MorganaHostFixture : IAsyncLifetime
         // The judge runs on the instance's own tiers and its logging stays silent.
         judgeLoggerFactory = LoggerFactory.Create(logging => logging.ClearProviders());
 
-        // The judge's own calls are evidence of a failing run too, so its configuration records their content.
+        // The judge's own calls are evidence of a run too, so its configuration records their content.
         IConfiguration judgeConfiguration = new ConfigurationBuilder()
             .AddConfiguration(Configuration)
             .AddInMemoryCollection([new KeyValuePair<string, string?>("Morgana:OpenTelemetry:EnableSensitiveData", "true")])
@@ -392,7 +392,7 @@ public sealed class MorganaHostFixture : IAsyncLifetime
         Environment.SetEnvironmentVariable("Morgana__ActorSystem__EnableUserGuardrail", Options.EnableUserGuardrail ? "true" : "false");
         Environment.SetEnvironmentVariable("Morgana__ActorSystem__EnablePeerGuardrail", Options.EnablePeerGuardrail ? "true" : "false");
 
-        // Every LLM span carries what the model was handed and answered, so a failing run keeps its own
+        // Every LLM span carries what the model was handed and answered, so every run keeps its own
         // evidence. The exporters are off, so none of it leaves the process.
         Environment.SetEnvironmentVariable("Morgana__OpenTelemetry__EnableSensitiveData", "true");
 

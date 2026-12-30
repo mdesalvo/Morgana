@@ -10,9 +10,9 @@ namespace PromptHarness.Infrastructure.Engine;
 /// <summary>Outcome of a single replay of a scenario.</summary>
 /// <param name="Index">1-based run number.</param>
 /// <param name="Failures">Violated expectations; empty when the run passed.</param>
-/// <param name="Transcript">Per-turn rendering of what happened, attached to failing runs.</param>
+/// <param name="Transcript">Per-turn rendering of what happened.</param>
 /// <param name="Tokens">Token usage summed over the run's turns, the judge's calls excluded as the harness's cost and not Morgana's.</param>
-/// <param name="Turns">Every turn played, kept whole so a failing run's model calls can be written out.</param>
+/// <param name="Turns">Every turn played, kept whole so the run's model calls can be written out.</param>
 /// <param name="ModelCalls">The LLM calls of a run made of no turns, as a calibration case that asks a guard directly; a run made of turns carries its calls on each turn instead.</param>
 /// <param name="ConversationDatabase">The host's database of the run's conversation; null when the run opened none.</param>
 public sealed record RunOutcome(
@@ -61,44 +61,54 @@ public sealed record ScenarioOutcome(ScenarioDefinition Scenario, int Required, 
          + $"per run: {CallsPerRun:F1} LLM calls, in={InputTokensPerRun}, out={OutputTokensPerRun}, "
          + $"cacheRead={(Runs.Count == 0 ? 0 : TotalTokens.CacheReadTokens / Runs.Count)}";
 
-    /// <summary>The file, beside the failure reports, that keeps a run's conversation; null when the run opened none.</summary>
-    public string? KeptDatabaseName(RunOutcome run) =>
-        run.ConversationDatabase is null ? null : $"{Scenario.Id}.run{run.Index}.sqlite";
+    /// <summary>The name, less its extension, of the files that keep a run's evidence.</summary>
+    public string EvidenceName(RunOutcome run) =>
+        // The outcome is in the name, so a listing of the folder already tells the runs that held from those that did not.
+        $"{Scenario.Id}.run{run.Index}.{(run.Passed ? "passed" : "failed")}";
+
+    /// <summary>The scenario's result against its threshold, in one line.</summary>
+    public string Verdict() =>
+        $"Scenario '{Scenario.Id}': {Passes}/{Runs.Count} runs passed, {Required} required.";
 
     /// <summary>Human-readable report, printed on failure.</summary>
     public string Report()
     {
         // The verdict, what the scenario protects and what a run costs, ahead of the runs that failed.
         StringBuilder report = new StringBuilder();
-        report.AppendLine(CultureInfo.InvariantCulture, $"Scenario '{Scenario.Id}': {Passes}/{Runs.Count} runs passed, {Required} required.");
+        report.AppendLine(Verdict());
         report.AppendLine(Scenario.Description);
         report.AppendLine(CultureInfo.InvariantCulture, $"Tokens per run: {CallsPerRun:F1} LLM calls, in={InputTokensPerRun}, out={OutputTokensPerRun}, cacheRead={(Runs.Count == 0 ? 0 : TotalTokens.CacheReadTokens / Runs.Count)}");
 
-        // Only the failing runs get a section: one that failed under a cleared threshold is still worth reading, while
-        // a passing run adds nothing a reader needs to diagnose what went wrong.
+        // Only the failing runs are printed: a red test is read for what went wrong, while the runs that held are on disk to be compared with.
         foreach (RunOutcome run in Runs.Where(run => !run.Passed))
         {
-            // The run's number, which also names its section of the model report.
             report.AppendLine();
-            report.AppendLine(CultureInfo.InvariantCulture, $"--- run {run.Index} ---");
-
-            // The conversation's own database is named here, so whoever reads the failure opens it without searching.
-            if (KeptDatabaseName(run) is { } databaseName)
-                report.AppendLine(CultureInfo.InvariantCulture, $"conversation: {databaseName}");
-
-            // Each expectation the run violated, on a line of its own.
-            foreach (string failure in run.Failures)
-                report.AppendLine(CultureInfo.InvariantCulture, $"  ✗ {failure}");
-
-            // The whole conversation follows the failures, so the reader sees what produced them.
-            foreach (string turn in run.Transcript)
-            {
-                report.AppendLine();
-                report.AppendLine(turn);
-            }
+            report.Append(Report(run));
         }
 
         // The report the failing test prints.
+        return report.ToString();
+    }
+
+    /// <summary>Human-readable report of one run: what it violated, if anything, then its whole conversation.</summary>
+    public string Report(RunOutcome run)
+    {
+        // The run is headed by the name of its files, so whoever reads it opens its model calls and its conversation without searching.
+        StringBuilder report = new StringBuilder();
+        report.AppendLine(CultureInfo.InvariantCulture, $"--- {EvidenceName(run)} ---");
+
+        // Each expectation the run violated, on a line of its own.
+        foreach (string failure in run.Failures)
+            report.AppendLine(CultureInfo.InvariantCulture, $"  ✗ {failure}");
+
+        // The whole conversation follows the failures, so the reader sees what produced them.
+        foreach (string turn in run.Transcript)
+        {
+            report.AppendLine();
+            report.AppendLine(turn);
+        }
+
+        // The run's section, printed by a red test and kept on disk for every run.
         return report.ToString();
     }
 }
@@ -170,11 +180,10 @@ public sealed class ScenarioRunner
         // written there would resurface inside the next turn's captured log.
         TestContext.Current.TestOutputHelper?.WriteLine($"[Harness] {outcome.Summary()}");
 
-        // Both writers run regardless of pass/fail — the journey row is written every time (a
-        // phase's history includes its failures) and the failure log self-manages whether to
-        // write or delete based on whether every run held.
+        // Both writers run whatever the outcome: a phase's history includes its failures and
+        // the evidence of a run that held is what a later regression is compared with.
         HarnessWriter.Write(outcome, llmDescriptor, options.Phase, options.HarnessDirectory);
-        FailureLog.Write(outcome, options.Phase, options.HarnessDirectory);
+        RunLog.Write(outcome, options.Phase, options.HarnessDirectory);
 
         // The outcome the test asserts on and prints when it fails.
         return outcome;
@@ -256,7 +265,7 @@ public sealed class ScenarioRunner
                 lastReceived = message;
                 TurnResult turn = await observer.CompleteTurnAsync(scope, say, message);
 
-                // The turn joins the transcript a failing run prints and the turns whose model calls the failure log writes.
+                // The turn joins the transcript and the turns whose model calls the run log writes.
                 transcript.Add(turn.Describe());
                 turns.Add(turn);
 
@@ -282,7 +291,7 @@ public sealed class ScenarioRunner
                 if (structuralFailures.Count == 0)
                 {
                     // The judge's calls are windowed apart from the turn's, so a verdict is read on its evidence
-                    // in the failure log without ever entering the turn's cost.
+                    // in the run log without ever entering the turn's cost.
                     int judgeMark = observer.ModelCallMark();
                     IReadOnlyList<string> judged =
                     [

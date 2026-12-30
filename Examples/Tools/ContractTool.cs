@@ -222,7 +222,7 @@ public class ContractTool : MorganaTool
     {
         error = "No care plan found",
         customerCode,
-        note = "No Green Care Plan is held under this customer code: either none was ever opened under it, or the code is mistyped. This response carries nothing about what the plan offers or costs — no term, fee or figure of the plan can be read out of it. SubscribeToGreenCarePlan is the only tool that opens one."
+        note = "No Green Care Plan is held under this customer code: either none was ever opened under it, or the code is mistyped. This response carries nothing about what the plan offers or costs — no term, fee or figure of the plan can be read out of it."
     }, ExamplesDatabaseHelper.JsonOptions);
 
     /// <summary>The only plan product the nursery offers; a second one would turn this constant into a parameter and nothing else.</summary>
@@ -270,7 +270,7 @@ public class ContractTool : MorganaTool
                 error = "Customer already has an active Green Care Plan",
                 existingContractId = existingSchedule.ContractId,
                 status = existingSchedule.Status,
-                note = "Only one Green Care Plan may be active per customer code at a time and this code already holds one: nothing was opened and nothing was billed. GetContractDetails reads the existing plan, GetTerminationProcedure describes how one is ended."
+                note = "Only one Green Care Plan may be active per customer code at a time and this code already holds one: nothing was opened and nothing was billed."
             }, ExamplesDatabaseHelper.JsonOptions);
         }
 
@@ -334,7 +334,7 @@ public class ContractTool : MorganaTool
     /// Retrieves the Green Care Plan's own terms as structured JSON, with no customer code and no schedule required.
     /// Every other read tool here needs a schedule, which a prospect does not have: this is what the confirmation before enrolling grounds its figures in.
     /// </summary>
-    [Description("Retrieves the Green Care Plan's own terms as structured JSON — planCode, name, visitFrequency, coverage, guarantee, monthlyFee, includedFeatures, noticePeriodDays, earlyTerminationFee. Needs no customer code and no existing schedule: this is the ONE tool that answers what the plan itself offers and costs, for a prospect who does not hold one yet as much as for a customer who already does. Never answer a 'what does it include / what does it cost' question from GetContractDetails, from memory, or from something you said earlier in this conversation — always call this tool first.")]
+    [Description("Retrieves the Green Care Plan's own terms as structured JSON — planCode, name, visitFrequency, coverage, guarantee, monthlyFee, includedFeatures, noticePeriodDays, earlyTerminationFee. Needs no customer code and no existing schedule: this is the ONE tool that answers what the plan itself offers and costs, for a prospect who does not hold one yet as much as for a customer who already does.")]
     public async Task<string> GetPlanOverview()
     {
         // The plans are part of the shop's live system of record.
@@ -360,7 +360,7 @@ public class ContractTool : MorganaTool
     }
 
     /// <summary>Retrieves the customer's Green Care Plan in full as structured JSON.</summary>
-    [Description("Retrieves comprehensive Green Care Plan information for that customer as structured JSON including: contractId, status (with icon), plan details (name, visit frequency, garden coverage, plant-health guarantee, included features), plan period (with remaining days/months), fee (amount and cycle), optional services array, termination basics and available clauses list. This tool has only informative capabilities: you will NOT find here dispositive actions on an EXISTING plan (e.g: 'Change plan', 'Book a visit', 'Terminate plan', ...). A code no plan hangs from is reported as having none — that is an answer, not a failure; enrolling one is SubscribeToGreenCarePlan's job, not this tool's and only once the customer asks.")]
+    [Description("Retrieves comprehensive Green Care Plan information for that customer as structured JSON including: contractId, status (with icon), plan details (name, visit frequency, garden coverage, plant-health guarantee, included features), plan period (with remaining days/months), fee (amount and cycle), optional services array, termination basics and available clauses list. This tool has only informative capabilities: you will NOT find here dispositive actions on an EXISTING plan (e.g: 'Change plan', 'Book a visit', 'Terminate plan', ...). A code no plan hangs from is reported as having none — that is an answer, not a failure.")]
     public async Task<string> GetContractDetails(
         [Description("The customer's own identifying code, whatever they call it — customer code, account number, client id. Every tool here is keyed to it: one customer, one code.")] [ToolParameter(Records.ToolScope.SharedContext)] string customerCode)
     {
@@ -455,7 +455,7 @@ public class ContractTool : MorganaTool
     /// <summary>Retrieves one clause of the Green Care Plan, the same for every customer, as structured JSON.</summary>
     [Description("Retrieves a specific plan clause as structured JSON including: clauseNumber, title, type, summary, fullText and relatedInfo. The plan has 7 clauses: (1) Plant Health Guarantee, (2) Payment Terms, (3) Visit Schedule and Rescheduling, (4) Termination Terms, (5) Auto-Renewal, (6) Limitation of Liability, (7) Data Privacy (GDPR). The clauses are the plan's own terms, identical for everyone who signs it; the dates and fees specific to this customer are in GetContractDetails. This tool has only informative capabilities: you will NOT find here dispositive actions (e.g: 'Modify clause', ...).")]
     public async Task<string> GetContractClause(
-        [Description("Clause number to retrieve (1-7). The user should specify which clause they want to read, or you should present the available clause topics and ask them to choose. Do NOT guess or assume which clause the user wants.")] [ToolParameter(Records.ToolScope.Request)] int clauseNumber)
+        [Description("Number of the clause that the user wants to read (1-7).")] [ToolParameter(Records.ToolScope.Request)] int clauseNumber)
     {
         // The clauses sit in the shop's one system of record beside every other agent's data.
         await using SqliteConnection connection = await ExamplesDatabaseHelper.OpenConnectionAsync();
@@ -512,7 +512,7 @@ public class ContractTool : MorganaTool
     [Description("Retrieves the plan termination procedure as structured JSON including: contractId, noticePeriod (requiredDays, earliestEffectiveDate), fees (earlyTermination amount and applicability, waiverEligibility), procedure (steps array, requiredDocuments array), refundPolicy and importantNotes. This tool has only informative capabilities: you will NOT find here dispositive actions (e.g: 'Terminate plan', ...) — it explains the steps, it does not take them.")]
     public async Task<string> GetTerminationProcedure(
         [Description("The customer's own identifying code, whatever they call it — customer code, account number, client id. Every tool here is keyed to it: one customer, one code.")] [ToolParameter(Records.ToolScope.SharedContext)] string customerCode,
-        [Description("Optional reason for considering termination. This is recorded for internal purposes but is not required. Ask the user if they'd like to provide a reason, but make it clear it's optional.")] [ToolParameter(Records.ToolScope.Request)] string? reason = null)
+        [Description("Optional: the customer's reason for considering termination, recorded for internal purposes.")] [ToolParameter(Records.ToolScope.Request)] string? reason = null)
     {
         // The plans are part of the shop's live system of record, read on every call.
         await using SqliteConnection connection = await ExamplesDatabaseHelper.OpenConnectionAsync();

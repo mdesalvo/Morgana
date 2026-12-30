@@ -109,7 +109,7 @@ public sealed class HarnessOptions
     public string DeterministicSealWord { get; init; } = "534LW03D";
 
     /// <summary>
-    /// Where the journey files and failure reports are written: an absolute path as it is, a relative one against the project directory.
+    /// Where the journey files and the evidence of every run are written: an absolute path as it is, a relative one against the project directory.
     /// The directory is a local measurement log and never versioned; several people running the suite point it outside the checkout.
     /// </summary>
     public string HarnessDirectory { get; init; } = "Harness";

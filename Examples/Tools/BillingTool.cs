@@ -241,7 +241,7 @@ public class BillingTool : MorganaTool
     [Description("Retrieves complete invoice details as structured JSON including: invoice metadata, dates, status (with payment timeline), charge lines array (each with description, quantity, unit price, amount and the orderId the charge refers to, where it refers to one), amounts breakdown (subtotal, tax, total) and payment method. Only the invoices of that same customer are readable: any other invoiceId is reported as not found, with the list of the ones that are. This tool has only informative capabilities: you will NOT find here dispositive actions (e.g: 'Pay invoice', 'Dispute payment', ...).")]
     public async Task<string> GetInvoiceDetails(
         [Description("The customer's own identifying code, whatever they call it — customer code, account number, client id. Every tool here is keyed to it: one customer, one code.")] [ToolParameter(Records.ToolScope.SharedContext)] string customerCode,
-        [Description("Unique alphanumeric identifier of the invoice to retrieve. The user should specify which invoice they want to examine, or you should ask them to choose from the list of available invoices. Do NOT guess or assume which invoice the user wants.")] [ToolParameter(Records.ToolScope.Request)] string invoiceId)
+        [Description("Unique alphanumeric identifier of the invoice that the user wants to examine.")] [ToolParameter(Records.ToolScope.Request)] string invoiceId)
     {
         // The books are the shop's live system of record, read on every call.
         await using SqliteConnection connection = await ExamplesDatabaseHelper.OpenConnectionAsync();
@@ -414,7 +414,7 @@ public class BillingTool : MorganaTool
     }
 
     /// <summary>Sums what the customer still owes: the invoices left unpaid, oldest first.</summary>
-    [Description("Retrieves what the customer still owes as structured JSON: hasOutstanding, totalDue (summed by this tool — never add invoice amounts up yourself), invoiceCount, oldestDueDate, daysOverdue and the unpaid invoices making up the total. Returns hasOutstanding=false when every invoice has been settled. This tool has only informative capabilities: you will NOT find here dispositive actions (e.g: 'Pay now', 'Agree a payment plan', ...).")]
+    [Description("Retrieves what the customer still owes as structured JSON: hasOutstanding, totalDue (the sum of every unpaid invoice), invoiceCount, oldestDueDate, daysOverdue and the unpaid invoices making up the total. Returns hasOutstanding=false when every invoice has been settled. This tool has only informative capabilities: you will NOT find here dispositive actions (e.g: 'Pay now', 'Agree a payment plan', ...).")]
     public async Task<string> GetOutstandingBalance(
         [Description("The customer's own identifying code, whatever they call it — customer code, account number, client id. Every tool here is keyed to it: one customer, one code.")] [ToolParameter(Records.ToolScope.SharedContext)] string customerCode)
     {

@@ -42,8 +42,7 @@ public sealed class TurnEndingTests
     }
 
     [Theory]
-    // The text and the call arrive in one message of the model.
-    [InlineData("SetQuickReplies", true)]
+    // The text and the call arrive in one message of the model. Buttons set this way end the turn, which has a case of its own below.
     [InlineData("SetRichCard", true)]
     [InlineData("SetTurnEnding", true)]
     // The text comes with an earlier call and the tool under test is called in the round after it.
@@ -107,11 +106,13 @@ public sealed class TurnEndingTests
     [InlineData("First I must know who you are.", true, false, 1)]
     // The words are still owed, so the model is called to write them.
     [InlineData("", true, false, 2)]
-    // A button that asks for nothing leaves the turn as it was.
-    [InlineData("Shall I go on?", false, false, 2)]
+    // A plain yes or no is the user's to press as much as a form is theirs to fill in.
+    [InlineData("Shall I go on?", false, false, 1)]
+    // Plain buttons owe their words too.
+    [InlineData("", false, false, 2)]
     // The words may only announce what the other call looks for.
     [InlineData("Let me look.", true, true, 2)]
-    public async Task Turn_ends_on_a_form_once_its_words_are_written(string text, bool hasForm, bool hasLookup, int expectedRequests)
+    public async Task Turn_ends_on_its_buttons_once_their_words_are_written(string text, bool hasForm, bool hasLookup, int expectedRequests)
     {
         // The model calls SetQuickReplies with its words, if any. The words of a second request exist in every case but only some ask for them.
         QuickReply button = new QuickReply("invoices", "Invoices", hasForm ? "Show the invoices of {code}" : "Show the invoices",
@@ -136,7 +137,7 @@ public sealed class TurnEndingTests
             nextTurnMessages.SelectMany(message => message.Contents.OfType<FunctionCallContent>()).Select(call => call.CallId),
             nextTurnMessages.SelectMany(message => message.Contents.OfType<FunctionResultContent>()).Select(result => result.CallId));
 
-        // A turn that ended on its form left the result right before the answer, with no request for words that were already there.
+        // A turn that ended on its buttons left the result right before the answer, with no request for words that were already there.
         if (expectedRequests == 1)
         {
             Assert.Equal(ChatRole.Tool, nextTurnMessages[^2].Role);

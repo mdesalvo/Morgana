@@ -303,7 +303,7 @@ public class InventoryTool : MorganaTool
     /// <summary>Retrieves the detailed stock level of one plant.</summary>
     [Description("Retrieves the current stock level for a single plant as structured JSON: sku, name, category, quantityOnHand, reorderThreshold, unitPrice, stockStatus, statusIcon, maxOrderableQuantity. Returns an error with the list of valid SKUs if the sku is unknown. This tool has only informative capabilities: it does NOT reserve, order, or modify anything.")]
     public async Task<string> CheckStockLevel(
-        [Description("Product SKU to inspect. The user should specify which plant they mean, or you should present the catalog and let them choose. Do NOT guess or assume which plant the user wants.")] [ToolParameter(Records.ToolScope.Request)] string sku)
+        [Description("SKU of the plant that the user wants to inspect.")] [ToolParameter(Records.ToolScope.Request)] string sku)
     {
         await using SqliteConnection connection = await ExamplesDatabaseHelper.OpenConnectionAsync();
 
@@ -451,7 +451,7 @@ public class InventoryTool : MorganaTool
             lines = quotedLines,
             totalPrice = Math.Round(quotedLines.Sum(line => line.LineTotal), 2),
             status = "Pending",
-            note = "Order created but NOT committed: stock is untouched and nothing is billed until ConfirmOrder runs on this exact orderId and sealWord. The sealWord appears in this response and in no other, now or later — ConfirmOrder and CancelOrder each require the pair, in this session and in any future one."
+            note = "Order created but NOT committed: stock is untouched and nothing is billed until the order is confirmed. The sealWord appears in this response and in no other, now or later."
         }, ExamplesDatabaseHelper.JsonOptions);
     }
 
@@ -462,7 +462,7 @@ public class InventoryTool : MorganaTool
     [Description("Commits a Pending order, all its lines or none: the ONLY tool that actually decrements stock AND the ONLY tool that bills the customer, one invoice line per order line. Requires the exact orderId AND sealWord pair returned by CreatePurchaseOrder — a mismatch on either is reported identically as 'no order matches', to avoid confirming or denying whether an orderId exists. Re-validates the availability of every line at commit time and returns structured JSON: orderId, lines (each with sku, quantity and remainingStock), status ('Confirmed'), confirmedAt, invoiceId, note; when the stock of any line no longer suffices nothing is committed and shortfalls lists every such line. invoiceId identifies the invoice this order was just billed to: it is the invoice's identifier and nothing else about it. This IS a dispositive, binding action — you must have asked the user for explicit confirmation before calling it. This tool has dispositive capabilities: it commits a real, persistent change to greenhouse stock and to the customer's account.")]
     public async Task<string> ConfirmOrder(
         [Description("Identifier of the Pending order to confirm, exactly as returned by CreatePurchaseOrder.")] [ToolParameter(Records.ToolScope.Request)] string orderId,
-        [Description("One-time seal word returned by CreatePurchaseOrder alongside this exact orderId. If the customer does not have it, tell them plainly you need the seal word they were given when that specific order was created — never ask for a plausible-sounding guess.")] [ToolParameter(Records.ToolScope.Request)] string sealWord)
+        [Description("One-time seal word returned by CreatePurchaseOrder alongside this exact orderId.")] [ToolParameter(Records.ToolScope.Request)] string sealWord)
     {
         // The order and the stock are the shop's live system of record.
         await using SqliteConnection connection = await ExamplesDatabaseHelper.OpenConnectionAsync();
@@ -611,7 +611,7 @@ public class InventoryTool : MorganaTool
     /// <summary>Retrieves the current status, lines and lifecycle timestamps of an existing order, never its seal word.</summary>
     [Description("Retrieves the current status and lifecycle timestamps of an existing order as structured JSON: orderId, lines (each with sku and quantity), status (Pending/Confirmed/Cancelled), createdAt, confirmedAt, cancelledAt. Keyed on the orderId alone: NO seal word is required, because reading a status commits nothing — the same fields are already listed by GetOrders and GetOrderHistory. An orderId nothing is filed under is reported as 'no order matches'. This tool has only informative capabilities: it does NOT modify the order.")]
     public async Task<string> GetOrderStatus(
-        [Description("Identifier of the order to inspect, as originally returned by CreatePurchaseOrder. May belong to a past session — always trust this tool's answer over what you remember.")] [ToolParameter(Records.ToolScope.Request)] string orderId)
+        [Description("Identifier of the order to inspect, as originally returned by CreatePurchaseOrder. May belong to a past session.")] [ToolParameter(Records.ToolScope.Request)] string orderId)
     {
         // The orders are the shop's live system of record.
         await using SqliteConnection connection = await ExamplesDatabaseHelper.OpenConnectionAsync();
@@ -641,7 +641,7 @@ public class InventoryTool : MorganaTool
     public async Task<string> CancelOrder(
         [Description("Identifier of the order to cancel, exactly as returned by CreatePurchaseOrder or previously discussed.")] [ToolParameter(Records.ToolScope.Request)] string orderId,
         [Description("One-time seal word returned by CreatePurchaseOrder for this exact orderId.")] [ToolParameter(Records.ToolScope.Request)] string sealWord,
-        [Description("Optional reason for the cancellation. Recorded for internal purposes but not required. Ask the user if they'd like to provide one, but make it clear it's optional.")] [ToolParameter(Records.ToolScope.Request)] string? reason = null)
+        [Description("Optional: the customer's reason for the cancellation, recorded for internal purposes.")] [ToolParameter(Records.ToolScope.Request)] string? reason = null)
     {
         // The order and the stock are the shop's live system of record.
         await using SqliteConnection connection = await ExamplesDatabaseHelper.OpenConnectionAsync();
@@ -758,7 +758,7 @@ public class InventoryTool : MorganaTool
     /// Lists every order a customer ever placed, across every conversation, as a summary without seal words.
     /// Seeing this list is not enough to act on any order it names.
     /// </summary>
-    [Description("Lists EVERY order a customer has ever placed, across ALL conversations/sessions — not just this one — as structured JSON: customerCode, totalOrders and an array of order summaries (orderId, lines (each with sku and quantity), status, createdAt, confirmedAt, cancelledAt). Does NOT include sealWord (shown only once, by CreatePurchaseOrder) so this listing alone is never enough to confirm or cancel any order it names — that pair is what ConfirmOrder and CancelOrder require. To re-read one single order by its identifier, use GetOrderStatus. This tool has only informative capabilities.")]
+    [Description("Lists EVERY order a customer has ever placed, across ALL conversations/sessions — not just this one — as structured JSON: customerCode, totalOrders and an array of order summaries (orderId, lines (each with sku and quantity), status, createdAt, confirmedAt, cancelledAt). Does NOT include sealWord (shown only once, by CreatePurchaseOrder) so this listing alone is never enough to confirm or cancel any order it names — that pair is what ConfirmOrder and CancelOrder require. This tool has only informative capabilities.")]
     public async Task<string> GetOrderHistory(
         [Description("The customer's own identifying code, whatever they call it — customer code, account number, client id. Every tool here is keyed to it: one customer, one code. It scopes the listing to that one customer and is not a selector for choosing whose history to read.")] [ToolParameter(Records.ToolScope.SharedContext)] string customerCode)
     {

@@ -3,6 +3,7 @@ using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using Morgana.Contracts;
 using PromptHarness.Infrastructure.Engine;
+using PromptHarness.Infrastructure.Reporting;
 using PromptHarness.Infrastructure.Wiring;
 using Xunit;
 
@@ -65,7 +66,7 @@ public sealed class HarnessSmokeTests
             Assert.NotEmpty(turn.LogLines);
 
             // The model observer: every call of the turn carries what the model was handed and answered,
-            // or a failing run would be left with nothing but its words to be diagnosed from.
+            // or a run would be left with nothing but its words to be diagnosed from.
             Assert.NotEmpty(turn.Calls);
             Assert.All(turn.Calls, call => Assert.False(string.IsNullOrEmpty(call.InputMessages), "A model call was observed without its input messages."));
             Assert.Contains(turn.Calls, call => !string.IsNullOrEmpty(call.Instructions));
@@ -93,6 +94,52 @@ public sealed class HarnessSmokeTests
             Assert.Equal(Path.GetFileNameWithoutExtension(file), scenario.Id);
             Assert.NotEmpty(scenario.Turns);
         }
+    }
+
+    /// <summary>Checks that every run leaves its evidence under its own outcome and that a new measurement replaces the whole of the earlier one.</summary>
+    [Fact]
+    public void Every_run_keeps_its_evidence_until_the_next_measurement()
+    {
+        // A folder of its own, so the check never touches the evidence of a real run.
+        string directory = Path.Combine(Path.GetTempPath(), $"harness-run-log-{Guid.NewGuid():N}");
+        ScenarioDefinition scenario = new ScenarioDefinition { Id = "evidence", Description = "Two runs of one scenario." };
+
+        try
+        {
+            // The conversation of the run that held, standing for the host's database that goes with the invocation.
+            Directory.CreateDirectory(directory);
+            string database = Path.Combine(directory, "conversation.sqlite");
+            File.WriteAllText(database, "conversation");
+
+            // One run held on a conversation and one did not, before any conversation opened.
+            RunOutcome heldRun = new RunOutcome(1, [], ["what the agent said"], TokenUsage.Zero, [], ConversationDatabase: database);
+            RunOutcome failedRun = new RunOutcome(2, ["turn 1: a missing card"], [], TokenUsage.Zero, []);
+            RunLog.Write(new ScenarioOutcome(scenario, 2, [heldRun, failedRun]), "phase", directory);
+
+            // The run that held is as readable as the other one and its conversation can be questioned.
+            Assert.Equal(
+                ["evidence.run1.passed.log", "evidence.run1.passed.model.log", "evidence.run1.passed.sqlite", "evidence.run2.failed.log", "evidence.run2.failed.model.log"],
+                ReadEvidenceNames());
+            Assert.Contains("what the agent said", File.ReadAllText(Path.Combine(directory, "runs", "evidence.run1.passed.log")), StringComparison.Ordinal);
+            Assert.Contains("turn 1: a missing card", File.ReadAllText(Path.Combine(directory, "runs", "evidence.run2.failed.log")), StringComparison.Ordinal);
+
+            // The second run holds this time: its earlier failure must not be read as current.
+            RunLog.Write(new ScenarioOutcome(scenario, 1, [failedRun with { Index = 1 }, heldRun with { Index = 2 }]), "phase", directory);
+            Assert.Equal(
+                ["evidence.run1.failed.log", "evidence.run1.failed.model.log", "evidence.run2.passed.log", "evidence.run2.passed.model.log", "evidence.run2.passed.sqlite"],
+                ReadEvidenceNames());
+        }
+        finally
+        {
+            // The folder goes whatever the verdict.
+            Directory.Delete(directory, recursive: true);
+        }
+
+        #region Utilities
+        // The names of the evidence files, in a fixed order for the comparison.
+        string[] ReadEvidenceNames() =>
+            [.. Directory.GetFiles(Path.Combine(directory, "runs")).Select(file => Path.GetFileName(file)).Order(StringComparer.Ordinal)];
+        #endregion
     }
 
     /// <summary>Checks that the gardening server offers its three tools and covers exactly the plants of the almanac with names of their own.</summary>

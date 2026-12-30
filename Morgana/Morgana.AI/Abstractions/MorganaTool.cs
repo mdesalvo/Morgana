@@ -240,11 +240,10 @@ public class MorganaTool
 
         toolLogger.LogInformation("LLM set {Count} quick reply buttons via SetQuickReplies tool", quickReplies.Count);
 
-        // A form asks for what only the user can give, so once its words are written the turn has nothing left to do but wait for them.
-        // Asked to go on, a model with nothing to add plays the user's part: it fills in its own form and acts on what it made up.
+        // Buttons ask the user to choose, so once their words are written the turn has nothing left to do but wait for the answer.
+        // Asked to go on, a model with nothing to add plays the user's part: it presses its own button or fills in its own form and acts on it.
         // The words count when they came with this call and nothing else did: beside a lookup they may only announce it.
         if (FunctionInvokingChatClient.CurrentContext is { FunctionCount: 1 } invocation
-            && quickReplies.Any(quickReply => quickReply.Fields is { Count: > 0 })
             && invocation.Messages.LastOrDefault(message => message.Role == ChatRole.Assistant) is { } callingMessage
             && !string.IsNullOrWhiteSpace(callingMessage.Text))
         {

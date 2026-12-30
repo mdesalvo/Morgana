@@ -434,7 +434,7 @@ FodyWeavers.xsd
 /Cauldron/.claude/settings.local.json
 
 # PromptHarness's journey: the per-scenario journey rows (PromptHarness/Infrastructure/Reporting/
-# HarnessWriter.cs), the failure transcripts (PromptHarness/Infrastructure/Reporting/FailureLog.cs),
+# HarnessWriter.cs), the evidence of every run (PromptHarness/Infrastructure/Reporting/RunLog.cs)
 # and JOURNEY.md are a local measurement log, not a repository artefact — every run is billed and a
 # token-count diff is not useful pull-request noise. The default location lives inside the project
 # tree for zero-friction local use; Harness:HarnessDirectory in appsettings.Harness.json can point
