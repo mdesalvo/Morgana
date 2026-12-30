@@ -57,8 +57,10 @@
     @if (uploadRefusal is { } refusal)
     {
         <FluentMessageBar Intent="MessageBarIntent.Error" Layout="MessageBarLayout.MultiLine" AllowDismiss="false" Class="import-news message-fits">
-            <FluentText Size="TextSize.Size400" Block="true">@refusal</FluentText>
-            <FluentText Size="TextSize.Size400" Block="true" Class="muted">Nothing of the file was kept. Remove that passage and bring the file again.</FluentText>
+            <FluentStack Orientation="Orientation.Vertical" VerticalGap="0px">
+                <FluentText Size="TextSize.Size400" Block="true">@refusal</FluentText>
+                <FluentText Size="TextSize.Size400" Block="true" Class="muted">Nothing of the file was kept. Remove that passage and bring the file again.</FluentText>
+            </FluentStack>
         </FluentMessageBar>
     }
 
@@ -67,7 +69,9 @@
         @if (Resuming(draft) is { } resuming)
         {
             <FluentMessageBar Intent="MessageBarIntent.Info" Layout="MessageBarLayout.MultiLine" AllowDismiss="false" Class="import-news message-fits">
-                <FluentText Size="TextSize.Size400">@resuming</FluentText>
+                <FluentStack Orientation="Orientation.Vertical" VerticalGap="0px">
+                    <FluentText Size="TextSize.Size400">@resuming</FluentText>
+                </FluentStack>
             </FluentMessageBar>
         }
 
@@ -77,7 +81,9 @@
                 @foreach (string notice in importNotices)
                 {
                     <FluentMessageBar Intent="MessageBarIntent.Info" Layout="MessageBarLayout.MultiLine" AllowDismiss="false" Class="message-fits">
-                        <FluentText Size="TextSize.Size400">@notice</FluentText>
+                        <FluentStack Orientation="Orientation.Vertical" VerticalGap="0px">
+                            <FluentText Size="TextSize.Size400">@notice</FluentText>
+                        </FluentStack>
                     </FluentMessageBar>
                 }
             </FluentStack>

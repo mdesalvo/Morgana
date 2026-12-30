@@ -83,16 +83,18 @@
 
                                             <FluentMessageBar Intent="@(error ? MessageBarIntent.Error : MessageBarIntent.Warning)" Layout="MessageBarLayout.MultiLine" AllowDismiss="false" Class="message-fits">
                                                 <ChildContent>
-                                                    <FluentStack Orientation="Orientation.Horizontal" Wrap="true" HorizontalGap="6px" VerticalGap="6px">
-                                                        @foreach (string place in Places(finding.Where))
-                                                        {
-                                                            <FluentBadge Appearance="BadgeAppearance.Outline" Size="BadgeSize.Large">@place</FluentBadge>
-                                                        }
+                                                    <FluentStack Orientation="Orientation.Vertical" VerticalGap="0px">
+                                                        <FluentStack Orientation="Orientation.Horizontal" Wrap="true" HorizontalGap="6px" VerticalGap="6px">
+                                                            @foreach (string place in Places(finding.Where))
+                                                            {
+                                                                <FluentBadge Appearance="BadgeAppearance.Outline" Size="BadgeSize.Large">@place</FluentBadge>
+                                                            }
+                                                        </FluentStack>
+                                                        <FluentText Size="TextSize.Size400" Block="true" Color="Color.Custom" CustomColor="var(--alembic-text)">@finding.Message</FluentText>
+                                                        <FluentText As="TextTag.Paragraph" Size="TextSize.Size400" Italic="true" Class="because muted">
+                                                            @(error ? "It must be fixed:" : "You may leave it as it is, but it is worth fixing:") @finding.Because
+                                                        </FluentText>
                                                     </FluentStack>
-                                                    <FluentText Size="TextSize.Size400" Block="true" Color="Color.Custom" CustomColor="var(--alembic-text)">@finding.Message</FluentText>
-                                                    <FluentText As="TextTag.Paragraph" Size="TextSize.Size400" Italic="true" Class="because muted">
-                                                        @(error ? "It must be fixed:" : "You may leave it as it is, but it is worth fixing:") @finding.Because
-                                                    </FluentText>
                                                 </ChildContent>
                                                 <ActionsTemplate>
                                                     <FluentButton Appearance="ButtonAppearance.Outline" OnClick="() => OnGoTo.InvokeAsync(finding)">Go to section &rarr;</FluentButton>
@@ -104,25 +106,27 @@
                                         {
                                             <FluentMessageBar Intent="MessageBarIntent.Warning" Layout="MessageBarLayout.MultiLine" AllowDismiss="false" Class="message-fits">
                                                 <ChildContent>
-                                                    <FluentStack Orientation="Orientation.Horizontal" Wrap="true" HorizontalGap="6px" VerticalGap="6px">
-                                                        @foreach (string place in Places(finding.Where))
+                                                    <FluentStack Orientation="Orientation.Vertical" VerticalGap="0px">
+                                                        <FluentStack Orientation="Orientation.Horizontal" Wrap="true" HorizontalGap="6px" VerticalGap="6px">
+                                                            @foreach (string place in Places(finding.Where))
+                                                            {
+                                                                <FluentBadge Appearance="BadgeAppearance.Outline" Size="BadgeSize.Large">@place</FluentBadge>
+                                                            }
+                                                        </FluentStack>
+                                                        <FluentText Size="TextSize.Size400" Block="true" Color="Color.Custom" CustomColor="var(--alembic-text)">@WithNames(finding.What)</FluentText>
+                                                        <FluentText As="TextTag.Paragraph" Size="TextSize.Size400" Italic="true" Class="because muted">
+                                                            You may leave it as it is, but it is worth fixing: @WithNames(finding.Why)
+                                                        </FluentText>
+
+                                                        @if (findingBeingApplied == finding)
                                                         {
-                                                            <FluentBadge Appearance="BadgeAppearance.Outline" Size="BadgeSize.Large">@place</FluentBadge>
+                                                            <Waiting Text="Rewriting the agents this finding names…" />
+                                                        }
+                                                        else
+                                                        {
+                                                            <FluentText As="TextTag.Paragraph" Size="TextSize.Size400" Italic="true" Class="because muted">@WithNames(finding.Fix)</FluentText>
                                                         }
                                                     </FluentStack>
-                                                    <FluentText Size="TextSize.Size400" Block="true" Color="Color.Custom" CustomColor="var(--alembic-text)">@WithNames(finding.What)</FluentText>
-                                                    <FluentText As="TextTag.Paragraph" Size="TextSize.Size400" Italic="true" Class="because muted">
-                                                        You may leave it as it is, but it is worth fixing: @WithNames(finding.Why)
-                                                    </FluentText>
-
-                                                    @if (findingBeingApplied == finding)
-                                                    {
-                                                        <Waiting Text="Rewriting the agents this finding names…" />
-                                                    }
-                                                    else
-                                                    {
-                                                        <FluentText As="TextTag.Paragraph" Size="TextSize.Size400" Italic="true" Class="because muted">@WithNames(finding.Fix)</FluentText>
-                                                    }
                                                 </ChildContent>
                                                 <ActionsTemplate>
                                                     @if (findingBeingApplied != finding)
