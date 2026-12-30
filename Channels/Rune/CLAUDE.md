@@ -73,7 +73,7 @@ body hash does not hold. Morgana finds that key by the handshake's `channelName`
 | `Rune:MaxInputLength` | What the *user* may type in one turn, default `500`. Independent of `MaxMessageLength`, which caps what Morgana may send back: the two travel in opposite directions and nothing couples them |
 | `Rune:ReplyTimeoutSeconds` | How long a sent turn may go unanswered before the prompt comes back with a red notice (180). Higher than Grimoire's: a poor channel sees nothing until the reply lands, so the wait covers the whole turn — tool chains and remote colleagues included — not the silence between chunks |
 | `Rune:CommandTimeoutSeconds` | How long the prompt waits on one of Morgana's commands before calling it off (default 120) |
-| `Rune:LandingMessages` | The startup lines, cleared when the Live UI takes over. Mirrors Cauldron's |
+| `Rune:LandingMessages` | The startup lines, left on the shell's own screen while the Live UI runs on the terminal's second one. Mirrors Cauldron's |
 | `Rune:StartupTimeoutSeconds` | How long to wait for Morgana's first delivery before entering the Live UI anyway (default 30). Raise it on providers with cold starts |
 
 ## Build and Run

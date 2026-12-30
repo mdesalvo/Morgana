@@ -89,12 +89,10 @@ public sealed class ConversationLifecycleService
             // The handover waits for Morgana's first words, within the startup timeout.
             await WaitForPresentationAsync(presentationArrived);
 
-            // The live display takes over a clean terminal, otherwise the landing line would stay orphaned above it
-            AnsiConsole.Clear();
-
+            // The conversation lives on the terminal's second screen, so the user finds the shell as it was on leaving.
             // The host's stopping token tears the UI down on SIGTERM, SIGINT and SIGHUP, so the process
             // can exit and docker's --rm reclaims the container
-            await terminalUi.RunAsync(session, stopping);
+            await AnsiConsole.AlternateScreenAsync(() => terminalUi.RunAsync(session, stopping));
         }
         finally
         {

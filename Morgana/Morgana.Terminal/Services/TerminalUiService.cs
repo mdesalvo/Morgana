@@ -34,12 +34,6 @@ public sealed class TerminalUiService : ITerminalUi
     /// <summary>Terminal width <see cref="historyRows"/> was wrapped at; a resize to another width renders the history again.</summary>
     private int historyRowsWidth = -1;
 
-    /// <summary>Last terminal width a frame was drawn against, the fallback of <see cref="ReadViewport"/>; the 80x24 seed only shows if the very first frame finds no terminal.</summary>
-    private int lastViewportWidth = 80;
-
-    /// <summary>Last terminal height a frame was drawn against, the fallback of <see cref="ReadViewport"/>.</summary>
-    private int lastViewportHeight = 24;
-
     /// <summary>Everything Morgana delivers in the order it was produced, so a final message can never overtake a chunk that precedes it.</summary>
     private readonly Channel<InboundEvent> inbound = Channel.CreateUnbounded<InboundEvent>();
 
@@ -304,20 +298,9 @@ public sealed class TerminalUiService : ITerminalUi
             layout = BuildLayout();
         }
 
-        // Spectre never touches the terminal's own cursor, which would otherwise sit wherever the last partial
-        // repaint left it as a stray blinking block. The prompt draws its own caret, so the cursor stays hidden
-        // for the whole session and is given back for the user's shell
-        AnsiConsole.Cursor.Hide();
-        try
-        {
-            // The display lives until the user leaves or the host stops
-            await RunLiveDisplayAsync(layout, cancellationToken);
-        }
-        finally
-        {
-            // The user's shell gets its cursor back whatever way the display ended
-            AnsiConsole.Cursor.Show();
-        }
+        // The display lives until the user leaves or the host stops. The prompt draws its own caret, so the display
+        // keeps the terminal's cursor hidden and gives it back to the user's shell whatever way it ends
+        await RunLiveDisplayAsync(layout, cancellationToken);
     }
 
     /// <summary>Runs the live display until the user leaves or the host stops, reading keys and draining Morgana's deliveries beside each other.</summary>
@@ -1065,13 +1048,13 @@ public sealed class TerminalUiService : ITerminalUi
 
     /// <summary>
     /// Repaints the screen.
-    /// Must be called under renderLock, which keeps the layout update and the refresh together.
+    /// Must be called under renderLock, the only thing that keeps two frames from being written over each other.
     /// </summary>
     private void Repaint(LiveDisplayContext ctx)
     {
-        // The whole layout is rebuilt from the state as it stands and drawn at once.
+        // The whole layout is rebuilt from the state as it stands. Handing it over already draws it: a refresh
+        // after it would send the same frame to the terminal twice, at every key and every typewriter tick
         ctx.UpdateTarget(BuildLayout());
-        ctx.Refresh();
     }
 
     /// <summary>Puts <paramref name="invocation"/>'s Yes/No question on the prompt, where it stays until it is answered.</summary>
@@ -1777,16 +1760,19 @@ public sealed class TerminalUiService : ITerminalUi
     /// <remarks>Every row is exactly one terminal row, so the window can be cut by counting; an input taller than the body loses its oldest typed rows, since the caret row is the floor of the prompt.</remarks>
     private IRenderable BuildBody()
     {
+        // The size is the one Spectre lays the frame out against, so the rows counted here are the rows it draws.
+        // It is positive even when the terminal reports none, which is what every row renderer below relies on
+        int termWidth = AnsiConsole.Profile.Width;
+
         // The body is what the terminal leaves under the three rows of the header panel.
-        TerminalViewport viewport = ReadViewport();
-        int bodyHeight = Math.Max(0, viewport.Height - 3 /* header panel */);
+        int bodyHeight = Math.Max(0, AnsiConsole.Profile.Height - 3 /* header panel */);
 
         // An open panel is all the body shows, so it never mixes with the transcript or the prompt it covers
         if (commandPanel is { } layOutPanel)
-            return BuildPanelBody(layOutPanel, viewport.Width, bodyHeight);
+            return BuildPanelBody(layOutPanel, termWidth, bodyHeight);
 
         // The prompt is pinned at the bottom and takes what it needs first
-        List<IRenderable> inputRows = BuildInputRows(viewport.Width);
+        List<IRenderable> inputRows = BuildInputRows(termWidth);
         if (inputRows.Count > bodyHeight && bodyHeight > 0)
         {
             // The input alone overflows the body: its oldest typed rows are dropped so the caret row stays visible
@@ -1794,8 +1780,8 @@ public sealed class TerminalUiService : ITerminalUi
         }
 
         // The scrollable content is the whole conversation: the transcript rows followed by the reply being revealed
-        RenderNewHistoryRows(viewport.Width);
-        List<Markup> streamingRows = streamingPane.RenderRows(viewport.Width);
+        RenderNewHistoryRows(termWidth);
+        List<Markup> streamingRows = streamingPane.RenderRows(termWidth);
         int contentRowCount = historyRows.Count + streamingRows.Count;
 
         // The palette hangs under the prompt and takes only the rows the prompt leaves, so a short terminal
@@ -1803,7 +1789,7 @@ public sealed class TerminalUiService : ITerminalUi
         // prompt: a path starting with a slash would otherwise list every command under the question it answers
         List<Markup> paletteRows = awaitingResponse || IsFormOpen
             ? []
-            : commandPalette.RenderPalette(currentInput, ConversationState(), viewport.Width);
+            : commandPalette.RenderPalette(currentInput, ConversationState(), termWidth);
         int paletteBudget = Math.Max(0, bodyHeight - inputRows.Count);
         if (paletteRows.Count > paletteBudget)
             paletteRows = paletteRows.GetRange(0, paletteBudget);
@@ -1844,25 +1830,6 @@ public sealed class TerminalUiService : ITerminalUi
         Markup closingHint = new($"[grey54 italic]{Markup.Escape(cells.Trunc("Esc or Enter to close", termWidth))}[/]");
         List<IRenderable> rows = [.. layOutPanel(termWidth).Take(Math.Max(0, bodyHeight - 1)), closingHint];
         return new Rows(rows);
-    }
-
-    /// <summary>Current terminal size, falling back to the last one seen when the terminal no longer answers: a window closed mid-frame must not break the repaint in progress, since the process leaves through SIGHUP moments later.</summary>
-    private TerminalViewport ReadViewport()
-    {
-        // A terminal that no longer answers throws here.
-        try
-        {
-            // The size is remembered for when the terminal stops answering
-            lastViewportWidth = Math.Max(1, Console.WindowWidth);
-            lastViewportHeight = Math.Max(0, Console.WindowHeight);
-        }
-        catch (Exception ex) when (ex is IOException or InvalidOperationException)
-        {
-            // The terminal is disconnected: the last known size is the best answer available
-        }
-
-        // The size the frame is drawn against
-        return new TerminalViewport(lastViewportWidth, lastViewportHeight);
     }
 
     /// <summary>Brings <see cref="historyRows"/> up to date with <see cref="history"/> at <paramref name="termWidth"/>, rendering only the messages added since the previous frame unless the width changed.</summary>

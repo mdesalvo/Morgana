@@ -146,9 +146,6 @@ public sealed class CommandOptionPromptService
         if (command is not { } formCommand || CurrentOption is not { } option)
             return [];
 
-        // A terminal reporting no width still gets one cell per row.
-        width = Math.Max(1, width);
-
         // The command is named on every row of the form, since the line that opened it is gone from the prompt.
         string title = $"/{formCommand.Name} · {option.Name}{(option.Required ? string.Empty : " (optional)")}";
 

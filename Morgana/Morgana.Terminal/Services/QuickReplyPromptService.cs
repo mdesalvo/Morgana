@@ -200,9 +200,6 @@ public sealed class QuickReplyPromptService
         if (formReply is not { } openReply)
             return [];
 
-        // A terminal reporting no width still gets one cell per row.
-        width = Math.Max(1, width);
-
         // How many questions there are is told from the first one: they come one at a time and nothing else would say it.
         QuickReplyField field = openReply.Fields![fieldValues.Count];
         string title = $"{openReply.Label} · {fieldValues.Count + 1} of {openReply.Fields.Count}";
@@ -240,9 +237,6 @@ public sealed class QuickReplyPromptService
         // Nothing on offer draws nothing
         if (offeredReplies is not { } replies)
             return [];
-
-        // A terminal reporting no width still gets one cell per row
-        width = Math.Max(1, width);
 
         // The controls line opens the surface, cell-wrapped so it too keeps to one markup per row
         List<Markup> rows = [.. cells.Wrap(HintText, width).Select(slice => new Markup($"[{HintStyle}]{Markup.Escape(slice)}[/]"))];

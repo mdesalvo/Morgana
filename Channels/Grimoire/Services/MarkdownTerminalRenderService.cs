@@ -405,9 +405,6 @@ public sealed class MarkdownTerminalRenderService
     /// <summary>Breaks each logical line into single-row markups at <paramref name="width"/>, measuring by cell so a wide glyph never desyncs the row budget <c>TerminalUiService.BuildBody</c> relies on.</summary>
     internal List<Markup> Wrap(List<RenderedLine> lines, int width)
     {
-        // A terminal reporting no width still gets one cell per row
-        width = Math.Max(1, width);
-
         // The rows built so far, top to bottom
         List<Markup> rows = [];
 

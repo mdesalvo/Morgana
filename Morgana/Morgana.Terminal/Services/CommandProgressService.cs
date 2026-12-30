@@ -56,9 +56,6 @@ public sealed class CommandProgressService
         if (currentFrame is not { } frame)
             return [];
 
-        // A terminal reporting no width still gets one cell per row.
-        width = Math.Max(1, width);
-
         // A frame counting no steps at all would draw an empty bar promising nothing, so the widget stays away.
         if (frame.Total <= 0)
             return [];
