@@ -303,7 +303,7 @@ public class InventoryTool : MorganaTool
     /// <summary>Retrieves the detailed stock level of one plant.</summary>
     [Description("Retrieves the current stock level for a single plant as structured JSON: sku, name, category, quantityOnHand, reorderThreshold, unitPrice, stockStatus, statusIcon, maxOrderableQuantity. Returns an error with the list of valid SKUs if the sku is unknown. This tool has only informative capabilities: it does NOT reserve, order, or modify anything.")]
     public async Task<string> CheckStockLevel(
-        [Description("Product SKU to inspect (e.g. 'RSE-100'). The user should specify which plant they mean, or you should present the catalog and let them choose. Do NOT guess or assume which plant the user wants.")] [ToolParameter(Records.ToolScope.Request)] string sku)
+        [Description("Product SKU to inspect. The user should specify which plant they mean, or you should present the catalog and let them choose. Do NOT guess or assume which plant the user wants.")] [ToolParameter(Records.ToolScope.Request)] string sku)
     {
         await using SqliteConnection connection = await ExamplesDatabaseHelper.OpenConnectionAsync();
 
@@ -340,8 +340,8 @@ public class InventoryTool : MorganaTool
     /// </summary>
     [Description("Creates one purchase order in 'Pending' status for every plant of the cart and returns a quote as structured JSON: orderId, sealWord, lines (one per plant, each with sku, productName, quantity, unitPrice and lineTotal), totalPrice, status, note. The cart is quoted whole or not at all: when any line cannot be quoted no order is created, problems lists every such line with its reason and availableSkus lists the plants on sale when a line names one that is not. This is a QUOTE ONLY: stock is validated but NOT decremented. sealWord is shown ONLY this once, covers every line of the order and is required, together with orderId, by ConfirmOrder/CancelOrder — including in a future session. It has dispositive potential only once ConfirmOrder is called afterwards — on its own it commits nothing.")]
     public async Task<string> CreatePurchaseOrder(
-        [Description("Every plant of the order with its quantity, all in this one call: each entry carries the plant's sku (e.g. 'RSE-100') and the quantity requested, which must not exceed the product's current quantityOnHand. A plant named twice is merged into one line.")] [ToolParameter(Records.ToolScope.Request)] List<OrderItem> items,
-        [Description("The customer's own identifying code, whatever they call it — customer code, account number, client id (e.g. 'P994E'). Every tool here is keyed to it: one customer, one code.")] [ToolParameter(Records.ToolScope.SharedContext)] string customerCode)
+        [Description("Every plant of the order with its quantity, all in this one call: each entry carries the plant's sku and the quantity requested, which must not exceed the product's current quantityOnHand. A plant named twice is merged into one line.")] [ToolParameter(Records.ToolScope.Request)] List<OrderItem> items,
+        [Description("The customer's own identifying code, whatever they call it — customer code, account number, client id. Every tool here is keyed to it: one customer, one code.")] [ToolParameter(Records.ToolScope.SharedContext)] string customerCode)
     {
         // A cart with no plant has nothing to quote.
         if (items is not { Count: > 0 })
@@ -641,7 +641,7 @@ public class InventoryTool : MorganaTool
     public async Task<string> CancelOrder(
         [Description("Identifier of the order to cancel, exactly as returned by CreatePurchaseOrder or previously discussed.")] [ToolParameter(Records.ToolScope.Request)] string orderId,
         [Description("One-time seal word returned by CreatePurchaseOrder for this exact orderId.")] [ToolParameter(Records.ToolScope.Request)] string sealWord,
-        [Description("Optional reason for the cancellation (e.g., 'changed my mind', 'found a better price'). Recorded for internal purposes but not required. Ask the user if they'd like to provide one, but make it clear it's optional.")] [ToolParameter(Records.ToolScope.Request)] string? reason = null)
+        [Description("Optional reason for the cancellation. Recorded for internal purposes but not required. Ask the user if they'd like to provide one, but make it clear it's optional.")] [ToolParameter(Records.ToolScope.Request)] string? reason = null)
     {
         // The order and the stock are the shop's live system of record.
         await using SqliteConnection connection = await ExamplesDatabaseHelper.OpenConnectionAsync();
@@ -760,7 +760,7 @@ public class InventoryTool : MorganaTool
     /// </summary>
     [Description("Lists EVERY order a customer has ever placed, across ALL conversations/sessions — not just this one — as structured JSON: customerCode, totalOrders and an array of order summaries (orderId, lines (each with sku and quantity), status, createdAt, confirmedAt, cancelledAt). Does NOT include sealWord (shown only once, by CreatePurchaseOrder) so this listing alone is never enough to confirm or cancel any order it names — that pair is what ConfirmOrder and CancelOrder require. To re-read one single order by its identifier, use GetOrderStatus. This tool has only informative capabilities.")]
     public async Task<string> GetOrderHistory(
-        [Description("The customer's own identifying code, whatever they call it — customer code, account number, client id (e.g. 'P994E'). Every tool here is keyed to it: one customer, one code. It scopes the listing to that one customer and is not a selector for choosing whose history to read.")] [ToolParameter(Records.ToolScope.SharedContext)] string customerCode)
+        [Description("The customer's own identifying code, whatever they call it — customer code, account number, client id. Every tool here is keyed to it: one customer, one code. It scopes the listing to that one customer and is not a selector for choosing whose history to read.")] [ToolParameter(Records.ToolScope.SharedContext)] string customerCode)
     {
         // customerCode is a shared context variable the model itself can write through SetContextVariable:
         // unlike GetOrders()'s ConversationId, it is not a trust boundary, which is exactly why

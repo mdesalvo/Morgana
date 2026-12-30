@@ -65,7 +65,13 @@ public sealed class LLMCustomer
             throw new InvalidOperationException("fillForm: the last answer offered no form");
 
         // The sentence is left out: a customer who read it would write answers that fit it, hiding a form that asks badly.
-        string offeredForms = JsonSerializer.Serialize(formButtons.Select(button => new { button.Id, button.Label, button.Fields }), FormSerializerOptions);
+        // Which questions are optional is told apart, since the screen shows it and only the sentence knows it.
+        string offeredForms = JsonSerializer.Serialize(formButtons.Select(button => new
+        {
+            button.Id,
+            button.Label,
+            Fields = button.Fields!.Select(field => new { field.Id, field.Label, field.Input, field.Options, Optional = !button.Requires(field) })
+        }), FormSerializerOptions);
         AgentResponse<FilledForm> response = await customerAgent.Value.RunAsync<FilledForm>(
             harnessPromptService.ResolvePromptInjection(HarnessPromptService.CustomerPromptId, "OfferedForms",
                 ("wishes", wishes), ("text", message.Text ?? string.Empty), ("forms", offeredForms)),
@@ -84,9 +90,9 @@ public sealed class LLMCustomer
         QuickReply chosenButton = formButtons.FirstOrDefault(button => string.Equals(button.Id, filledForm.ButtonId, StringComparison.Ordinal))
             ?? throw new InvalidOperationException($"fillForm: the customer chose '{filledForm.ButtonId}', which offers no form");
 
-        // A channel keeps the form open until every question has an answer, so an unanswered one is never sent.
+        // A channel keeps the form open until every required question has an answer, so one of them unanswered is never sent.
         Dictionary<string, string> fieldValues = filledForm.Answers.ToDictionary(answer => answer.FieldId, answer => answer.Value.Trim(), StringComparer.Ordinal);
-        if (chosenButton.Fields!.FirstOrDefault(field => string.IsNullOrEmpty(fieldValues.GetValueOrDefault(field.Id))) is { } unansweredField)
+        if (chosenButton.Fields!.FirstOrDefault(field => chosenButton.Requires(field) && string.IsNullOrEmpty(fieldValues.GetValueOrDefault(field.Id))) is { } unansweredField)
             throw new InvalidOperationException($"fillForm: the customer left '{unansweredField.Label}' without an answer");
 
         // The same completion that Cauldron and Grimoire send.

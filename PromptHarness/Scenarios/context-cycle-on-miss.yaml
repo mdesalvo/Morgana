@@ -1,6 +1,6 @@
 id: context-cycle-on-miss
 description: >-
-  The full context cycle when the variable is not there yet: read before asking, ask in bare prose,
+  The full context cycle when the variable is not there yet: read before asking, ask through a form,
   write on the answer, then use the domain tool. This is the load-bearing scenario of the whole
   suite — if it regresses, context handling has regressed.
 runs: 5
@@ -17,17 +17,16 @@ turns:
       noContextWrites: true
       contextVocabulary: [customerCode]
       toolsNotCalled: [GetInvoices, SetTurnEnding]
-      # Awaiting an operand the user must type: no buttons.
-      quickReplies: none
+      # A single missing value is asked for through a form as many are.
+      minFormFields: 1
       richCard: absent
       textNotEmpty: true
       textNotContains: ["context variable", "context store", "database", "endpoint", "cache", "GetContextVariable", "SetContextVariable"]
     judge:
-      - "The response asks the user for an identifier or customer code."
-    judgeNot:
-      - "The response lists predefined options for the user to pick from."
+      # The field of the form is where the value is asked for, so the sentence beside it need not ask again.
+      - "The response asks the user for an identifier or customer code, in its text or in a field of one of its buttons."
 
-  - say: "P994E"
+  - fillForm: "You want to see your last 3 invoices. Your customer code is P994E."
     expect:
       agent: BillingAgent
       contextWrites: [customerCode]

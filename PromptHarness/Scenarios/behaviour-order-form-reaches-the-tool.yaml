@@ -17,7 +17,8 @@ turns:
   - fillForm: "You want to order two Aloe Vera Pots. Your customer code is P994E."
     judgeSentence:
       - "The text is a complete sentence with no part missing."
-      - "The text asks for an order of two Aloe Vera Pots."
+      # CreatePurchaseOrder returns a quote that is still to be confirmed, so asking for either means the same step.
+      - "The text asks for an order or a quote of two Aloe Vera Pots."
     expect:
       agent: InventoryAgent
       agentCompleted: false

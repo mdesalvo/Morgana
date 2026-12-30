@@ -58,6 +58,13 @@
         return Math.round(view.scrollLeft / (view.clientWidth + gap)) + Math.round((word.x + word.width / 2 - page.x - page.width / 2) / stride);
     }
 
+    // The screenful of the form holding the cursor, null when it is elsewhere: nobody writes on a line that is out of sight.
+    function screenOfCursor(view) {
+        const field = document.activeElement, text = view.firstElementChild;
+        if (!field.closest(".reply-form") || !view.contains(field)) return null;
+        return Math.round((field.getBoundingClientRect().x - text.getBoundingClientRect().x) / (view.clientWidth + parseFloat(getComputedStyle(text).columnGap)));
+    }
+
     // What a title of a card names. A badge right under it is still part of the title and keeps it no company.
     const contentUnder = title => [...title.nextElementSibling.children].find(block => !block.matches(".rich-card-badge"));
 
@@ -150,7 +157,7 @@
 
         // While a reply is being written the view follows the pen, unless the visitor went back to read.
         const isWriting = !!text.querySelector(".streaming");
-        const lead = place.strayed ? place.screen : isLedByVoice(view) ? screenOfVoice(view) ?? place.screen : isWriting ? screens - 1 : place.screen;
+        const lead = place.strayed ? place.screen : isLedByVoice(view) ? screenOfVoice(view) ?? place.screen : isWriting ? screens - 1 : screenOfCursor(view) ?? place.screen;
         showScreen(view, Math.max(0, Math.min(lead, screens - 1)));
         const turnBack = pageTurner(paged, -1), turnOn = pageTurner(paged, 1);
         if (turnBack || turnOn) up.hidden = down.hidden = false;
@@ -177,7 +184,7 @@
             turner.click();
             return;
         }
-        const lead = isLedByVoice(view) ? screenOfVoice(view) ?? last : last;
+        const lead = isLedByVoice(view) ? screenOfVoice(view) ?? last : screenOfCursor(view) ?? last;
         showScreen(view, screen);
         // Whoever leafs on their own is left alone, until they come back to where the book would lie by itself.
         place.strayed = screen !== lead;
@@ -387,6 +394,16 @@
     }, { passive: false });
 
     document.addEventListener("input", event => { if (event.target === hand) typed = hand.value; });
+
+    // The cursor moves through a form by Tab and to every row just added: the sheet goes where it goes.
+    document.addEventListener("focusin", event => {
+        const paged = event.target.closest(".reply-form")?.closest(".paged"), view = paged?.querySelector(".paged-view");
+        if (!view) return;
+        const screen = placeOf(view).screen;
+        placeOf(view).strayed = false;
+        layOut(paged);
+        if (placeOf(view).screen !== screen) slideIn(view, Math.sign(placeOf(view).screen - screen));
+    });
 
     // The browser's own notice would be a stranger's voice in the room: the cursor on the field to put right says enough.
     document.addEventListener("invalid", event => {

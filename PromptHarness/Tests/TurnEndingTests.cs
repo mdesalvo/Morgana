@@ -106,6 +106,49 @@ public sealed class TurnEndingTests
     }
 
     [Theory]
+    // The words and the form came together: the user's answer is all that is missing.
+    [InlineData("First I must know who you are.", true, false, 1)]
+    // The words are still owed, so the model is called to write them.
+    [InlineData("", true, false, 2)]
+    // A button that asks for nothing leaves the turn as it was.
+    [InlineData("Shall I go on?", false, false, 2)]
+    // The words may only announce what the other call looks for.
+    [InlineData("Let me look.", true, true, 2)]
+    public async Task Turn_ends_on_a_form_once_its_words_are_written(string text, bool hasForm, bool hasLookup, int expectedRequests)
+    {
+        // The model calls SetQuickReplies with its words, if any. The words of a second request exist in every case but only some ask for them.
+        QuickReply button = new QuickReply("invoices", "Invoices", hasForm ? "Show the invoices of {code}" : "Show the invoices",
+            Fields: hasForm ? [new QuickReplyField("code", "Your customer code?", QuickReplyFieldInput.Text)] : null);
+        List<AIContent> contents = [new FunctionCallContent("call-1", "SetQuickReplies", new Dictionary<string, object?> { ["quickReplies"] = new List<QuickReply> { button } })];
+        if (hasLookup)
+            contents.Insert(0, new FunctionCallContent("call-0", "GetContextVariable", new Dictionary<string, object?> { ["variableName"] = "customerCode" }));
+        if (text.Length > 0)
+            contents.Insert(0, new TextContent(text));
+        ScriptedChatClient model = new ScriptedChatClient(new ChatResponse(new ChatMessage(ChatRole.Assistant, contents)), Text("Here you are."), Text("Welcome back."));
+        ToolRig rig = await ToolRig.CreateAsync(model);
+
+        // The turn is read as a stream, which is how a deployed agent reads it.
+        await foreach (AgentResponseUpdate _ in rig.Agent.RunStreamingAsync([new ChatMessage(ChatRole.User, "Show my invoices")], rig.Session, cancellationToken: TestContext.Current.CancellationToken)) { }
+        Assert.Equal(expectedRequests, model.Requests.Count);
+
+        // The next turn finds every call with its result before the user's answer: a provider refuses a history where one is missing.
+        await rig.Agent.RunAsync([new ChatMessage(ChatRole.User, "Show the invoices of mine")], rig.Session, cancellationToken: TestContext.Current.CancellationToken);
+        List<ChatMessage> nextTurnMessages = [.. model.Requests[^1].Messages];
+        Assert.Equal(ChatRole.User, nextTurnMessages[^1].Role);
+        Assert.Equal(
+            nextTurnMessages.SelectMany(message => message.Contents.OfType<FunctionCallContent>()).Select(call => call.CallId),
+            nextTurnMessages.SelectMany(message => message.Contents.OfType<FunctionResultContent>()).Select(result => result.CallId));
+
+        // A turn that ended on its form left the result right before the answer, with no request for words that were already there.
+        if (expectedRequests == 1)
+        {
+            Assert.Equal(ChatRole.Tool, nextTurnMessages[^2].Role);
+            Assert.Equal("Quick reply buttons set successfully. The user will see 1 interactive options below your message.",
+                nextTurnMessages[^2].Contents.OfType<FunctionResultContent>().Single().Result?.ToString());
+        }
+    }
+
+    [Theory]
     [InlineData("")]
     [InlineData("  ")]
     [InlineData(null)]
@@ -125,6 +168,8 @@ public sealed class TurnEndingTests
     [InlineData("I want {plant}", "choice", null, "Error: No quick replies were set.")]
     [InlineData("I want {plant}", "choice", "Rose", "Quick reply buttons set successfully")]
     [InlineData("I want {plant}", "text", null, "Quick reply buttons set successfully")]
+    [InlineData("I want {plant}", "list", null, "Quick reply buttons set successfully")]
+    [InlineData("I want these", "text", null, "Quick reply buttons set successfully")]
     public async Task Form_is_refused_when_its_answers_could_not_complete_the_sentence(string sentence, string input, string? option, string expectedOpening)
     {
         // The button is built from JSON because the kind of a field is a word of the wire, which the model writes.
@@ -158,6 +203,28 @@ public sealed class TurnEndingTests
         // What Morgana receives is a customer's sentence: no field and no placeholder travels with it.
         Assert.Equal("I want 2 of Aloe by 2027-01-15", filledButton.Value);
         Assert.Null(filledButton.Fields);
+    }
+
+    [Theory]
+    [InlineData("moving house", "I want 2 roses, 1 aloe\nWould you tell us why? moving house")]
+    [InlineData("", "I want 2 roses, 1 aloe")]
+    [InlineData(null, "I want 2 roses, 1 aloe")]
+    public void Form_writes_the_items_of_a_list_in_the_sentence_and_an_optional_answer_after_it(string? reason, string expectedSentence)
+    {
+        // The sentence has a place for the plants alone, so the reason is not owed.
+        QuickReplyField plants = new QuickReplyField("plants", "Which plants and how many?", QuickReplyFieldInput.List);
+        QuickReplyField why = new QuickReplyField("why", "Would you tell us why?", QuickReplyFieldInput.Text);
+        QuickReply button = new QuickReply("order", "Order", "I want {plants}", Fields: [plants, why]);
+        Assert.True(button.Requires(plants));
+        Assert.False(button.Requires(why));
+
+        // The rows arrive one per line, a blank one among them as a channel may leave it.
+        Dictionary<string, string> fieldValues = new Dictionary<string, string> { ["plants"] = "2 roses\n \n1 aloe" };
+        if (reason is not null)
+            fieldValues["why"] = reason;
+
+        // An optional question left empty leaves no trace that the agent could read as a value.
+        Assert.Equal(expectedSentence, button.WithFieldValues(fieldValues).Value);
     }
 
     [Theory]

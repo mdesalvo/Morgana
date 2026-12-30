@@ -103,7 +103,27 @@
 .field-input:focus-visible { outline-offset: -2px; border-radius: 10px; }
 .field-input option { background: #0d071c; }
 
-/* Until every field holds, the form cannot be sent and its button shows it */
+/* A list has a row for each item. It may be taller than the sheet, so it breaks between one row and the next */
+.field.list { break-inside: auto; }
+.field-row { display: flex; gap: 6px; break-inside: avoid; }
+
+.field-btn {
+    min-width: 2.4em;
+    padding: 6px 0;
+    justify-self: start;
+    text-align: center;
+    border: 1px solid rgba(var(--glow), .6);
+    border-radius: 10px;
+    background: none;
+    color: #cdc1e6;
+    font: inherit;
+    cursor: pointer;
+}
+
+.field-btn:hover { background: rgba(var(--glow), .25); color: #fff; }
+.field-btn:focus-visible { outline-offset: -2px; border-radius: 10px; }
+
+/* Until every required field holds, the form cannot be sent and its button shows it */
 .reply-form:invalid .modal-btn.confirm { opacity: .45; pointer-events: none; }
 
 /* In the booklet it is laid over the book as a dialog is, clear of Morgana's face */

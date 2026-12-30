@@ -57,6 +57,9 @@ public sealed class QuickReplyPromptService
     /// <summary>What the user has answered so far on the form, by field.</summary>
     private readonly Dictionary<string, string> fieldValues = [];
 
+    /// <summary>The items given so far for the list being asked.</summary>
+    private readonly List<string> listItems = [];
+
     /// <summary>Why the last answer was refused, said on screen until the question is answered; null when nothing was.</summary>
     private string? refusedAnswerReason;
 
@@ -104,7 +107,7 @@ public sealed class QuickReplyPromptService
 
     /// <summary>
     /// Takes <paramref name="answer"/> for the field being asked, returning the option with its sentence complete once nothing is left to ask.
-    /// An answer that the field cannot take leaves the same question standing.
+    /// An answer that the field cannot take leaves the same question standing, as does each item of a list until an empty answer ends it.
     /// </summary>
     public QuickReply? AcceptFieldValue(string answer)
     {
@@ -120,9 +123,14 @@ public sealed class QuickReplyPromptService
         if (field.Input == QuickReplyFieldInput.Choice)
             fieldValue = field.Options!.FirstOrDefault(option => string.Equals(option, fieldValue, StringComparison.OrdinalIgnoreCase)) ?? string.Empty;
 
-        // The sentence has a place for every value, so none can be left out nor be of another kind.
+        // What the sentence has a place for cannot be left out and nothing given can be of another kind.
+        bool isRequired = openReply.Requires(field);
         refusedAnswerReason = field.Input switch
         {
+            // Nothing is owed to an optional question; a choice emptied above was a word outside its list, which is told apart by what was typed.
+            _ when !isRequired && answer.Trim().Length == 0 => null,
+            // The items already given are enough for a list, so an empty answer ends it.
+            QuickReplyFieldInput.List when listItems.Count > 0 => null,
             // A whole number, the only one that the contract knows.
             QuickReplyFieldInput.Number when !int.TryParse(fieldValue, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out _) => "This takes a whole number",
             // One spelling alone, since any other could swap day and month.
@@ -139,8 +147,17 @@ public sealed class QuickReplyPromptService
         if (refusedAnswerReason is not null)
             return null;
 
-        // The next question is the first field without a value.
-        fieldValues[field.Id] = fieldValue;
+        // A list goes on asking for its next item until an empty answer ends it.
+        if (field.Input == QuickReplyFieldInput.List && fieldValue.Length > 0)
+        {
+            listItems.Add(fieldValue);
+            return null;
+        }
+
+        // The next question is the first field without a value; one skipped keeps an empty value, so that it is not asked again.
+        // The items of a list are handed over one per line, as the sentence expects them. The next list starts from none.
+        fieldValues[field.Id] = field.Input == QuickReplyFieldInput.List ? string.Join('\n', listItems) : fieldValue;
+        listItems.Clear();
         if (fieldValues.Count < openReply.Fields.Count)
             return null;
 
@@ -176,6 +193,7 @@ public sealed class QuickReplyPromptService
             // Enter on an option that needs values asks for them: its sentence is not ready to be sent
             case ConsoleKey.Enter when replies[highlightedIndex].Fields is { Count: > 0 }:
                 fieldValues.Clear();
+                listItems.Clear();
                 refusedAnswerReason = null;
                 formReply = replies[highlightedIndex];
 
@@ -202,7 +220,8 @@ public sealed class QuickReplyPromptService
 
         // How many questions there are is told from the first one: they come one at a time and nothing else would say it.
         QuickReplyField field = openReply.Fields![fieldValues.Count];
-        string title = $"{openReply.Label} · {fieldValues.Count + 1} of {openReply.Fields.Count}";
+        bool isRequired = openReply.Requires(field);
+        string title = $"{openReply.Label} · {fieldValues.Count + 1} of {openReply.Fields.Count}{(isRequired ? string.Empty : " (optional)")}";
 
         // What the question takes is said with it, since a terminal has no control that shows it.
         string question = field.Input switch
@@ -222,12 +241,27 @@ public sealed class QuickReplyPromptService
             .. cells.WrapWords(cells.SanitizeForTerminal(question), width).Select(slice => new Markup($"[{QuestionStyle}]{Markup.Escape(slice)}[/]"))
         ];
 
+        // The prompt is cleared at every item, so the list would otherwise show nothing of what it already holds.
+        if (listItems.Count > 0)
+            rows.Add(new Markup($"[{QuestionStyle}]{Markup.Escape(cells.Trunc(cells.SanitizeForTerminal($"  {string.Join(", ", listItems)}"), width))}[/]"));
+
         // What was refused is said where it happened, so an Enter that did nothing does not read as a dead key.
         if (refusedAnswerReason is { } reason)
             rows.Add(new Markup($"[{RefusalStyle}]{Markup.Escape(cells.Trunc(reason, width))}[/]"));
 
+        // What an empty Enter does changes with the question and nothing else on screen would suggest it.
+        string controls = (listItems.Count, isRequired) switch
+        {
+            // The list holds something, so it can be closed.
+            (> 0, _) => $"{FormHintText} · empty Enter ends the list",
+            // The value is not owed.
+            (_, false) => $"{FormHintText} · empty Enter skips it",
+            // An empty Enter would be refused.
+            _ => FormHintText
+        };
+
         // The rows of the form, top to bottom.
-        rows.Add(new Markup($"[{HintStyle}]{Markup.Escape(cells.Trunc(FormHintText, width))}[/]"));
+        rows.Add(new Markup($"[{HintStyle}]{Markup.Escape(cells.Trunc(controls, width))}[/]"));
         return rows;
     }
 

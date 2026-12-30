@@ -177,7 +177,7 @@ public class BillingTool : MorganaTool
     /// <summary>Retrieves the most recent invoices issued to a customer as structured JSON.</summary>
     [Description("Retrieves the customer's recent nursery invoices as structured JSON. Returns: customerCode, totalCount and array of invoice summaries with invoiceId, period, dates, total, status (with icon) and daysOverdue if pending. A code the books hold nothing under comes back with an empty list and says so — that is an answer, not a failure. This tool has only informative capabilities: you will NOT find here dispositive actions (e.g: 'Pay invoice', 'Dispute payment', ...).")]
     public async Task<string> GetInvoices(
-        [Description("The customer's own identifying code, whatever they call it — customer code, account number, client id (e.g. 'P994E'). Every tool here is keyed to it: one customer, one code.")] [ToolParameter(Records.ToolScope.SharedContext)] string customerCode,
+        [Description("The customer's own identifying code, whatever they call it — customer code, account number, client id. Every tool here is keyed to it: one customer, one code.")] [ToolParameter(Records.ToolScope.SharedContext)] string customerCode,
         [Description("Number of recent invoices to retrieve (1-10). Defaults to 3-4 if user doesn't specify. Use higher numbers (6-10) when user explicitly asks for 'all' or 'complete history'.")] [ToolParameter(Records.ToolScope.Request)] int count)
     {
         // The books are the shop's live system of record, read on every call.
@@ -240,8 +240,8 @@ public class BillingTool : MorganaTool
     /// <summary>Retrieves the whole of one invoice of the customer as structured JSON: its lines, its amounts and how it was paid.</summary>
     [Description("Retrieves complete invoice details as structured JSON including: invoice metadata, dates, status (with payment timeline), charge lines array (each with description, quantity, unit price, amount and the orderId the charge refers to, where it refers to one), amounts breakdown (subtotal, tax, total) and payment method. Only the invoices of that same customer are readable: any other invoiceId is reported as not found, with the list of the ones that are. This tool has only informative capabilities: you will NOT find here dispositive actions (e.g: 'Pay invoice', 'Dispute payment', ...).")]
     public async Task<string> GetInvoiceDetails(
-        [Description("The customer's own identifying code, whatever they call it — customer code, account number, client id (e.g. 'P994E'). Every tool here is keyed to it: one customer, one code.")] [ToolParameter(Records.ToolScope.SharedContext)] string customerCode,
-        [Description("Unique alphanumeric identifier of the invoice to retrieve (e.g., 'INV-0512'). The user should specify which invoice they want to examine, or you should ask them to choose from the list of available invoices. Do NOT guess or assume which invoice the user wants.")] [ToolParameter(Records.ToolScope.Request)] string invoiceId)
+        [Description("The customer's own identifying code, whatever they call it — customer code, account number, client id. Every tool here is keyed to it: one customer, one code.")] [ToolParameter(Records.ToolScope.SharedContext)] string customerCode,
+        [Description("Unique alphanumeric identifier of the invoice to retrieve. The user should specify which invoice they want to examine, or you should ask them to choose from the list of available invoices. Do NOT guess or assume which invoice the user wants.")] [ToolParameter(Records.ToolScope.Request)] string invoiceId)
     {
         // The books are the shop's live system of record, read on every call.
         await using SqliteConnection connection = await ExamplesDatabaseHelper.OpenConnectionAsync();
@@ -348,7 +348,7 @@ public class BillingTool : MorganaTool
     /// <summary>Retrieves the payments a customer has actually made over recent months as structured JSON.</summary>
     [Description("Retrieves the payments the customer has actually made, as structured JSON including: summary statistics (totalPayments, totalAmount, averageMonthly) and payments array with invoice details. Unpaid invoices are not payments and never appear here. This tool has only informative capabilities: you will NOT find here dispositive actions (e.g: 'Withdraw payment', ...).")]
     public async Task<string> GetPaymentHistory(
-        [Description("The customer's own identifying code, whatever they call it — customer code, account number, client id (e.g. 'P994E'). Every tool here is keyed to it: one customer, one code.")] [ToolParameter(Records.ToolScope.SharedContext)] string customerCode,
+        [Description("The customer's own identifying code, whatever they call it — customer code, account number, client id. Every tool here is keyed to it: one customer, one code.")] [ToolParameter(Records.ToolScope.SharedContext)] string customerCode,
         [Description("Number of months of payment history to retrieve (1-12). Defaults to 6 months if not specified. Use higher values (10-12) when user asks for 'complete' or 'full year' history.")] [ToolParameter(Records.ToolScope.Request)] int months = 6)
     {
         // The books are the shop's live system of record, read on every call.
@@ -416,7 +416,7 @@ public class BillingTool : MorganaTool
     /// <summary>Sums what the customer still owes: the invoices left unpaid, oldest first.</summary>
     [Description("Retrieves what the customer still owes as structured JSON: hasOutstanding, totalDue (summed by this tool — never add invoice amounts up yourself), invoiceCount, oldestDueDate, daysOverdue and the unpaid invoices making up the total. Returns hasOutstanding=false when every invoice has been settled. This tool has only informative capabilities: you will NOT find here dispositive actions (e.g: 'Pay now', 'Agree a payment plan', ...).")]
     public async Task<string> GetOutstandingBalance(
-        [Description("The customer's own identifying code, whatever they call it — customer code, account number, client id (e.g. 'P994E'). Every tool here is keyed to it: one customer, one code.")] [ToolParameter(Records.ToolScope.SharedContext)] string customerCode)
+        [Description("The customer's own identifying code, whatever they call it — customer code, account number, client id. Every tool here is keyed to it: one customer, one code.")] [ToolParameter(Records.ToolScope.SharedContext)] string customerCode)
     {
         // The books are the shop's live system of record, read on every call.
         await using SqliteConnection connection = await ExamplesDatabaseHelper.OpenConnectionAsync();

@@ -1,0 +1,115 @@
+@namespace Cauldron.Blazor.Components
+
+@* The rows of a field that takes a list: one item each, with "+" for one more. The items are handed over one per line,
+   as QuickReply.WithFieldValues expects them. *@
+<div class="field list" role="group" aria-label="@Field.Label">
+    <span class="field-label">@Field.Label@(IsRequired ? "" : " (optional)")</span>
+    @foreach (ItemRow row in rows)
+    {
+        @* A list that is required asks for its first item alone: the rows added after it are the visitor's to leave blank. *@
+        bool isOwed = IsRequired && row == rows[0];
+        <div class="field-row" @key="row">
+            <input class="field-input" type="text" required="@isOwed" pattern="@(isOwed ? ".*\\S.*" : null)" title="@Field.Label" aria-label="@Field.Label" autocomplete="off" enterkeyhint="send"
+                   value="@row.TextOnOpening" @oninput="change => WriteAsync(row, change.Value)" @ref="row.Input" />
+            @if (rows.Count > 1)
+            {
+                <button type="button" class="field-btn" aria-label="Remove this row" @onclick="() => RemoveAsync(row)">×</button>
+            }
+        </div>
+    }
+    <button type="button" class="field-btn" aria-label="Add a row" @onclick="Add">+</button>
+</div>
+
+@code {
+    /// <summary>The field that the rows answer.</summary>
+    [Parameter, EditorRequired]
+    public required QuickReplyField Field { get; set; }
+
+    /// <summary>Tells whether the form waits for at least one item.</summary>
+    [Parameter]
+    public bool IsRequired { get; set; }
+
+    /// <summary>Tells whether the field is the first of its form, which opens with the cursor on it.</summary>
+    [Parameter]
+    public bool IsFirst { get; set; }
+
+    /// <summary>The items that the field opens with, one per line.</summary>
+    [Parameter]
+    public string? Value { get; set; }
+
+    /// <summary>Raised at every change with the items as they stand, one per line.</summary>
+    [Parameter]
+    public EventCallback<string> OnChange { get; set; }
+
+    /// <summary>The rows on the sheet, always one at least.</summary>
+    private readonly List<ItemRow> rows = [];
+
+    /// <summary>The row that takes the cursor as soon as it is drawn, null when the cursor stays where it is.</summary>
+    private ItemRow? rowAwaitingFocus;
+
+    /// <summary>Lays one row for each item that the field opens with.</summary>
+    protected override void OnInitialized()
+    {
+        // A form opened for the first time has no item, which still makes one blank row to write on.
+        rows.AddRange((Value ?? string.Empty).Split('\n').Select(item => new ItemRow { TextOnOpening = item, Text = item }));
+
+        // The visitor opened the form to write and this is where it begins.
+        if (IsFirst)
+            rowAwaitingFocus = rows[0];
+    }
+
+    /// <summary>Gives the cursor to the row just laid.</summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Every other paint leaves the cursor where the visitor has taken it. With a slow browser the paint of a key typed earlier
+        // can end before the new row is drawn: a row without its input still waits for its own paint.
+        if (rowAwaitingFocus is not { Input.Context: not null } focusRow)
+            return;
+
+        // Forgotten before the cursor moves, so that a paint in the meantime never pulls it back here.
+        rowAwaitingFocus = null;
+        await focusRow.Input.FocusAsync(preventScroll: true);
+    }
+
+    /// <summary>Lays one more row under the others.</summary>
+    private void Add()
+    {
+        // Whoever asks for a row is about to write on it.
+        rowAwaitingFocus = new ItemRow();
+        rows.Add(rowAwaitingFocus);
+    }
+
+    /// <summary>Takes <paramref name="row"/> away with its item.</summary>
+    private Task RemoveAsync(ItemRow row)
+    {
+        // The item goes from the sentence too.
+        rows.Remove(row);
+        return NotifyAsync();
+    }
+
+    /// <summary>Keeps what the visitor wrote on <paramref name="row"/>.</summary>
+    private Task WriteAsync(ItemRow row, object? text)
+    {
+        // The spaces around an item would show in the middle of the sentence.
+        row.Text = text?.ToString()?.Trim() ?? string.Empty;
+        return NotifyAsync();
+    }
+
+    /// <summary>Hands the items over to the form.</summary>
+    private Task NotifyAsync() =>
+        // A blank row is no item: a form closed and opened again does not bring it back.
+        OnChange.InvokeAsync(string.Join('\n', rows.Where(row => row.Text.Length > 0).Select(row => row.Text)));
+
+    /// <summary>One item as the visitor is writing it.</summary>
+    private sealed class ItemRow
+    {
+        /// <summary>What the row held when it was laid, the only text ever given to its input: following every key would overwrite a quick hand.</summary>
+        public string TextOnOpening { get; init; } = string.Empty;
+
+        /// <summary>What the row holds now.</summary>
+        public string Text { get; set; } = string.Empty;
+
+        /// <summary>The input of the row, for the cursor.</summary>
+        public ElementReference Input { get; set; }
+    }
+}

@@ -22,15 +22,16 @@ My witches write one answer. Every mirror gets the version it can show.
 
 ## A button that asks first {#forms}
 
-Some steps need values that only the customer can give. To order a plant my stock witch must know which plant and how many. Asking for them one message at a time is slow, so she puts the questions inside the button.
+Some steps need values that only the customer can give. To order a plant my stock witch must know which plant and how many. Asking for them one message at a time is slow, so she puts the questions inside the button. She does so even when a single value is missing.
 
 Such a button ends with three dots. Pressing it opens a small **form** with one question for each value. The answers complete the sentence that the button sends, so what reaches me is an ordinary message from the customer:
 
 | The button | The customer answers | I receive |
 |---|---|---|
 | 🌱 Make a new order … | *Aloe Vera Pot* and *2* | *"I'd like to order 2 of Aloe Vera Pot"* |
+| 🌱 Make a new order … | *2 roses* and, on a second row, *1 aloe* | *"I'd like to order 2 roses, 1 aloe"* |
 
-An answer can be a text, a whole number, a day or one choice from a list. All of them are needed before the form can be sent. When only one value is missing there is usually no need for a form: my witch asks for it in words.
+An answer can be a text, a whole number, a day, one choice from a few or a list with a row for each item. A question that my witch can do without is marked as optional and may be left empty. All the others are needed before the form can be sent.
 
 You write nothing for this in a witch's tome. My own rules tell her when a button needs a form. A mirror that cannot draw one loses nothing either, because there the same questions come in words.
 
@@ -311,12 +312,17 @@ A mirror that says it can draw forms, with `supportsForms` in its opening call, 
   "value": "I'd like to order {quantity} of {plant}",
   "fields": [
     { "id": "plant", "label": "Which plant?", "input": "text" },
-    { "id": "quantity", "label": "How many?", "input": "number" }
+    { "id": "quantity", "label": "How many?", "input": "number" },
+    { "id": "note", "label": "Is it a gift?", "input": "text" }
   ]
 }
 ```
 
-`input` is `text`, `number`, `date` or `choice`. A `choice` also carries its `options`. The mirror asks every question, puts each answer in place of its `{id}` in `value` and sends me the sentence as the customer's message. A day is written as year-month-day, such as `2027-01-15`. In .NET, `WithFieldValues` of `Morgana.Contracts` completes the sentence for you.
+`input` is `text`, `number`, `date`, `choice` or `list`. A `choice` also carries its `options`. A `list` takes as many texts as the customer wants. The mirror asks every question, puts each answer in place of its `{id}` in `value` and sends me the sentence as the customer's message. A day is written as year-month-day, such as `2027-01-15`. The items of a list are separated by a comma.
+
+A field whose `{id}` is not in `value`, such as `note` above, is optional. Its answer goes on a new line after the sentence, behind its `label`. Left empty, it is not mentioned at all.
+
+In .NET, `Requires` of `Morgana.Contracts` tells you which fields are required and `WithFieldValues` completes the sentence for you, given the items of a list one per line.
 
 A mirror that does not name `supportsForms` never receives a button with `fields`.
 

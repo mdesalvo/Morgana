@@ -8,17 +8,25 @@
             <h3 class="rich-card-title">@Reply.Label</h3>
         </div>
 
-        @* The browser holds back a form with a field left empty or filled in wrongly: book.js answers by moving the cursor there.
+        @* The browser holds back a form with a required field left empty or any field filled in wrongly: book.js answers by moving the cursor there.
            A field is given only the value that it opens with: following every key would overwrite what a quick hand is still typing.
-           Every kind but a choice is named as HTML names its input. *@
+           A list draws its own rows and every other kind but a choice is named as HTML names its input. *@
         <form class="reply-form" @onsubmit="SubmitAsync">
             @foreach (QuickReplyField field in Reply.Fields!)
             {
+                bool isRequired = Reply.Requires(field);
+                if (field.Input == QuickReplyFieldInput.List)
+                {
+                    <QuickReplyListField Field="@field" IsRequired="@isRequired" IsFirst="@(field == Reply.Fields![0])"
+                                         Value="@valuesOnOpening.GetValueOrDefault(field.Id)" OnChange="items => Fill(field, items)" />
+                    continue;
+                }
+
                 <label class="field">
-                    <span class="field-label">@field.Label</span>
+                    <span class="field-label">@field.Label@(isRequired ? "" : " (optional)")</span>
                     @if (field.Input == QuickReplyFieldInput.Choice)
                     {
-                        <select class="field-input" required @onchange="change => Fill(field, change.Value)" @ref="inputs[field.Id]">
+                        <select class="field-input" required="@isRequired" @onchange="change => Fill(field, change.Value)" @ref="inputs[field.Id]">
                             <option value=""></option>
                             @foreach (string option in field.Options ?? [])
                             {
@@ -28,7 +36,7 @@
                     }
                     else
                     {
-                        <input class="field-input" type="@field.Input.ToString().ToLowerInvariant()" required pattern=".*\S.*" title="@field.Label" autocomplete="off" enterkeyhint="send"
+                        <input class="field-input" type="@field.Input.ToString().ToLowerInvariant()" required="@isRequired" pattern="@(isRequired ? ".*\\S.*" : null)" title="@field.Label" autocomplete="off" enterkeyhint="send"
                                value="@valuesOnOpening.GetValueOrDefault(field.Id)" @oninput="change => Fill(field, change.Value)" @ref="inputs[field.Id]" />
                     }
                 </label>
@@ -79,8 +87,9 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         // The visitor opened the form to write: later paints leave the cursor where they have taken it.
-        if (firstRender)
-            await inputs[Reply.Fields![0].Id].FocusAsync(preventScroll: true);
+        // A list that comes first is not among the inputs and takes the cursor by itself.
+        if (firstRender && inputs.TryGetValue(Reply.Fields![0].Id, out ElementReference firstInput))
+            await firstInput.FocusAsync(preventScroll: true);
     }
 
     /// <summary>Keeps what the visitor wrote in <paramref name="field"/>.</summary>
@@ -92,6 +101,6 @@
 
     /// <summary>Hands over the reply with the visitor's values in its sentence.</summary>
     private Task SubmitAsync() =>
-        // The browser submits only a form with every field filled in.
+        // The browser submits only a form with every required field filled in.
         OnSubmit.InvokeAsync(Reply.WithFieldValues(Values));
 }

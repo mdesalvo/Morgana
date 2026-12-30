@@ -3,8 +3,8 @@ using System.Text.Json.Serialization;
 namespace Morgana.Contracts;
 
 /// <summary>
-/// One value that the user must give before a quick reply can be sent, drawn as an input of the form that the button opens.
-/// Every field is mandatory, since its value completes the sentence that the reply sends.
+/// One value that a quick reply asks of the user before it is sent, drawn as an input of the form that the button opens.
+/// A field that the reply's Value does not name is optional and the user may leave it empty.
 /// </summary>
 /// <param name="Id">The name that the reply's Value carries between braces where this value goes.</param>
 /// <param name="Label">The question that the user reads beside the input.</param>
@@ -27,5 +27,7 @@ public enum QuickReplyFieldInput
     /// <summary>A day of the calendar.</summary>
     [JsonStringEnumMemberName("date")] Date,
     /// <summary>One entry of a short list, which <see cref="QuickReplyField.Options"/> carries.</summary>
-    [JsonStringEnumMemberName("choice")] Choice
+    [JsonStringEnumMemberName("choice")] Choice,
+    /// <summary>As many items as the user wants, each a row in words of their own.</summary>
+    [JsonStringEnumMemberName("list")] List
 }
