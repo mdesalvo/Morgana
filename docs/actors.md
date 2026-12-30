@@ -68,7 +68,7 @@ The guard and the diviner do quick, cheap work. They use the smallest of your th
 
 {% include shot.html src="cauldron/agent-landing.jpg" caption="My accounts witch has the conversation. Her signature on my page says who is speaking" %}
 
-**A button needs no divining.** When the customer presses one of my own buttons, such as *Invoices* on my welcome, the choice is already clear. The message goes straight to that witch.
+**A button needs no divining.** When the customer presses one of my own buttons, such as *Invoices* on my welcome, the choice is already clear. The message goes straight to that witch, who presents herself with a button for each of her spells. She does the same whenever a customer asks her what she can do.
 
 **Two subjects too close to tell apart.** When a message could belong to two witches almost equally, I do not guess. I ask the customer which one they meant, with a button for each.
 

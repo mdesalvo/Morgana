@@ -356,7 +356,7 @@ public class DraftValidationService : IDraftValidationService
         if (BaseToolNames.Contains(tool.Name))
             findings.Add(new ValidationFinding(FindingSeverity.Error, where,
                 $"'{tool.Name}' is one of the base tools every agent already receives.",
-                "MorganaTool gives every agent GetContextVariable, SetContextVariable, SetTurnEnding, SetQuickReplies and SetRichCard; a domain tool cannot share a name with one."));
+                "MorganaTool gives every agent GetContextVariable, SetContextVariable, SetTurnEnding, SetQuickReplies, SetRichCard and PresentCapabilities; a domain tool cannot share a name with one."));
 
         // The name becomes a C# method verbatim.
         ValidateIdentifier(tool.Name, where, "tool name", findings);

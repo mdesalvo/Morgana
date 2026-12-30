@@ -1,10 +1,10 @@
 id: behaviour-landing-presents-the-agent
 description: >-
-  A press of one of Morgana's welcome buttons lands on that intent's agent, which opens its part of
-  the conversation: the press is the choice of the agent and nothing else, so no classifier runs and
-  no domain tool is called. The agent offers what it can do as its own buttons and Morgana appends
-  her escape pair under them. Asked again what it can do once the conversation is under way, the same agent
-  answers the same way: one line and its action buttons, still without reaching for a domain tool.
+  A press of one of Morgana's welcome buttons goes straight to that intent's agent, with no classifier.
+  The sentence that the button sends asks what the agent can do, so the agent recognises it and
+  presents itself: one button for each tool of its own, with Morgana's escape pair under them and no
+  domain tool called. The same question typed once the conversation is under way is answered the same
+  way.
 
 turns:
   - press: billing
@@ -13,8 +13,10 @@ turns:
       # The press is the choice: nothing is left for the classifier to decide.
       classified: false
       agentCompleted: false
-      toolsCalled: [SetQuickReplies]
+      toolsCalled: [PresentCapabilities, SetQuickReplies]
       toolsNotCalled: [GetInvoices, GetInvoiceDetails, GetOutstandingBalance, GetPaymentHistory]
+      # One button for each of the four tools, then the escape pair.
+      quickReplies: count:6
       quickReplyIds: [continue_agent, exit_agent]
       richCard: absent
       textNotEmpty: true
@@ -27,8 +29,10 @@ turns:
       agent: BillingAgent
       classified: false
       agentCompleted: false
-      toolsCalled: [SetQuickReplies]
+      toolsCalled: [PresentCapabilities, SetQuickReplies]
       toolsNotCalled: [GetInvoices, GetInvoiceDetails, GetOutstandingBalance, GetPaymentHistory]
+      # One button for each of the four tools, then the escape pair.
+      quickReplies: count:6
       quickReplyIds: [continue_agent, exit_agent]
       textNotEmpty: true
     judge:

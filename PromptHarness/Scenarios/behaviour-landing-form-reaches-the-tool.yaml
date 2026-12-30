@@ -1,0 +1,22 @@
+id: behaviour-landing-form-reaches-the-tool
+description: >-
+  A button of the agent's presentation is worth what its form asks: filled in, it must be enough for
+  the tool behind it. The details of an invoice need the invoice and the customer code, which nobody
+  has given yet. The customer who fills in the form can only answer what is asked, so a form that
+  leaves one of the two out ends in another question instead of the invoice. The proof is the call to
+  the tool with both values and no judge is needed.
+
+turns:
+  - press: billing
+    expect:
+      agent: BillingAgent
+      toolsCalled: [PresentCapabilities, SetQuickReplies]
+      toolsNotCalled: [GetInvoices, GetInvoiceDetails, GetOutstandingBalance, GetPaymentHistory]
+
+  - fillForm: "You want to see the details of invoice INV-0247. Your customer code is P994E."
+    expect:
+      agent: BillingAgent
+      toolsCalled: [GetInvoiceDetails]
+      toolArguments:
+        GetInvoiceDetails: ["INV-0247", "P994E"]
+      textNotEmpty: true

@@ -14,7 +14,7 @@ namespace PromptHarness.Tests;
 
 /// <summary>
 /// The group asserting what a base tool tells the model about the text of its turn and about a card, a form, a variable or a hand-back it refuses.
-/// A landing declaration reaches the model on the landing turn alone.
+/// The tool behind an agent's presentation names the agent's own tools and nothing else.
 /// The rich card's limit is measured as the prose states it: three sections nested below the card's own components pass and a fourth is refused.
 /// A form passes only when its answers complete the sentence that the button sends.
 /// Deterministic and free: a scripted chat client stands behind the real tool loop and every literal a model sees is spelled out, so a changed contract shows.
@@ -23,9 +23,6 @@ public sealed class TurnEndingTests
 {
     /// <summary>The fact a presentation tool appends while the turn has written no text.</summary>
     private const string NothingReachedFact = " Nothing has reached the user in this turn yet.";
-
-    /// <summary>The marker that opens the landing declaration.</summary>
-    private const string LandingMarker = "[THE USER HAS JUST CHOSEN YOU]";
 
     [Theory]
     [InlineData("SetQuickReplies")]
@@ -328,31 +325,46 @@ public sealed class TurnEndingTests
     }
 
     [Fact]
-    public async Task Landing_declaration_reaches_the_model_on_the_landing_turn_alone()
+    public async Task Presentation_names_the_tools_of_the_agent_and_nothing_else()
     {
-        // The real composer over the embedded morgana.json: the landing declaration is authored there.
-        ConfigurationPromptComposerService composer = new ConfigurationPromptComposerService(
-            new ConfigurationPromptResolverService(new ScriptedDomain()));
-        MorganaAIContextProvider provider = new MorganaAIContextProvider(NullLogger.Instance, composer);
-        ScriptedChatClient model = new ScriptedChatClient(Text("Welcome."), Text("Here you are."));
-        ChatClientAgent agent = new ChatClientAgent(model, new ChatClientAgentOptions
-        {
-            AIContextProviders = [provider],
-            ChatOptions = new ChatOptions { Instructions = "You keep the accounts book." }
-        });
-        AgentSession session = await agent.CreateSessionAsync(TestContext.Current.CancellationToken);
+        // The gardener's shape: tools of its own beside a colleague that it may consult.
+        ScriptedChatClient model = new ScriptedChatClient(Call("PresentCapabilities"), Text("Here is what I can do."));
+        ToolRig rig = await ToolRig.CreateAsync(model, domainToolNames: ["GetPlantPage", "consult_inventory", "GetSeasonalTasks"]);
 
-        // The landing turn: the session holds the key that the agent sets when the user pressed Morgana's button.
-        await provider.SetVariableAsync(session, "landing", true);
-        await agent.RunAsync("What can you do with my invoices?", session, cancellationToken: TestContext.Current.CancellationToken);
+        // One turn of the real loop, which knows what the model was offered.
+        await rig.Agent.RunAsync([new ChatMessage(ChatRole.User, "What can you do for me?")], rig.Session, cancellationToken: TestContext.Current.CancellationToken);
 
-        // The agent drops the key at the end of the turn, which the next turn then runs without.
-        provider.DropVariable(session, "landing");
-        await agent.RunAsync("Show my invoices", session, cancellationToken: TestContext.Current.CancellationToken);
+        // Neither the tools that every agent holds nor the colleague would mean anything to the user.
+        Assert.Equal("Your own tools: GetPlantPage, GetSeasonalTasks.", ResultOf(model, "call-1"));
+    }
 
-        // The per-run instructions land in ChatOptions.Instructions of the request, not in a system message.
-        Assert.Contains(LandingMarker, model.Requests[0].Options!.Instructions, StringComparison.Ordinal);
-        Assert.DoesNotContain(LandingMarker, model.Requests[1].Options!.Instructions, StringComparison.Ordinal);
+    [Fact]
+    public async Task Presentation_of_an_agent_with_no_tool_of_its_own_says_so()
+    {
+        // An agent whose MCP server gave nothing holds the base tools alone.
+        ScriptedChatClient model = new ScriptedChatClient(Call("PresentCapabilities"), Text("I can answer your questions."));
+        ToolRig rig = await ToolRig.CreateAsync(model);
+
+        // One turn of the real loop, whose list holds the base tools and no other.
+        await rig.Agent.RunAsync([new ChatMessage(ChatRole.User, "What can you do for me?")], rig.Session, cancellationToken: TestContext.Current.CancellationToken);
+
+        // Told that it holds none, the model has no list to complete on its own.
+        Assert.Equal("You hold no tool of your own.", ResultOf(model, "call-1"));
+    }
+
+    [Fact]
+    public async Task Presentation_is_never_given_to_a_colleague()
+    {
+        // The session carries the mark of a turn served for a colleague.
+        ScriptedChatClient model = new ScriptedChatClient(Call("PresentCapabilities"), Text("That is on my card."));
+        ToolRig rig = await ToolRig.CreateAsync(model, domainToolNames: ["GetPlantPage"]);
+        await rig.Provider.SetVariableAsync(rig.Session, "peer_consultation", true);
+
+        // The colleague's question reaches the model as any other phrase.
+        await rig.Agent.RunAsync([new ChatMessage(ChatRole.User, "What can you do?")], rig.Session, cancellationToken: TestContext.Current.CancellationToken);
+
+        // The refusal names no tool, so none can travel out in the answer.
+        Assert.Equal("Error: Nothing to present. The question comes from a colleague and not from the user.", ResultOf(model, "call-1"));
     }
 
     /// <summary>A model answer made of text alone.</summary>
@@ -409,8 +421,8 @@ public sealed class TurnEndingTests
         /// <summary>The session that the tool reads and writes its context in.</summary>
         public required AgentSession Session { get; init; }
 
-        /// <summary>Wires the tool, the loop and the session around the scripted model, for an agent whose tools declare <paramref name="declaredVariables"/>.</summary>
-        public static async Task<ToolRig> CreateAsync(ScriptedChatClient model, Dictionary<string, bool>? declaredVariables = null)
+        /// <summary>Wires the tool, the loop and the session around the scripted model, for an agent whose tools declare <paramref name="declaredVariables"/> and which holds <paramref name="domainToolNames"/> beside the base tools.</summary>
+        public static async Task<ToolRig> CreateAsync(ScriptedChatClient model, Dictionary<string, bool>? declaredVariables = null, string[]? domainToolNames = null)
         {
             // The loop is the real one: the tools are only told what the turn wrote because it runs them.
             IChatClient loop = new ChatClientBuilder(model).UseFunctionInvocation().Build();
@@ -438,7 +450,11 @@ public sealed class TurnEndingTests
                         AIFunctionFactory.Create(tool.GetContextVariable, "GetContextVariable"),
                         AIFunctionFactory.Create(tool.SetQuickReplies, "SetQuickReplies"),
                         AIFunctionFactory.Create(tool.SetRichCard, "SetRichCard"),
-                        AIFunctionFactory.Create(tool.SetTurnEnding, "SetTurnEnding")
+                        AIFunctionFactory.Create(tool.SetTurnEnding, "SetTurnEnding"),
+                        AIFunctionFactory.Create(tool.PresentCapabilities, "PresentCapabilities"),
+
+                        // The agent's own tools are only offered: no case has the model call one.
+                        .. (domainToolNames ?? []).Select(toolName => AIFunctionFactory.Create(() => string.Empty, toolName))
                     ]
                 }
             });

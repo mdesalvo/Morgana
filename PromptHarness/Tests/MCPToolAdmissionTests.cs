@@ -9,7 +9,7 @@ namespace PromptHarness.Tests;
 /// </summary>
 public sealed class MCPToolAdmissionTests
 {
-    /// <summary>The names of an agent's tools: the five base tools of MorganaTool and one of the billing domain's.</summary>
+    /// <summary>The names of an agent's tools: the six base tools of MorganaTool and one of the billing domain's.</summary>
     private static readonly string[] AgentToolNames =
     [
         "GetContextVariable",
@@ -17,6 +17,7 @@ public sealed class MCPToolAdmissionTests
         "SetTurnEnding",
         "SetQuickReplies",
         "SetRichCard",
+        "PresentCapabilities",
         "GetInvoices"
     ];
 

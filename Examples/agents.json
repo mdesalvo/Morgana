@@ -10,13 +10,13 @@
       "Name": "contract",
       "Description": "requests to summarize the customer's Green Care Plan contract, extract or explain specific detail items, read a contract clause, understand what the garden-care subscription covers, its visits, fees and plant-health guarantee, or inquire about renewal and termination procedures",
       "Label": "📜 Care Plan",
-      "DefaultValue": "What can you tell me about the care plan?"
+      "DefaultValue": "What can you do for me with the care plan?"
     },
     {
       "Name": "gardening",
       "Description": "requests for advice on growing and looking after a plant: the light, watering, soil and feeding it needs, when and how to prune it, what the garden needs in a given month or season, what is wrong when a plant wilts, yellows, drops its leaves or stops flowering, which pests and diseases attack it and how to treat them",
       "Label": "🪴 Gardener's Almanac",
-      "DefaultValue": "How should I look after my plants?"
+      "DefaultValue": "What can you do for my plants?"
     },
     {
       "Name": "inventory",

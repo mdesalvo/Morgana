@@ -23,14 +23,13 @@ public class MorganaAIContextProvider : AIContextProvider
             Constants.ContextKeys.RichCard,
             Constants.ContextKeys.ServingConsultation,
             Constants.ContextKeys.ConsultationRounds,
-            Constants.ContextKeys.Landing,
             Constants.ContextKeys.QuarantinedTools
         ];
 
     /// <summary>Writes the variable access lines.</summary>
     private readonly ILogger logger;
 
-    /// <summary>Composes the per-turn held-context declaration and the landing declaration from the framework's injections.</summary>
+    /// <summary>Composes the per-turn held-context declaration from the framework's injections.</summary>
     private readonly IPromptComposerService promptComposerService;
 
     /// <summary>The context variables that the agent's tools declare, each with whether its writes reach the conversation's <c>shared_context</c>.</summary>
@@ -173,7 +172,7 @@ public class MorganaAIContextProvider : AIContextProvider
     // =========================================================================
 
     /// <summary>
-    /// Hands the model, for this run alone, the variables the session holds and, on a landing turn, the landing declaration.
+    /// Hands the model, for this run alone, the variables the session holds.
     /// An agent activated mid-conversation has an empty history, so a variable hydrated from the registry would otherwise be invisible to it.
     /// </summary>
     protected override async ValueTask<AIContext> ProvideAIContextAsync(
@@ -182,11 +181,6 @@ public class MorganaAIContextProvider : AIContextProvider
     {
         // Read on every run, after the turn's merge of the shared registry, so the declaration names what was just hydrated.
         MorganaContextState contextState = sessionState.GetOrInitializeState(context.Session);
-
-        // The landing declaration, only on the turn the user has just chosen this agent.
-        string? landingDeclaration = contextState.Variables.ContainsKey(Constants.ContextKeys.Landing)
-            ? await promptComposerService.ComposeLandingDeclarationAsync()
-            : null;
 
         // The framework's own keys are machinery, never something the model holds. Ordinal order keeps the
         // declaration byte-identical across turns while the held set does not change.
@@ -199,30 +193,18 @@ public class MorganaAIContextProvider : AIContextProvider
         // Null when nothing is held or the framework declares no template.
         string? declaration = await promptComposerService.ComposeHeldContextDeclarationAsync(heldVariables);
 
-        // Neither a held value nor a landing: the agent's own instructions are all the model reads.
-        if (declaration is null && landingDeclaration is null)
+        // No held value: the agent's own instructions are all the model reads.
+        if (declaration is null)
             return new AIContext();
 
         // The declared names are logged where the PromptHarness reads them.
-        if (declaration is not null)
-            logger.LogInformation(
-                Constants.ObservableLogs.DeclaredContext,
-                Constants.ObservableLogs.ContextProviderName, string.Join(", ", heldVariables.Keys));
+        logger.LogInformation(
+            Constants.ObservableLogs.DeclaredContext,
+            Constants.ObservableLogs.ContextProviderName, string.Join(", ", heldVariables.Keys));
 
-        // Both ride in the per-turn tail, which opens with the one marker the cache split looks for: the held-context
-        // declaration carries it and a landing without held values takes it in front of its own text.
-        string perTurnInstructions = (declaration, landingDeclaration) switch
-        {
-            // Values held and a landing: the declaration's marker already opens the tail.
-            ({ } heldDeclaration, { } landing) => $"{heldDeclaration}\n\n{landing}",
-            // Values held on an ordinary turn.
-            ({ } heldDeclaration, null) => heldDeclaration,
-            // A landing on a session that holds nothing yet.
-            _ => Constants.Markers.DynamicInstructions + landingDeclaration
-        };
-
-        // Instructions added to this run only, never to the session's history.
-        return new AIContext { Instructions = perTurnInstructions };
+        // Instructions added to this run only, never to the session's history. They ride in the per-turn tail,
+        // which the declaration opens with the one marker that the cache split looks for.
+        return new AIContext { Instructions = declaration };
     }
 
     /// <summary>One session's context variables, saved and restored with the session.</summary>

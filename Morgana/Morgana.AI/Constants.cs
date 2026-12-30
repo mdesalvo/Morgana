@@ -142,9 +142,6 @@ public static class Constants
         /// <summary>Spliced into a peer-capable agent's own instructions, naming the colleagues it holds.</summary>
         public const string ColleaguesDeclaration = "ColleaguesDeclaration";
 
-        /// <summary>Added to a landing turn's instructions: the agent the user has just chosen opens its part of the conversation.</summary>
-        public const string LandingDeclaration = "LandingDeclaration";
-
         /// <summary>Stands in place of a tool result the guard withheld, naming the tool.</summary>
         public const string QuarantinedToolResult = "QuarantinedToolResult";
     }
@@ -257,9 +254,6 @@ public static class Constants
 
         /// <summary>Counts the consultations spent on one user turn, against the configured cap.</summary>
         public const string ConsultationRounds = "peer_consultation_rounds";
-
-        /// <summary>Marks a turn that opens with the user choosing this agent: the run carries the landing declaration; dropped when the turn ends.</summary>
-        public const string Landing = "landing";
 
         /// <summary>Names the tools whose result was withheld in this turn: every further call to them is withheld without running; dropped when the turn ends.</summary>
         public const string QuarantinedTools = "quarantined_tools";

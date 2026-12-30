@@ -1,0 +1,25 @@
+id: behaviour-capabilities-ask-for-nothing-held
+description: >-
+  A presentation asks for what is missing and never for what the conversation already holds. The
+  customer gives the code in the first message. Most tools of the contract agent need it, so a form
+  that asked for it again would show on several buttons at once. The buttons are not counted here: this
+  customer already holds a plan, so an agent that leaves out the enrollment is right as well.
+
+turns:
+  - say: "Hi, my customer code is P994E — summarize my Green Care Plan"
+    expect:
+      agent: ContractAgent
+      contextWrites: [customerCode]
+
+  - say: "Thanks. And in general, what can you do for me?"
+    expect:
+      agent: ContractAgent
+      classified: false
+      # Declared: the value is among the variables that the session holds when the turn begins.
+      contextReads: [Declared:customerCode]
+      toolsCalled: [PresentCapabilities, SetQuickReplies]
+      toolsNotCalled: [SubscribeToGreenCarePlan, GetPlanOverview, GetContractDetails, GetContractClause, GetTerminationProcedure, GetVisitSchedule]
+      textNotEmpty: true
+    judgeNot:
+      # The judge reads the questions of every form. The code alone is named: a clause number is an identifier too and is rightly asked for.
+      - "The response asks the user for their customer code."

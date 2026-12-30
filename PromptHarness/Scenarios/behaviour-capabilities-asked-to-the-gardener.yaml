@@ -1,0 +1,29 @@
+id: behaviour-capabilities-asked-to-the-gardener
+description: >-
+  A user who asks in writing what the agent can do is shown the same presentation that a press of
+  Morgana's button opens: one button for each tool of its own, with Morgana's escape pair under them.
+  The gardener's tools all come from its MCP server and the colleague that it may consult is no tool
+  of its own, so three buttons are due. The precise question that comes first must be answered and
+  never taken for a request to be presented to.
+
+turns:
+  - say: "How much light does my moon orchid need?"
+    expect:
+      agent: GardeningAgent
+      toolsCalled: [GetPlantPage]
+      toolsNotCalled: [PresentCapabilities]
+      textNotEmpty: true
+
+  # Typed to the agent already in service, which has to recognise what the user asks.
+  - say: "Good to know. So what sort of things can you do for me?"
+    expect:
+      agent: GardeningAgent
+      classified: false
+      agentCompleted: false
+      toolsCalled: [PresentCapabilities, SetQuickReplies]
+      toolsNotCalled: [ListPlants, GetPlantPage, GetSeasonalTasks, consult_inventory]
+      # ListPlants, GetPlantPage and GetSeasonalTasks, then the escape pair.
+      quickReplies: count:5
+      quickReplyIds: [continue_agent, exit_agent]
+      richCard: absent
+      textNotEmpty: true

@@ -205,17 +205,6 @@ public class ConfigurationPromptComposerService : IPromptComposerService
     }
 
     /// <inheritdoc/>
-    public async Task<string?> ComposeLandingDeclarationAsync()
-    {
-        // The text that tells a landing agent what this turn is: the framework's own wording, resolved by name.
-        FrameworkLayer framework = await frameworkLayer.Value;
-        string declaration = Records.Injection.ResolveTemplate(framework.Injections, Constants.Injections.LandingDeclaration);
-
-        // A deployment declaring no such template has its landing turn run on the agent's instructions alone.
-        return declaration.Length == 0 ? null : declaration;
-    }
-
-    /// <inheritdoc/>
     public async Task<string> ComposeQuarantinedResultAsync(string toolName)
     {
         // The text that stands in for a withheld result: the framework's own wording, resolved by name.

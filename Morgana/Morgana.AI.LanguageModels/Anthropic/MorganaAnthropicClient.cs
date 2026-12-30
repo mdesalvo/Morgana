@@ -171,7 +171,7 @@ internal sealed class MorganaAnthropicClient : DelegatingChatClient
     private static List<ChatMessage> RemoveReasoningOfPastTurns(List<ChatMessage> chatMessages)
     {
         // Since Claude 5.5 a reasoning block is bound to the system prompt and the messages that preceded it, all of which Morgana
-        // rewrites between turns: the held context, the landing, a consultation taken out, a history summarized. Sent back after
+        // rewrites between turns: the held context, a consultation taken out, a history summarized. Sent back after
         // such a change it fails the whole request. Within the open turn nothing changes and Claude needs it to go on after a tool.
         int openTurnIndex = chatMessages.FindLastIndex(chatMessage => chatMessage.Role == ChatRole.User);
 

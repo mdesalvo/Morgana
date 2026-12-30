@@ -192,7 +192,7 @@ public class ConversationSupervisorActor : MorganaActor
             // The supervisor now waits for the chosen agent, as after a classification.
             Become(() => AwaitingAgentResponse(landingContext));
 
-            // The router reaches the chosen agent, which is told the turn is its landing so that it presents itself.
+            // The router reaches the chosen agent, which reads the button's sentence as a user's own and answers what it asks.
             router.Tell(new Records.AgentRequest(
                 msg.ConversationId,
                 msg.Text,
@@ -200,7 +200,6 @@ public class ConversationSupervisorActor : MorganaActor
                 turnContext,
                 turnCapabilities,
                 noActiveAgent,
-                IsLanding: true,
                 TurnCancellation: StartPhaseCancellation()));
             return;
         }

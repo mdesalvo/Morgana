@@ -119,8 +119,8 @@ Actor naming: `/user/{suffix}-{conversationId}`. Agent identifier: `{agent_name}
 ### Turn pipeline (FSM states)
 
 1. **Idle** — waits for `UserMessage`. A press of one of Morgana's buttons on the last answer the
-   channel delivered skips 2 and 3: the turn lands on that intent's agent, which opens its part of
-   the conversation under `LandingDeclaration`
+   channel delivered skips 2 and 3: the turn lands on that intent's agent. The button's
+   sentence asks what the agent can do, so the model answers it through `PresentCapabilities`
 2. **AwaitingGuardCheck** — LLM policy check. Fail: rejection, stay idle
 3. **AwaitingClassification** — LLM classification, falling back to `"other"`. *Skipped when an
    active agent exists.* Candidates colliding within `IntentCollisionThreshold` divert here: a
@@ -280,7 +280,7 @@ Two consumption modes: `CompleteWithSystemPromptAsync` (stateless, always on the
 ## Tool System
 
 Every agent gets the **base tools** of `Abstractions/MorganaTool` (`GetContextVariable`, `SetContextVariable`,
-`SetTurnEnding`, `SetQuickReplies`, `SetRichCard`) plus its domain tools.
+`SetTurnEnding`, `SetQuickReplies`, `SetRichCard`, `PresentCapabilities`) plus its domain tools.
 
 A parameter resolving an *input* declares a scope through `[ToolParameter]`: `Request` (asked of the user), `Context`
 (looked up before being asked) or `SharedContext` (the same, from the registry every agent reads). A parameter carrying a value the model itself authors declares none.
@@ -340,7 +340,6 @@ entry is follows from the array it lives in**, never from a field inside it:
   turn, the variables the session holds — a *fact* rather than a rule),
   `ColleaguesDeclaration` (closing a peer-capable agent's instructions),
   `PeerConsultationDeclaration` and `PeerConsultationGuardrail` (in front of a colleague's question),
-  `LandingDeclaration` (per turn, on the turn the user chose the agent by pressing Morgana's button),
   `QuarantinedToolResult` (in place of a tool result the guard withheld — a fact as well).
 
 A third property, **`VoiceTags`**, sits beside them and in each agent's entry of `agents.json`: how the speaker

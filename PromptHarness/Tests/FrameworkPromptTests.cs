@@ -43,7 +43,7 @@ public sealed class FrameworkPromptTests
             new[]
             {
                 "ToolDescriptionContextGuidance", "HeldContextDeclaration", "ColleaguesDeclaration",
-                "PeerConsultationDeclaration", "PeerConsultationGuardrail", "LandingDeclaration", "QuarantinedToolResult"
+                "PeerConsultationDeclaration", "PeerConsultationGuardrail", "QuarantinedToolResult"
             },
             injections.Select(injection => injection.Name).ToArray());
     }
@@ -54,7 +54,6 @@ public sealed class FrameworkPromptTests
     [InlineData("ColleaguesDeclaration")]
     [InlineData("PeerConsultationDeclaration")]
     [InlineData("PeerConsultationGuardrail")]
-    [InlineData("LandingDeclaration")]
     [InlineData("QuarantinedToolResult")]
     public async Task Every_template_opens_with_its_bracketed_label(string templateName)
     {
@@ -108,14 +107,14 @@ public sealed class FrameworkPromptTests
     }
 
     [Fact]
-    public void Base_tools_are_the_five_every_agent_holds()
+    public void Base_tools_are_the_six_every_agent_holds()
     {
         // The base tools are the ones every agent receives ahead of its own, in the order the model reads them.
         string[] baseToolNames = [.. MorganaToolAdapter.ProjectToolDefinitions(typeof(MorganaTool)).Select(tool => tool.Name)];
 
         // A tool lost here is a tool no agent in the installation can call.
         Assert.Equal(
-            ["GetContextVariable", "SetContextVariable", "SetTurnEnding", "SetQuickReplies", "SetRichCard"],
+            ["GetContextVariable", "SetContextVariable", "SetTurnEnding", "SetQuickReplies", "SetRichCard", "PresentCapabilities"],
             baseToolNames);
     }
 

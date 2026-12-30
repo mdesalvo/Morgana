@@ -65,7 +65,7 @@ public sealed class DomainMapperTool : InterviewTool
         [Description("A single bare lowercase word, no spaces or punctuation (e.g. 'billing', 'appointments'). It becomes a C# attribute argument and a prompt ID. 'other' is reserved for the classifier's fallback and the names of Morgana's own prompts (morgana, classifier, guard, presentation, channeladapter) are hers: both will be refused.")] string name,
         [Description("The kinds of request that belong here — 'requests to check an order's status, place a new order or cancel one' — never what an agent does about them. The classifier reads this and nothing else, weighed against every other entry's description.")] string description,
         [Description("A leading emoji then one to three words (e.g. '📄 Billing'). It is read on a button beside every other intent's button, so it names what is got, not what the system does. Omit it on a first pass and add it when the set is written together.")] string? label = null,
-        [Description("The sentence that button sends. First person, phrased the way it would actually be typed (e.g. 'I need to book an appointment for my dog'). Omit it on a first pass and add it with the label.")] string? defaultValue = null)
+        [Description("The sentence that button sends, phrased the way a user would actually type it. It asks what can be done for them on this subject and names no single thing to do: the agent answers it by presenting itself, while a precise request would be carried out instead. Omit it on a first pass and add it with the label.")] string? defaultValue = null)
     {
         // The name as the model wrote it, without the spaces a payload carries at its ends.
         string cleanName = (name ?? string.Empty).Trim();

@@ -46,9 +46,6 @@ public interface IPromptComposerService
     /// <param name="heldVariables">The variables the session holds, without the framework's ephemeral keys.</param>
     Task<string?> ComposeHeldContextDeclarationAsync(IReadOnlyDictionary<string, object> heldVariables);
 
-    /// <summary>The declaration added on the turn on which the user chose the agent by pressing Morgana's button; null when no template exists.</summary>
-    Task<string?> ComposeLandingDeclarationAsync();
-
     /// <summary>
     /// What the model reads in place of a tool result that the guard withheld; empty when no template exists.
     /// The result is withheld either way: an empty text only means nothing is said in its place.

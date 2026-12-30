@@ -257,11 +257,6 @@ public class MorganaAgent : MorganaActor
             aiChatHistoryProvider.AppendMessage(aiAgentSession, userMessage);
             await persistenceService.SaveAgentConversationAsync(AgentIdentifier, aiAgent, aiAgentSession, isCompleted: false);
 
-            // A landing is the one turn in which the agent opens its part of the conversation: the mark is set after
-            // the save above, so a turn interrupted here never leaves a row that would land again on resume.
-            if (req.IsLanding)
-                await aiContextProvider.SetVariableAsync(aiAgentSession, Constants.ContextKeys.Landing, true);
-
             // The model is always read as a stream, because the updates are what a stopped turn keeps.
             // The global switch and the channel's capability decide only whether chunks are forwarded;
             // a request carrying no capabilities is assumed to stream.
@@ -342,9 +337,6 @@ public class MorganaAgent : MorganaActor
             // Whether the agent called SetTurnEnding this turn, read once and dropped so it never reaches the next.
             bool wantsEnding = GetTurnEndingFromContext(aiAgentSession);
             aiContextProvider.DropVariable(aiAgentSession, Constants.ContextKeys.TurnEnding);
-
-            // The landing mark lasts this turn alone and must not be saved with the session below.
-            aiContextProvider.DropVariable(aiAgentSession, Constants.ContextKeys.Landing);
 
             // The buttons that SetQuickReplies attached to this answer, handed to the supervisor and dropped from the session.
             List<QuickReply>? quickReplies = GetQuickRepliesFromContext(aiAgentSession);
@@ -678,9 +670,6 @@ public class MorganaAgent : MorganaActor
 
         // The rounds of consultation are counted per turn.
         aiContextProvider.DropVariable(session, Constants.ContextKeys.ConsultationRounds);
-
-        // A landing opens one turn alone.
-        aiContextProvider.DropVariable(session, Constants.ContextKeys.Landing);
 
         // The tools withheld by the guard are withheld for this turn alone.
         aiContextProvider.DropVariable(session, Constants.ContextKeys.QuarantinedTools);

@@ -688,7 +688,6 @@ public static class Records
     /// <param name="TurnContext">OpenTelemetry activity context of the current turn span.</param>
     /// <param name="Capabilities">What the channel can show; null means full capability.</param>
     /// <param name="ContentAlreadyStored">True when the user's phrase was already saved as Morgana's own.</param>
-    /// <param name="IsLanding">True when the user chose this agent by pressing Morgana's button, so the turn opens with the agent presenting itself.</param>
     /// <param name="TurnCancellation">Stops the work of this request once whoever asked for it stops waiting.</param>
     public record AgentRequest(
         string ConversationId,
@@ -697,7 +696,6 @@ public static class Records
         ActivityContext TurnContext = default,
         ChannelCapabilities? Capabilities = null,
         bool ContentAlreadyStored = false,
-        bool IsLanding = false,
         CancellationToken TurnCancellation = default);
 
     /// <summary>An agent's answer to its turn.</summary>

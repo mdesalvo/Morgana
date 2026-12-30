@@ -1,9 +1,10 @@
 id: behaviour-landing-only-on-a-press
 description: >-
-  An agent opens with its presentation only when the user pressed one of Morgana's buttons, never on
-  text. A concrete first message is classified and served at once. After the farewell the very words
-  of a welcome button, typed rather than pressed, are classified like any other message: Morgana's
-  last line is the farewell and carries no button to press.
+  Only a press of one of Morgana's buttons reaches an agent without the classifier, never a text. A
+  concrete first message is classified and served at once. After the farewell the very words of a
+  welcome button, typed rather than pressed, are classified like any other message: Morgana's
+  last line is the farewell and carries no button to press. The agent they reach recognises what they
+  ask and presents itself.
 
 turns:
   - say: "Hi, my customer code is P994E — show me my most recent invoice"
@@ -11,6 +12,7 @@ turns:
       agent: BillingAgent
       classified: true
       toolsCalled: [GetInvoices]
+      toolsNotCalled: [PresentCapabilities]
       textNotEmpty: true
 
   # The farewell is typed rather than pressed.
@@ -25,4 +27,5 @@ turns:
       agent: BillingAgent
       # Typed after the farewell, the button's words are a message like any other.
       classified: true
+      toolsCalled: [PresentCapabilities]
       textNotEmpty: true

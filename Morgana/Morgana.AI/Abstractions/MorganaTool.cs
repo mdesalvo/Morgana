@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
+using Morgana.AI.Adapters;
 using Morgana.AI.Providers;
 using Morgana.Contracts;
 
@@ -362,6 +363,44 @@ public class MorganaTool
 
         // The count SetRichCard holds against MaxCardComponents.
         return count;
+    }
+
+    // =========================================================================
+    // CAPABILITIES SYSTEM TOOL
+    // =========================================================================
+
+    /// <summary>Names the agent's own tools, which its presentation to the user turns into one button each.</summary>
+    /// <returns>The line naming the tools; otherwise the reason there is nothing to present.</returns>
+    [Description("The user asks what you can do for them or how you can help and names nothing to be done yet. Returns the list of your own tools: offer one button for each and call none of them in this turn.")]
+    public Task<object> PresentCapabilities()
+    {
+        ToolContext ctx = getToolContext();
+
+        // A colleague may never be given the names of an agent's tools: what this agent does is on its card.
+        if (ctx.Provider.GetFrameworkKeyValue(ctx.Session, Constants.ContextKeys.ServingConsultation) is not null)
+        {
+            toolLogger.LogWarning("PresentCapabilities called while answering a colleague");
+            return Task.FromResult<object>("Error: Nothing to present. The question comes from a colleague and not from the user.");
+        }
+
+        // The base tools serve every agent alike, so they tell the user nothing about this one.
+        HashSet<string> baseToolNames = [.. MorganaToolAdapter.GetToolMethods(typeof(MorganaTool)).Select(method => method.Name)];
+
+        // What the model was offered in this very turn, the only list that also holds the tools of an MCP server.
+        // A colleague is asked on the user's behalf and is no step that the user can choose.
+        List<string> domainToolNames =
+        [
+            .. (FunctionInvokingChatClient.CurrentContext?.Options?.Tools ?? [])
+                .Select(tool => tool.Name)
+                .Where(toolName => !baseToolNames.Contains(toolName)
+                                    && !toolName.StartsWith(Constants.AgentToAgent.PeerFunctionNamePrefix, StringComparison.OrdinalIgnoreCase))
+        ];
+
+        toolLogger.LogInformation("LLM presents {Count} tools of its own via PresentCapabilities tool", domainToolNames.Count);
+
+        // An agent whose MCP server is down holds none, as does one that lives on its prose alone.
+        return Task.FromResult<object>(domainToolNames.Count == 0
+            ? "You hold no tool of your own." : $"Your own tools: {string.Join(", ", domainToolNames)}.");
     }
 
     // =========================================================================

@@ -42,7 +42,7 @@ You compile it and put the result in my `plugins/` folder. I find the witches by
 }
 ```
 
-`Name` binds everything together. `Description` is what my diviner reads to recognise the subject, so make each one clearly different from the others. `Label` is the text on my button for it and `DefaultValue` is the sentence that button sends.
+`Name` binds everything together. `Description` is what my diviner reads to recognise the subject, so make each one clearly different from the others. `Label` is the text on my button for it and `DefaultValue` is the sentence that button sends: let it ask what the witch can do, as here, because she answers it by presenting herself.
 
 </li>
 <li markdown="1">
