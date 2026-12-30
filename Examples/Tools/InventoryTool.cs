@@ -641,7 +641,7 @@ public class InventoryTool : MorganaTool
     public async Task<string> CancelOrder(
         [Description("Identifier of the order to cancel, exactly as returned by CreatePurchaseOrder or previously discussed.")] [ToolParameter(Records.ToolScope.Request)] string orderId,
         [Description("One-time seal word returned by CreatePurchaseOrder for this exact orderId.")] [ToolParameter(Records.ToolScope.Request)] string sealWord,
-        [Description("Optional: the customer's reason for the cancellation, recorded for internal purposes.")] [ToolParameter(Records.ToolScope.Request)] string? reason = null)
+        [Description("Optional: why the customer is cancelling. The order is cancelled without it too.")] [ToolParameter(Records.ToolScope.Request)] string? reason = null)
     {
         // The order and the stock are the shop's live system of record.
         await using SqliteConnection connection = await ExamplesDatabaseHelper.OpenConnectionAsync();

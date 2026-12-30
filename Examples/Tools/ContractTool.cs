@@ -512,7 +512,7 @@ public class ContractTool : MorganaTool
     [Description("Retrieves the plan termination procedure as structured JSON including: contractId, noticePeriod (requiredDays, earliestEffectiveDate), fees (earlyTermination amount and applicability, waiverEligibility), procedure (steps array, requiredDocuments array), refundPolicy and importantNotes. This tool has only informative capabilities: you will NOT find here dispositive actions (e.g: 'Terminate plan', ...) — it explains the steps, it does not take them.")]
     public async Task<string> GetTerminationProcedure(
         [Description("The customer's own identifying code, whatever they call it — customer code, account number, client id. Every tool here is keyed to it: one customer, one code.")] [ToolParameter(Records.ToolScope.SharedContext)] string customerCode,
-        [Description("Optional: the customer's reason for considering termination, recorded for internal purposes.")] [ToolParameter(Records.ToolScope.Request)] string? reason = null)
+        [Description("Optional: why the customer wants to end the plan, since some reasons waive the early termination fee. The procedure is returned without it too.")] [ToolParameter(Records.ToolScope.Request)] string? reason = null)
     {
         // The plans are part of the shop's live system of record, read on every call.
         await using SqliteConnection connection = await ExamplesDatabaseHelper.OpenConnectionAsync();

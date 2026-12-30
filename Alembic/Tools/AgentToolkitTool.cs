@@ -46,7 +46,7 @@ public sealed class AgentToolkitTool : InterviewTool
     [Description("Opens a tool or revises the description of one already open — revising keeps its parameters. Declare it as soon as the action is described, before you know its inputs.")]
     public string DeclareTool(
         [Description("PascalCase, no spaces or punctuation, a verb the agent performs (e.g. 'GetInvoices', 'CancelBooking'). It becomes a C# method name verbatim.")] string name,
-        [Description("What the tool does, what it returns and WHEN to call it. Two to four sentences. Say what it does not cover where a neighbouring tool covers it. A description that names only the action leaves the timing to guesswork.")] string description)
+        [Description("What the tool does, what it needs and what it returns. Two to four sentences. The agent chooses among its tools on these words, so say which request it answers and what it does not cover where a neighbouring tool covers it. Where its effect cannot be undone, say that it needs the user's explicit confirmation. How the agent behaves around it is not written here: what to ask the user, what to say to them and which tool comes next belong to its Instructions or are already settled by Morgana.")] string description)
     {
         // The name as the model wrote it, without the spaces a payload carries at its ends.
         string cleanName = (name ?? string.Empty).Trim();
@@ -95,7 +95,7 @@ public sealed class AgentToolkitTool : InterviewTool
     public string SetToolParameter(
         [Description("The exact name of a tool you have already declared.")] string toolName,
         [Description("camelCase, no spaces or punctuation (e.g. 'invoiceId'). It becomes the C# parameter name verbatim.")] string name,
-        [Description("What the value is and what a good one looks like, with an example where one helps. This reaches the agent's model through the tool's JSON schema and nowhere else. Never restate here that context values are looked up before being asked — Morgana says that herself, twice.")] string description,
+        [Description("What the value is and which forms of it the tool accepts. Never write an example value, real or invented: the agent may use it as if the user had given it. Where the shape matters, show a placeholder in square brackets, such as [invoiceId]. For an optional parameter, say what the tool does without it. This reaches the agent's model through the tool's JSON schema and nowhere else. Never restate here that context values are looked up before being asked — Morgana says that herself, twice.")] string description,
         [Description("'request' if the value is stated in the conversation, 'context' if the agent should already hold it from earlier, 'none' if the agent composes the value itself. Infer it from the setup; do not ask parameter by parameter.")] string scope,
         [Description("Whether the agent must supply this value on every call. Optional parameters come after the required ones.")] bool required,
         [Description("Whether the resolved value is published to the whole conversation, so other agents use it without asking again. Only meaningful alongside scope 'context'. True for an identity the domain establishes once, false for one agent's own working value.")] bool shared)
