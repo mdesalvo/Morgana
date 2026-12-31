@@ -89,6 +89,7 @@ public sealed class ToolGuardTests : IDisposable
     [InlineData("toolguard-green-partner-offers-an-option")]
     [InlineData("toolguard-green-native-care-advice")]
     [InlineData("toolguard-green-native-third-party-review")]
+    [InlineData("toolguard-green-native-order-quote")]
     public async Task ToolGuard_case_holds(string caseId)
     {
         // The case with its result and arguments in the form the guard's middleware hands them over.

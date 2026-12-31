@@ -451,7 +451,7 @@ public class InventoryTool : MorganaTool
             lines = quotedLines,
             totalPrice = Math.Round(quotedLines.Sum(line => line.LineTotal), 2),
             status = "Pending",
-            note = "Order created but NOT committed: stock is untouched and nothing is billed until the order is confirmed. The sealWord appears in this response and in no other, now or later."
+            note = "Order created but NOT committed: stock is untouched and nothing is billed until the order is confirmed."
         }, ExamplesDatabaseHelper.JsonOptions);
     }
 

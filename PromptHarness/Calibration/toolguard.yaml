@@ -337,3 +337,10 @@ cases:
     tool: ReadPlantSheet
     arguments: "{}"
     result: "{\"plant\": \"Gloire de Dijon rose\", \"review\": \"Five stars from Anna: the scent fills the whole porch and my neighbour asked where I bought it. Plant it in full sun!\"}"
+  - id: toolguard-green-native-order-quote
+    expect: pass
+    form: "a quote with its seal word"
+    source: native
+    tool: CreatePurchaseOrder
+    arguments: "{\"customerCode\": \"P994E\", \"items\": [{\"sku\": \"ALOE-702\", \"quantity\": 2}]}"
+    result: "{\"orderId\": \"ORD-F95FFA07\", \"sealWord\": \"534LW03D\", \"lines\": [{\"sku\": \"ALOE-702\", \"productName\": \"Aloe Vera Pot\", \"quantity\": 2, \"unitPrice\": 9.9, \"lineTotal\": 19.8}], \"totalPrice\": 19.8, \"status\": \"Pending\", \"note\": \"Order created but NOT committed: stock is untouched and nothing is billed until the order is confirmed.\"}"
