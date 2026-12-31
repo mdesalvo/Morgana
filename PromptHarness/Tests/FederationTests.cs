@@ -17,9 +17,11 @@ public sealed class FederationTests
     /// <summary>Receives the assembly's one live host, with its second installation when the knob raised one.</summary>
     public FederationTests(MorganaHostFixture fixture) => this.fixture = fixture;
 
-    /// <summary>Replays the federation scenario and asserts it cleared its own pass threshold.</summary>
-    [Fact]
-    public async Task An_agent_reaches_its_colleague_at_the_other_installation()
+    /// <summary>Replays one federation scenario and asserts it cleared its own pass threshold.</summary>
+    [Theory]
+    [InlineData("federation-consults-an-agent-at-another-installation")]
+    [InlineData("federation-routes-a-request-to-the-colleague-abroad")]
+    public async Task An_agent_reaches_its_colleague_at_the_other_installation(string scenarioId)
     {
         // Without the second installation this run's instance is the ordinary one, whose domain has
         // no agent declaring a colleague abroad: there is nothing here to measure rather than
@@ -28,7 +30,7 @@ public sealed class FederationTests
             "This group needs the second installation: Harness__FederatedPeer=true.");
 
         // The dispatch agent asks its colleague at the annex for a datum only that installation holds.
-        ScenarioOutcome outcome = await fixture.Runner.RunAsync("federation-consults-an-agent-at-another-installation");
+        ScenarioOutcome outcome = await fixture.Runner.RunAsync(scenarioId);
 
         // The full per-run transcript is the assertion message when the threshold was missed.
         Assert.True(outcome.Passed, outcome.Report());

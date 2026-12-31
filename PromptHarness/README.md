@@ -12,8 +12,8 @@ run costs real tokens.
 Its own solution (`PromptHarness.slnx`), sibling of `Morgana/` and `Examples/` at the
 repository root — not a project inside `Morgana.slnx`. The harness is an instrument pointed **at** a
 Morgana instance, not a part of one and the distinction is operational rather than tidy: the suite
-has to be able to run against a Morgana it did not ship with — an older tag of this one, or someone
-else's — and a project living inside the framework's solution quietly assumes it never will.
+has to be able to run against a Morgana it did not ship with — an older tag of this one or someone
+else's. A project living inside the framework's solution quietly assumes it never will.
 
 ```
 Morgana/                    the framework (Morgana.slnx)
@@ -189,7 +189,7 @@ the pending invoice actually pending; the harness gives each run its own throwaw
 so every run starts from a freshly deployed shop.
 
 **The tier is not the suite's to choose.** Each agent binds to its die through
-`[RequiresLLMTier]`, so a scenario costs whatever the agent it exercises costs — and forcing it
+`[RequiresLLMTier]`, so a scenario costs whatever the agent it exercises costs, while forcing it
 otherwise would mean measuring a configuration nobody runs. With the example plugin that means:
 
 | Scenario | Agent | Tier |
@@ -212,7 +212,7 @@ gardener, whose answers are lookups in the almanac and run on `Economy`.
 Every scenario run writes `Harness/<id>.md`: one **row per revision phase**, carrying the pass rate
 and the token cost of a run, with the provider and the model bound to each tier recorded alongside (a
 token count without them measures nothing). `v0-vanilla` is the original assessment — the prose as it
-stood before A2 — and each phase after it shows what the revision bought or cost. `Harness/JOURNEY.md`
+stood before A2, while each phase after it shows what the revision bought or cost. `Harness/JOURNEY.md`
 carries what the movements *mean*, including the regressions and the changes to the measuring
 instrument itself.
 
