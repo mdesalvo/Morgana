@@ -5,7 +5,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
-## [1.1.0] - UNDER DEVELOPMENT
+## [1.1.0] - 2027-01-01
 ### ✨ Added
 - Claude Opus 5.6, Claude Sonnet 5.6, Gemini Helium, GPT-6.3 Astra and Nemotron 3.5 Super join the built-in price lists
 
@@ -13,6 +13,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - A conversation on Claude Opus 5.6 or Claude Sonnet 5.6 failed after its first turn
 - A storage path left on its placeholder became the folder of the conversations
 - An encryption key left on its placeholder was refused with an obscure error
+- A configuration that Morgana refused ended in a stack trace that hid what was wrong
+- A channel that could not start told Docker that all had gone well
 - An agent could disown a true answer at the next turn, since it did not remember what a colleague had told it
 - An agent could take leave of a user who had only asked a question
 - A rich card could be replaced by an empty one before the user saw it
