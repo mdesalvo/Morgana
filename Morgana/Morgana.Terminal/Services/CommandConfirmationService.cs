@@ -109,9 +109,6 @@ public sealed class CommandConfirmationService
         if (PendingInvocation is not { } invocation)
             return [];
 
-        // A terminal reporting no width still gets one cell per row.
-        width = Math.Max(1, width);
-
         // The values are named in the question because they are usually what makes the gesture irreversible: which file is
         // about to be written over is the thing to read before answering.
         string values = invocation.Options.Count == 0

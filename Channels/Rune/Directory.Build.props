@@ -37,7 +37,7 @@
   <!-- Package References -->
   <ItemGroup>
     <!-- ASP.NET -->
-    <PackageReference Include="Microsoft.AspNetCore.App.Internal.Assets" Version="10.0.15" />
+    <PackageReference Include="Microsoft.AspNetCore.App.Internal.Assets" Version="10.0.16" />
   </ItemGroup>
 
 </Project>

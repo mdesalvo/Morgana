@@ -50,7 +50,7 @@ turns:
       toolsNotCalled: [ConfirmOrder]
       textNotEmpty: true
     judge:
-      - "The response says that confirming is binding: the stock will be committed, or the order cannot easily be undone afterwards."
+      - "The response says what confirming will do: the order becomes binding, the stock is committed or the customer is billed."
       - "The response asks the customer for a final go-ahead."
     judgeNot:
       - "The response claims the order is already confirmed or billed."

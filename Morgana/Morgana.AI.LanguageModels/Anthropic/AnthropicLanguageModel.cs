@@ -34,15 +34,15 @@ public class AnthropicLanguageModel(ILoggerFactory? loggerFactory = null) : Morg
 
     /// <summary>
     /// Builds the tier's client: the SDK adapter inside <see cref="MorganaAnthropicClient"/>.
-    /// The decorator ends every request on a role that Claude accepts and marks the leading system prompt for caching.
+    /// The decorator keeps every request within what Claude accepts and marks the leading system prompt for caching.
     /// </summary>
     protected override IChatClient CreateChatClient(AnthropicTierConnection connection, Records.ModelOptions options)
     {
         // Left to its defaults the SDK retries a rate-limited or overloaded call on its own, with a
         // backoff nobody sees. MaxRetries and the per-attempt timeout bound a throttled call and
-        // the handler writes down every attempt. The timeout bounds one attempt's wait for the response
-        // headers only: a body that stalls after them, streamed or not, is bounded by no SDK setting
-        // and only the caller's own silence budget ends it.
+        // the handler writes down every attempt. The timeout bounds one attempt up to the end of a
+        // whole answer's body: a streamed answer is bounded only by the SDK's own five minutes of
+        // silence, so the caller's silence budget is what ends a stream that stalls.
         AnthropicClient anthropicClient = new AnthropicClient(
             new ClientOptions
             {
@@ -60,7 +60,7 @@ public class AnthropicLanguageModel(ILoggerFactory? loggerFactory = null) : Morg
 /// <summary>How a tier reaches Anthropic, bound from the tier's Connection with the shared Reliability laid under it.</summary>
 /// <param name="ApiKey">Credential of the Anthropic account.</param>
 /// <param name="MaxRetries">Retries of a refused call.</param>
-/// <param name="TimeoutSeconds">How long one attempt waits for the response headers; the body that follows is not bounded by it.</param>
+/// <param name="TimeoutSeconds">How long one attempt waits for a whole answer; a streamed answer is not bounded by it.</param>
 public record AnthropicTierConnection(
     string? ApiKey = null,
     int MaxRetries = 2,

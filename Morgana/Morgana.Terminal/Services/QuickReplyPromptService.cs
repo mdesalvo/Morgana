@@ -106,9 +106,6 @@ public sealed class QuickReplyPromptService
         if (offeredReplies is not { } replies)
             return [];
 
-        // A terminal reporting no width still gets one cell per row
-        width = Math.Max(1, width);
-
         // The controls line opens the surface, cell-wrapped so it too keeps to one markup per row
         List<Markup> rows = [.. cells.Wrap(HintText, width).Select(slice => new Markup($"[{HintStyle}]{Markup.Escape(slice)}[/]"))];
 

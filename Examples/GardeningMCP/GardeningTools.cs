@@ -31,7 +31,7 @@ internal sealed class GardeningTools
     [McpServerTool(Name = "GetPlantPage", ReadOnly = true, OpenWorld = false)]
     [Description("Returns the almanac's page for one plant, found from the name that the customer uses for it, as structured JSON: sku, name, category, alsoKnownAs, imageUrl (a photo of the plant, present only when the almanac holds one), care (light, water, soil, temperature, feeding and pruning), problems (each with name, symptoms and remedy, covering the troubles that come from care as well as pests and diseases) and calendar (each with month, monthName and task). A name that fits several plants returns them as candidates instead; a name that fits none is reported together with the list of the almanac's plants.")]
     public async Task<string> GetPlantPage(
-        [Description("The plant in the customer's own words: a common name, a botanical name or a plural all work (e.g. 'my roses', 'moth orchid', 'sansevieria'); a sku works too.")] string plant)
+        [Description("The plant in the customer's own words: a common name, a botanical name or a plural all work; a sku works too.")] string plant)
     {
         // The catalogue is the plugin's live system of record so it is read on every call.
         await using SqliteConnection connection = await ExamplesDatabaseHelper.OpenConnectionAsync();

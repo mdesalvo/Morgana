@@ -7,8 +7,8 @@ using Morgana.AI.Abstractions;
 namespace Morgana.AI.LanguageModels.Google;
 
 /// <summary>
-/// The Google provider, serving Gemini models such as gemini-3.5-flash-lite, gemini-3.8-flash and gemini-4-argon through the Gemini API on a tier's ApiKey.
-/// Its models.json carries the standard prices for prompts up to 200,000 tokens, a cache write at the input price since Gemini bills it as plain input.
+/// The Google provider, serving Gemini models such as gemini-3.5-flash-lite, gemini-3.8-flash and gemini-4-carbon through the Gemini API on a tier's ApiKey.
+/// Its models.json carries the standard prices for prompts up to 200,000 tokens, a cache write at 1.25 times the input price on Gemini 4 and at the input price on the earlier models, which bill no write.
 /// It keeps the base's IsContentFilterRefusal: Gemini reports a blocked prompt or answer inside the response as its finish reason, never as an exception.
 /// </summary>
 /// <param name="loggerFactory">Writes the attempt lines of <see cref="AttemptLoggingHandler"/>; <c>null</c> writes nothing.</param>

@@ -80,7 +80,7 @@ must stay `grimoire`, the token's own issuer.
 | `Grimoire:ReplyTimeoutSeconds` | How long a turn may go silent before the prompt comes back with a red notice (120). It measures silence, not duration: every chunk restarts the count and a typewriter still revealing text holds it off |
 | `Grimoire:CommandTimeoutSeconds` | How long the prompt waits on one of Morgana's commands before calling it off (default 120) |
 | `Grimoire:StreamingResponse:*` | `TypewriterTickMilliseconds` (15), `TypewriterTickChars` (1) |
-| `Grimoire:LandingMessages` | The startup lines, cleared when the Live UI takes over. Mirrors Cauldron's |
+| `Grimoire:LandingMessages` | The startup lines, left on the shell's own screen while the Live UI runs on the terminal's second one. Mirrors Cauldron's |
 | `Grimoire:StartupTimeoutSeconds` | How long to wait for Morgana's first delivery before entering the Live UI anyway (default 30). Raise it on providers with cold starts |
 
 ## Build and Run

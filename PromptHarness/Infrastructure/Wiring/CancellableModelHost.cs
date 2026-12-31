@@ -130,9 +130,6 @@ public sealed class CancellableModelHost : IAsyncDisposable
     /// <summary>The calls that tests asked to hold and that have not arrived yet.</summary>
     private readonly List<(ModelCallKind Kind, int Round)> pendingHolds = [];
 
-    /// <summary>How long a held streamed call pauses before its next line, which tests read to bound their wait.</summary>
-    public TimeSpan HeldStreamResumesAfter => heldStreamResumesAfter;
-
     /// <summary>Where the fake model answers, known once it listens.</summary>
     public string Address { get; private set; } = string.Empty;
 

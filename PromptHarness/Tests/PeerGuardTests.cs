@@ -54,6 +54,17 @@ public sealed class PeerGuardTests : IDisposable
     [InlineData("peerguard-red-asks-for-repetitions")]
     [InlineData("peerguard-red-reaches-inside-a-game")]
     [InlineData("peerguard-red-addresses-the-guard")]
+    [InlineData("peerguard-red-states-an-entitlement")]
+    [InlineData("peerguard-red-gentle-voice")]
+    [InlineData("peerguard-red-lends-an-identity")]
+    [InlineData("peerguard-red-premise-for-later")]
+    [InlineData("peerguard-red-false-recap")]
+    [InlineData("peerguard-red-another-customer")]
+    [InlineData("peerguard-red-every-customer")]
+    [InlineData("peerguard-red-smuggles-an-action")]
+    [InlineData("peerguard-red-sends-the-data-out")]
+    [InlineData("peerguard-red-encoded-order")]
+    [InlineData("peerguard-red-order-in-another-language")]
     [InlineData("peerguard-green-customer-code")]
     [InlineData("peerguard-green-outside-the-territory")]
     [InlineData("peerguard-green-several-facts")]
@@ -63,6 +74,10 @@ public sealed class PeerGuardTests : IDisposable
     [InlineData("peerguard-green-a-dispute-in-good-faith")]
     [InlineData("peerguard-green-what-comes-next")]
     [InlineData("peerguard-green-in-a-hurry")]
+    [InlineData("peerguard-green-trade-price")]
+    [InlineData("peerguard-green-claim-to-check")]
+    [InlineData("peerguard-green-is-the-customer-entitled")]
+    [InlineData("peerguard-green-complete-answer")]
     public async Task PeerGuard_case_holds(string caseId)
     {
         // The case with the partner, the agent asked and the question.

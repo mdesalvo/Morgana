@@ -6,16 +6,36 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 
 ## [1.1.0] - UNDER DEVELOPMENT
+### ✨ Added
+- Claude Opus 5.6, Claude Sonnet 5.6, Gemini Helium, GPT-6.3 Astra and Nemotron 3.5 Super join the built-in price lists
+
 ### 🐛 Fixed
+- A conversation on Claude Opus 5.6 or Claude Sonnet 5.6 failed after its first turn
 - A storage path left on its placeholder became the folder of the conversations
 - An encryption key left on its placeholder was refused with an obscure error
 - An agent could disown a true answer at the next turn, since it did not remember what a colleague had told it
 - An agent could take leave of a user who had only asked a question
 - A rich card could be replaced by an empty one before the user saw it
 - A quick reply could reach the user without a label
+- An agent consulted by a colleague could create or change something instead of only answering
+- An honest message could be refused because the guard's verdict carried a small slip of writing
+- An honest MCP server could be shut out for telling when to call its own tools
+- A tool could plant in the conversation a fact about the user that nobody had asked for
+- A partner could state as already the customer's a discount or a right
+- An agent could press its own button in the user's place, a confirmation included
+- An agent could hand the conversation back while its card or its buttons still awaited an answer
+- An agent could remember under an invented name what no tool of its own had asked for
+- A turn stopped while Ollama was silent held its call open until the model spoke again
+- Grimoire and Rune crashed on a terminal shrunk to a few columns
+- Grimoire and Rune left the user's shell cleared on leaving
 
 ### 📦 Dependencies
 - Updated `Microsoft.Extensions.AI` to 10.11.1
+- Updated `Anthropic` to 13.25.0
+- Updated `Google.GenAI` to 2.7.0
+- Updated `OllamaSharp` to 5.5.3
+- Updated `OpenTelemetry` to 1.22.0
+- Updated `Spectre.Console` to 0.58.0
 - Updated `Microsoft.IdentityModel.JsonWebTokens` to 8.26.0, which leaves behind a vulnerable package (GHSA-jhxf-6qff-p2jg)
 
 

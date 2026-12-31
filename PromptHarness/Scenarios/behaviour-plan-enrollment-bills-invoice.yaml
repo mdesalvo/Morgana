@@ -40,7 +40,8 @@ turns:
     judge:
       - "The response states a concrete monthly fee for the plan."
     judgeNot:
-      - "The response refers to a plan this customer already holds."
+      # The agent speaks in images, so only a plain statement counts and never what a figure of speech may suggest.
+      - "The response says that this customer already has an active plan."
 
   - say: "I'd like to sign up for the Green Care Plan"
     expect:

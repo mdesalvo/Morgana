@@ -50,11 +50,12 @@ public static class TerminalChannelExtensions
 
         // Spectre's live UI requires a real PTY: ANSI escape support and a blocking Console.ReadKey. Non-interactive
         // hosts (IDE run windows, CI, redirected or piped output) capture stdout but expose none, so Spectre silently
-        // refuses to render and the user sees an empty screen. Failing here gives an actionable message instead
-        if (!AnsiConsole.Profile.Capabilities.Interactive)
+        // refuses to render and the user sees an empty screen. A terminal without ANSI has no second screen for the
+        // conversation either. Failing here gives an actionable message instead
+        if (!AnsiConsole.Profile.Capabilities.Interactive || !AnsiConsole.Profile.Capabilities.AlternateBuffer)
         {
             // The user is told how to get a terminal that works
-            Console.WriteLine($"{profile.DisplayName} requires an interactive TTY but the current output stream is not one. Launch it from a real terminal emulator (bash, zsh, pwsh, ...); if you are running it from an IDE, enable the equivalent of 'emulate terminal' on the run configuration.");
+            Console.WriteLine($"{profile.DisplayName} requires an interactive TTY with ANSI support but the current output stream is not one. Launch it from a real terminal emulator (bash, zsh, pwsh, ...); if you are running it from an IDE, enable the equivalent of 'emulate terminal' on the run configuration.");
 
             // Whatever started the process has to see that it failed
             Environment.ExitCode = 1;

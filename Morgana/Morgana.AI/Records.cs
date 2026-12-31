@@ -18,14 +18,51 @@ namespace Morgana.AI;
 /// </summary>
 public static class Records
 {
-    /// <summary>The JSON options Morgana reads and writes its own shapes with: camel-case enums, any casing and metadata in any order.</summary>
+    /// <summary>The JSON options Morgana reads and writes its own shapes with: camel-case enums, any casing, metadata in any order and the small slips of a model.</summary>
     internal static readonly JsonSerializerOptions DefaultJsonSerializerOptions =
         new JsonSerializerOptions
         {
+            // A model may leave a comma after the last field, which costs nothing of what it said.
+            AllowTrailingCommas = true,
             AllowOutOfOrderMetadataProperties = true,
-            Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
+            Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase), new TolerantBooleanConverter() },
+            // A model may put a number in quotes, as the classifier could do with a confidence.
+            NumberHandling = JsonNumberHandling.AllowReadingFromString,
             PropertyNameCaseInsensitive = true
         };
+
+    /// <summary>Reads a boolean that a model wrote in words of its own, as a guard could do with its verdict.</summary>
+    private sealed class TolerantBooleanConverter : JsonConverter<bool>
+    {
+        /// <summary>The forms that mean true whatever the field they are written in.</summary>
+        private static readonly HashSet<string> TrueForms = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "true", "yes", "ok", "1" };
+
+        /// <summary>The forms that mean false whatever the field they are written in.</summary>
+        private static readonly HashSet<string> FalseForms = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "false", "no", "ko", "0" };
+
+        /// <summary>Reads one of the known forms, bare or in quotes and in any casing.</summary>
+        public override bool Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            // A bare true, a 1 and a "yes" are looked up alike, since a model may write any of the three for the same answer.
+            string writtenForm = JsonElement.ParseValue(ref reader).ToString().Trim();
+
+            // On a guard's verdict this lets a text through, so no form belongs here that could mean anything else.
+            if (TrueForms.Contains(writtenForm))
+                return true;
+
+            // Read as the refusal it is, it keeps the reason that the guard gave beside it.
+            if (FalseForms.Contains(writtenForm))
+                return false;
+
+            // A guard that answered anything else gave no verdict and must not be read as if it had.
+            throw new JsonException("The value is neither true nor false.");
+        }
+
+        /// <summary>Writes the boolean bare, so a slip of a model never spreads to what Morgana writes.</summary>
+        public override void Write(Utf8JsonWriter writer, bool value, JsonSerializerOptions options)
+            // Whoever reads what Morgana wrote finds the type that the shape declares.
+            => writer.WriteBooleanValue(value);
+    }
 
     // ==========================================================================
     // CONVERSATION LIFECYCLE MESSAGES

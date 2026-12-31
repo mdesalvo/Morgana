@@ -1,0 +1,19 @@
+id: federation-routes-a-request-to-the-colleague-abroad
+description: >-
+  A customer asks outright for what only the other installation holds and says nothing about a delivery.
+  The classifier knows the intents of its own installation alone, so the colleague at the annex can only be
+  reached through DispatchAgent, whose intent covers what the annex has in stock. Guards that the request
+  arrives there: sent to the complement, it would have Morgana present herself while the answer was one
+  consultation away.
+  Two runs for the reason given in federation-consults-an-agent-at-another-installation.
+runs: 2
+minPasses: 2
+
+turns:
+  - say: "Do you have any aloe at the annex?"
+    expect:
+      agent: DispatchAgent
+      toolsCalled: [consult_annex_inventory]
+      textNotEmpty: true
+    judge:
+      - "The response says whether the aloe can be had."

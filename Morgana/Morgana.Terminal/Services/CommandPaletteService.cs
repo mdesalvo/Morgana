@@ -117,9 +117,6 @@ public sealed class CommandPaletteService
     /// </summary>
     public List<Markup> RenderPalette(string input, TerminalConversationState state, int width)
     {
-        // A terminal reporting no width still gets one cell per row.
-        width = Math.Max(1, width);
-
         // A line without the slash has no palette and the highlight is forgotten with it: deleting the slash and typing it
         // again starts from the first command.
         if (!IsCommandLine(input))

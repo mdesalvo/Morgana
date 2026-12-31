@@ -97,10 +97,14 @@ public class ConfigurationLanguageModelService : ILanguageModelService
             IConfigurationSection connectionSection = ResolveConnection(tierSection, reliabilitySection, languageModel);
             Records.ModelDefinition modelDefinition = ResolveModelDefinition(tierSection, connectionSection, languageModel);
             servedTiers[llmTier] = BuildServedTier(connectionSection, languageModel, modelDefinition);
+
+            logger.LogInformation("The {Tier} tier is served by {Provider} with model {ModelId}", llmTier, languageModel.Provider, modelDefinition.Options.ModelId);
         }
 
         // The framework's own actors run on the tier that the deployment names.
         FrameworkTier = ResolveFrameworkTier();
+
+        logger.LogInformation("The framework's own actors run on the {Tier} tier", FrameworkTier);
     }
 
     /// <summary>Reads the reliability settings that every tier's connection shares.</summary>
