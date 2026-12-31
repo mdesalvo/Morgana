@@ -135,7 +135,8 @@ public sealed class LLMJudge
         string buttons = quickReplies.Count == 0
             ? nothingShown
             : string.Join(" | ", quickReplies.Select(reply => reply.Fields is { Count: > 0 } fields
-                ? $"{reply.Label} ({string.Join(" / ", fields.Select(field => field.Label))})"
+                ? harnessPromptService.ResolvePromptInjection(HarnessPromptService.JudgePromptId, "ButtonWithForm",
+                    ("label", reply.Label), ("questions", string.Join(" / ", fields.Select(field => field.Label))))
                 : reply.Label));
         string card = richCard is null
             ? nothingShown
