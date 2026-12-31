@@ -5,7 +5,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
-## [1.1.0] - 2027-01-01
+## [1.1.0] - 2026-12-31
 ### ✨ Added
 - Claude Opus 5.6, Claude Sonnet 5.6, Gemini Helium, GPT-6.3 Astra and Nemotron 3.5 Super join the built-in price lists
 
