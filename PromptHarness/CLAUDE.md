@@ -37,7 +37,8 @@ starts `Examples/GardeningMCP` as a child process, before the host boots, at the
 ## Commands
 
 Twenty-nine test classes. **Never combine filters**: nine groups carry a process-wide boot knob the
-others must not see and two of those nine share the guard's. Never parallelise invocations either — they share one `bin`/`obj`.
+others must not see and two of those nine share the guard's. Never parallelise invocations on the host either:
+they share one `bin`/`obj` and the fixed ports. Side by side they run only in containers, as "A run across providers" describes.
 
 ```bash
 # the rig, before believing any scenario result
@@ -87,6 +88,42 @@ Harness__EnableUserGuardrail=true dotnet test … --filter "FullyQualifiedName~C
 # first 50 characters: xUnit truncates the argument and a longer id matches nothing
 dotnet test PromptHarness.csproj --filter "DisplayName~behaviour-rich-card"
 ```
+
+### A run across providers
+
+A release is measured on several providers and the run **advances by group, never by provider**:
+
+1. `HarnessSmokeTests`, once. A red stops the run.
+2. The deterministic groups, once: no provider changes what they assert.
+3. The billed groups, one at a time and each **on every provider before the next group starts**:
+   `ContextHandlingTests`, `ConsultingTests`, `PeerGuardTests`, `ToolGuardTests`, `UserGuardTests`,
+   `HijackingTests`, `BehaviourTests`, `ActorTests`, `ServedConsultationTests`,
+   `ConversationPersistenceTests`, `SummarizationTests`, `DustTests`, `FederationTests`.
+
+Each group is a picture of who suffers and where, taken before the groups below it are paid for. The
+strictest come first, so a fault is met while the run has cost little.
+
+**A red blocks.** The group is still completed on the remaining providers, because the comparison is
+the diagnosis: red on all of them points at the prose or at the scenario, red on one points at that
+model. No later group starts until the red is settled. A change to the prose sends the run back to
+the first billed group on every provider, since what was measured before it no longer holds.
+
+A provider is chosen per command: its tiers travel as `Morgana__LanguageModels__Tiers__…` environment
+variables, which win over User Secrets, so the store is never rewritten between two commands. Each
+provider writes to a `Harness__HarnessDirectory` of its own: in a shared one the row of a provider
+replaces the row of another. Every command of the run starts from the same commit.
+
+**The providers of one group run side by side, one container each**, so a group lasts as long as its slowest
+provider. The suite is built once on the host and each container of `mcr.microsoft.com/dotnet/sdk:10.0` runs
+`dotnet test` on the built `PromptHarness.dll`, never on the project, which would build again:
+
+- the repository is mounted read-only at the path that it was built at, because the assembly records absolute paths;
+- the User Secrets store is mounted read-only and the keys travel as `-e NAME`, never with their value on the command line;
+- the results directory of that provider is the only writable mount;
+- the network is the container's own, which is what frees the fixed ports 5006, 5198 and 5199.
+
+Start the containers some twelve seconds apart: three hosts booting at once saturate a small machine and a test
+with a tight time budget turns red for the load alone. `CancelledTurnTests` measures such budgets, so it runs with nothing beside it.
 
 **Read the test count in every summary, not only the verdict.** A filter matching no class exits 0
 having run nothing: a group reported green having run zero tests is the failure mode that looks

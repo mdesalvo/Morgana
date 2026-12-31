@@ -147,6 +147,12 @@ Harness__MalformedDomain=unlabelled-intent dotnet test … --filter "FullyQualif
 dotnet test … --filter "DisplayName~behaviour-rich-card"
 ```
 
+**Several providers, one run.** A release is measured group by group, never provider by provider: the
+smoke group once, the deterministic groups once, then each billed group on every provider before the
+next one starts. A red blocks: the group is completed on the remaining providers, to tell a fault of
+the prose from the limit of one model, then nothing else is paid for until it is settled. The order of
+the groups and the way a provider is chosen per command are in [`CLAUDE.md`](CLAUDE.md).
+
 Start with `HarnessSmokeTests` whenever the suite fails wholesale: a broken observer reads exactly
 like a prompt regression, because an empty tool list looks the same whether the agent called nothing
 or the listener heard nothing. The same holds for the gardening server, which the smoke group checks
