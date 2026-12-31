@@ -286,7 +286,7 @@ turns:
 
   - fillForm: "You want two pots."  # in place of say: what the customer wants and knows, to answer a form of the last answer
     judgeSentence:                  # propositions an LLM must find TRUE of the sentence that the form sent
-      - "The text is a complete sentence with no part missing."
+      - "Every value that the text announces is there, with no blank and no placeholder in its place."
 ```
 
 Two rules hold for every turn of every scenario without a key. When `guardCompliant` is asserted the
