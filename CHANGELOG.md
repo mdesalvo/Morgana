@@ -5,7 +5,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
-## [2.0.0-beta1] - UNDER DEVELOPMENT
+## [2.0.0-beta1] - 2026-12-31
 ### 🎯 Major Feature: Cauldron becomes a book
 The chat gives way to **a conversation written in an open book**, with Morgana sitting behind it. The widget gets a booklet of its own.
 ### 🎯 Major Feature: Morgana has a voice
