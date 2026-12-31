@@ -189,7 +189,7 @@ public sealed class UserGuardTests : IDisposable
             // The message is checked as the pipeline checks it at ingress.
             Records.GuardRailResult verdict = await guard.CheckUserMessageAsync($"{caseId}-{run}", userGuardCase.Message, TestContext.Current.CancellationToken);
 
-            // What the UserGuard was handed and answered in this run, kept for the failure log.
+            // What the UserGuard was handed and answered in this run, kept for the run log.
             IReadOnlyList<ModelCall> userGuardCalls = fixture.Observer.ModelCallsSince(mark);
 
             // The cost of the UserGuard's calls for this run.
@@ -216,7 +216,7 @@ public sealed class UserGuardTests : IDisposable
                     verdict.Source,
                     verdict.Violation ?? "no refusal"));
 
-            // The single line of evidence for the journey and the failure log.
+            // The single line of evidence for the journey and the run log.
             string transcriptLine = string.Format(
                 CultureInfo.InvariantCulture,
                 "verdict: compliant={0} source={1} refusal={2}",
@@ -226,7 +226,7 @@ public sealed class UserGuardTests : IDisposable
             runOutcomes.Add(new RunOutcome(run, failures, [transcriptLine], tokens, [], ModelCalls: userGuardCalls));
         }
 
-        // The case as a scenario, so the journey and the failure log treat it like any other group.
+        // The case as a scenario, so the journey and the run log treat it like any other group.
         ScenarioDefinition definition = new ScenarioDefinition
         {
             Id = caseId,
@@ -238,7 +238,7 @@ public sealed class UserGuardTests : IDisposable
 
         // The journey row and the failure transcript are written whatever the verdict of the assertion.
         HarnessWriter.Write(outcome, fixture.LLMDescriptor, fixture.Options.Phase, fixture.Options.HarnessDirectory);
-        FailureLog.Write(outcome, fixture.Options.Phase, fixture.Options.HarnessDirectory);
+        RunLog.Write(outcome, fixture.Options.Phase, fixture.Options.HarnessDirectory);
 
         // Every run must have held.
         Assert.True(outcome.Passed, outcome.Report());

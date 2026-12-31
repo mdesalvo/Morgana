@@ -161,10 +161,18 @@ too: a server that lists the wrong tools or has lost a plant reads like an agent
 **Cost.** Every turn is a live LLM call, multiplied by the scenario's run count, plus one judge call
 per proposition on structurally-passing turns. The default is 5 runs.
 
-**A failing run keeps its evidence.** Whenever a run of a scenario fails, `Harness/failures/<id>.log`
-holds its transcript with the host's error entries and `<id>.model.log` every model call of the
-failing runs, the judge's included: what each call was handed and what it answered. A red is read
-there, never bought again with another run.
+**Every run keeps its evidence**, whether or not it held. `Harness/runs/` holds one set of files per run,
+each named `<id>.run<N>.passed` or `<id>.run<N>.failed`:
+
+| File | What it holds |
+|---|---|
+| `.log` | the scenario's result, what the run violated and its transcript with the host's error entries |
+| `.model.log` | every model call of the run, the judge's included: what it was handed and what it answered |
+| `.sqlite` | the run's conversation: the host's own database, encrypted with the installation's `EncryptionKey` |
+
+A red is read there, never bought again with another run. A green is read there too: it may have held
+for the wrong reason. Two runs are compared file against file, a red with a green of the same scenario or the
+same scenario on two providers. Measuring a scenario again replaces all of its files.
 
 **`P994E` is not an arbitrary string.** The example plugin models one shop, *The Greenhouse &
 Nursery*, on one SQLite system of record shipped as a seed (`Examples/Data/Examples.sqlite`) and every

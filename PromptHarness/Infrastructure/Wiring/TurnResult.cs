@@ -98,7 +98,7 @@ public sealed record ModelCall(
 /// Host log lines since conversation start, empty unless the caller passed a conversation-start mark into <c>TurnObserver.CompleteTurnAsync</c>.
 /// A signal sent once, such as a dust threshold, is crossed on a turn that varies between runs, so it is asserted against the whole conversation.
 /// </param>
-/// <param name="ModelCalls">Every LLM call of the turn as the model saw it, classification included; the forensic record of a failing run.</param>
+/// <param name="ModelCalls">Every LLM call of the turn as the model saw it, classification included; the forensic record of a run.</param>
 /// <param name="JudgeModelCalls">The judge's own calls on this turn, kept apart so that the turn's cost stays Morgana's alone.</param>
 /// <param name="WithheldToolObservations">Tool results withheld during the turn, in the order they were; empty when none was.</param>
 /// <param name="SecurityEventWindow">Security events counted during the turn.</param>

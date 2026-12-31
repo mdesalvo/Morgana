@@ -279,7 +279,7 @@ public sealed class TurnObserver : IDisposable
             securityEventsSinceStart = [.. securityEvents];
         }
 
-        // Everything the turn's expectations, the judge and the failure log read.
+        // Everything the turn's expectations, the judge and the run log read.
         return new TurnResult(
             scope.ConversationId,
             userMessage,
@@ -428,7 +428,7 @@ public sealed class TurnObserver : IDisposable
                 Calls: 1);
 
             // The content tags are there because the fixture turns sensitive data on for the host: what the
-            // model was handed and what it answered is the evidence a failing run is diagnosed from.
+            // model was handed and what it answered is the evidence that a run is diagnosed from.
             ModelCall call = new ModelCall(
                 usage,
                 activity.GetTagItem("gen_ai.system_instructions") as string,

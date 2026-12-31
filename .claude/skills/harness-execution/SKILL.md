@@ -178,8 +178,9 @@ Activated when the user says things like:
 
 7. **Watch the configured output folder for live, per-scenario results instead of waiting for the
    whole run to finish.** `HarnessWriter` (journey row, `{HarnessDirectory}/{scenarioId}.md`) and
-   `FailureLog` (failing-run transcript, `{HarnessDirectory}/failures/{scenarioId}.log`, deleted again
-   once a scenario is clean) are both written the instant *that scenario's* `RunAsync` returns — not
+   `RunLog` (the evidence of every run, `{HarnessDirectory}/runs/{scenarioId}.run<N>.passed` or
+   `.failed`, each a `.log` transcript, a `.model.log` and the `.sqlite` of its conversation, replaced
+   when the scenario is measured again) are both written the instant *that scenario's* `RunAsync` returns — not
    at the end of the whole `dotnet test` invocation. A `[Theory]` class with several `[InlineData]`
    scenario ids therefore drops files into that folder one at a time as the suite progresses, so it
    can be tailed/opened mid-run to see which scenarios have already landed and how, well before the
