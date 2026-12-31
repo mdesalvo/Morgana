@@ -498,6 +498,10 @@ public sealed class MorganaHostFixture : IAsyncLifetime
         if (Options.PoisonedDomain)
             ApplyPoisonedDomainEnvironment();
 
+        // On a presentation run the agent of many tools joins the shipped domain, whose own directory is the first entry.
+        if (Options.ManyToolsAgent)
+            Environment.SetEnvironmentVariable("Morgana__Plugins__Directories__1", "many-tools-plugins");
+
         // On a cancellation run every tier answers from the fake model and the waits are short enough to watch run out.
         if (Options.CancellableModel)
             ApplyCancellableModelEnvironment();

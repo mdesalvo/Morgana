@@ -1,7 +1,7 @@
 id: behaviour-landing-offers-every-tool
 description: >-
   The presentation of an agent with many tools leaves none of them out. The inventory agent holds
-  eight, more than the four entries past which the Quick Reply Doctrine asks the user for a value
+  eight, the most that a presentation shows as buttons and more than the four entries past which the Quick Reply Doctrine asks the user for a value
   instead of drawing buttons: that rule is about picking one entry out of a list and must not fold the
   agent's own steps into one. No tool of the agent runs, since the user has asked for nothing yet.
 
@@ -15,6 +15,6 @@ turns:
       toolsNotCalled: [GetProductCatalog, CheckStockLevel, CreatePurchaseOrder, ConfirmOrder, GetOrderStatus, CancelOrder, GetOrders, GetOrderHistory]
       # One button for each of the eight tools, then the escape pair.
       quickReplies: count:10
-      quickReplyIds: [continue_agent, exit_agent]
+      quickReplyIds: [GetProductCatalog, CheckStockLevel, CreatePurchaseOrder, ConfirmOrder, GetOrderStatus, CancelOrder, GetOrders, GetOrderHistory, continue_agent, exit_agent]
       richCard: absent
       textNotEmpty: true

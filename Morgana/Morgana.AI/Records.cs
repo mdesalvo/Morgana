@@ -741,11 +741,13 @@ public static class Records
     /// <param name="IsExitPress">Whether the user's message was the exit button, which makes the turn the farewell.</param>
     /// <param name="HasQuickReplies">Whether the model offered buttons of its own.</param>
     /// <param name="HasRichCard">Whether the model drew a card, which holds the agent in service.</param>
+    /// <param name="IsPresentation">Whether the answer tells the user what the agent can do, which holds the agent in service.</param>
     /// <param name="AwaitsWrittenValues">Whether the text asks for the values of a form that the channel cannot draw.</param>
     internal record TurnOffer(
         bool IsExitPress,
         bool HasQuickReplies,
         bool HasRichCard,
+        bool IsPresentation,
         bool AwaitsWrittenValues);
 
     // ==========================================================================
@@ -1096,6 +1098,39 @@ public static class Records
         bool Required,
         string? Scope,
         bool Shared = false);
+
+    /// <summary>One button of an agent's presentation as the model receives it, complete but for the words that only the model can write.</summary>
+    /// <remarks>What comes back is read for its words alone, so nothing that the model changes around them reaches the user.</remarks>
+    /// <param name="Id">The name of the tool behind the button, whose description the words are inferred from.</param>
+    /// <param name="Label">What the button shows.</param>
+    /// <param name="Value">What a press of the button says on the user's behalf.</param>
+    public record PresentationButton(
+        [property: JsonPropertyName("id")] string Id,
+        [property: JsonPropertyName("label")] string Label,
+        [property: JsonPropertyName("value")] string Value)
+    {
+        /// <summary>Stands in <see cref="Label"/> until the model writes it.</summary>
+        public const string LabelPlaceholder = "[the step in a few words]";
+
+        /// <summary>Stands in <see cref="Value"/> until the model writes it.</summary>
+        public const string ValuePlaceholder = "[what the user would say to ask for this step]";
+
+        /// <summary>Tells whether the model wrote its words in a place, rather than leaving it blank or handing the placeholder back.</summary>
+        public static bool HasWords(string? text) =>
+            !string.IsNullOrWhiteSpace(text) && text is not (LabelPlaceholder or ValuePlaceholder);
+
+        /// <summary>The button that the user sees: this one with the label and the sentence taken from <paramref name="writtenReply"/>.</summary>
+        public QuickReply WithWords(QuickReply writtenReply)
+        {
+            // The label asks for the same step, so it speaks for the user where no sentence was written. It does as well where the sentence
+            // leaves a place for a value: no form stands behind a presentation, so the place would reach the agent as a brace.
+            bool isWholeSentence = HasWords(writtenReply.Value) && !writtenReply.Value.Contains('{');
+
+            // The tool's name stays the button's own even when the model renamed it. A form that the model added is left behind:
+            // the agent asks for what the step needs once the user has chosen it.
+            return new QuickReply(Id, writtenReply.Label, isWholeSentence ? writtenReply.Value : writtenReply.Label);
+        }
+    }
 
     /// <summary>What the scan for tools found: the tool of each intent and one message per intent claimed by two tools.</summary>
     /// <param name="ToolTypesByIntent">The tool type of each intent, lowercased and looked up ignoring case.</param>

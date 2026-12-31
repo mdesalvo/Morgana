@@ -152,9 +152,10 @@ Every endpoint but `health` authenticates through `ChannelAuthenticationFilter` 
 
 An agent stays in service by default and is remembered as `activeAgent`, so later messages skip
 classification. It hands the conversation back by calling `SetTurnEnding`, unless the same turn shows
-quick replies or a rich card, which always await an answer. `MorganaAgent` appends Morgana's escape
-pair (`EscapeQuickReplies` in `morgana.json`) under the buttons the model emits, or alone under a card
-that came without them: only a farewell and an answer awaiting free text go without it. A press of its
+quick replies, a rich card or the agent's presentation, which always await an answer. `MorganaAgent`
+appends Morgana's escape pair (`EscapeQuickReplies` in `morgana.json`) under the buttons the model emits,
+or alone under a card or a presentation that came without them: only a farewell and an answer awaiting
+free text go without it. A press of its
 exit hands the conversation back whatever the model emitted, so the exit can never loop.
 
 Tool parameters marked `Shared: true` route their values into a conversation-scoped `shared_context`
@@ -281,6 +282,12 @@ Two consumption modes: `CompleteWithSystemPromptAsync` (stateless, always on the
 
 Every agent gets the **base tools** of `Abstractions/MorganaTool` (`GetContextVariable`, `SetContextVariable`,
 `SetTurnEnding`, `SetQuickReplies`, `SetRichCard`, `PresentCapabilities`) plus its domain tools.
+
+**An agent presents itself with the buttons that the code decides.** Up to eight tools, `PresentCapabilities`
+hands the model one `PresentationButton` per tool with the `label` and the `value` still to be written and
+`SetQuickReplies` takes back those words alone: a renamed, reordered or added part never reaches the user.
+A presentation carries no form, since what a step needs is asked for once it is chosen. Past eight tools
+the agent sums up its tools in words and `SetQuickReplies` lets no button through in that turn.
 
 A parameter resolving an *input* declares a scope through `[ToolParameter]`: `Request` (asked of the user), `Context`
 (looked up before being asked) or `SharedContext` (the same, from the registry every agent reads). A parameter carrying a value the model itself authors declares none.

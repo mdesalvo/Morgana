@@ -115,6 +115,9 @@
 
     <!-- The malformed domain that proves the startup refusal of an intent without a Label, built the same way. -->
     <ProjectReference Include="Plugins\UnlabelledIntentPlugin\UnlabelledIntentPlugin.csproj" ReferenceOutputAssembly="false" Private="false" />
+
+    <!-- The agent of many tools that presents itself in words, built the same way and loaded beside the shipped domain. -->
+    <ProjectReference Include="Plugins\ManyToolsPlugin\ManyToolsPlugin.csproj" ReferenceOutputAssembly="false" Private="false" />
   </ItemGroup>
 
   <ItemGroup>
@@ -194,6 +197,7 @@
     <HarnessPlugin Include="Plugins\FederationPlugin\FederationPlugin.csproj" Folder="federation-plugins" />
     <HarnessPlugin Include="Plugins\PoisonedPlugin\PoisonedPlugin.csproj" Folder="poisoned-plugins" />
     <HarnessPlugin Include="Plugins\UnlabelledIntentPlugin\UnlabelledIntentPlugin.csproj" Folder="unlabelled-intent-plugins" />
+    <HarnessPlugin Include="Plugins\ManyToolsPlugin\ManyToolsPlugin.csproj" Folder="many-tools-plugins" />
   </ItemGroup>
 
   <!--

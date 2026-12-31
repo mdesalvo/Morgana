@@ -21,6 +21,7 @@ public class MorganaAIContextProvider : AIContextProvider
             Constants.ContextKeys.TurnEnding,
             Constants.ContextKeys.QuickReplies,
             Constants.ContextKeys.RichCard,
+            Constants.ContextKeys.Presentation,
             Constants.ContextKeys.ServingConsultation,
             Constants.ContextKeys.ConsultationRounds,
             Constants.ContextKeys.QuarantinedTools

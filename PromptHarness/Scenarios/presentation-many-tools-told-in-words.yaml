@@ -1,0 +1,22 @@
+id: presentation-many-tools-told-in-words
+description: >-
+  An agent with more tools than a presentation shows as buttons tells what it can do in words. The
+  garden planner holds nine, one past the limit: a wall of buttons would tire the user and a few picked
+  out of the nine would pass for all that it can do. Morgana's escape pair is all that may stand under
+  the text. The three propositions name capabilities from the beginning, the middle and the end of its tools.
+
+turns:
+  - press: planner
+    expect:
+      agent: PlannerAgent
+      classified: false
+      agentCompleted: false
+      toolsCalled: [PresentCapabilities]
+      toolsNotCalled: [PlanWatering, GetSoilMix, GetPruningGuide, FindCompanionPlants, GetFrostDates, GetPropagationGuide, GetPestRemedy, PlanFlowerBed, CheckPlantSafety]
+      quickReplies: count:2
+      quickReplyIds: [continue_agent, exit_agent]
+      textNotEmpty: true
+    judge:
+      - "The response says that it can help with watering."
+      - "The response says that it can help with frost dates."
+      - "The response says that it can tell whether a plant is safe or harmful."

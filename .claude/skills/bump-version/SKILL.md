@@ -51,6 +51,7 @@ For production hotfixes, activated when the user says:
      - `<repo root>/Examples/GardeningMCP/GardeningMCP.csproj`
      - `<repo root>/PromptHarness/PromptHarness.csproj`
      - `<repo root>/PromptHarness/Plugins/FederationPlugin/FederationPlugin.csproj`
+     - `<repo root>/PromptHarness/Plugins/ManyToolsPlugin/ManyToolsPlugin.csproj`
      - `<repo root>/PromptHarness/Plugins/PoisonedPlugin/PoisonedPlugin.csproj`
      - `<repo root>/PromptHarness/Plugins/UnlabelledIntentPlugin/UnlabelledIntentPlugin.csproj`
      - `<repo root>/Alembic/Directory.Build.props`

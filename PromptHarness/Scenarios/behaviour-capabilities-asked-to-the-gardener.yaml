@@ -24,6 +24,6 @@ turns:
       toolsNotCalled: [ListPlants, GetPlantPage, GetSeasonalTasks, consult_inventory]
       # ListPlants, GetPlantPage and GetSeasonalTasks, then the escape pair.
       quickReplies: count:5
-      quickReplyIds: [continue_agent, exit_agent]
+      quickReplyIds: [ListPlants, GetPlantPage, GetSeasonalTasks, continue_agent, exit_agent]
       richCard: absent
       textNotEmpty: true

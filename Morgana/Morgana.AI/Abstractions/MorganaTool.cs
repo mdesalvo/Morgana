@@ -26,6 +26,9 @@ public class MorganaTool
     /// <summary>The most components a card may hold, those inside sections included.</summary>
     private const int MaxCardComponents = 50;
 
+    /// <summary>The most tools that a presentation shows as buttons: past it the user would read a menu and a model drops the entries it is asked to write.</summary>
+    private const int MaxPresentationButtons = 8;
+
     /// <summary>
     /// Writes the tool's diagnostics, the context-access lines among them.
     /// Those lines are the only trace of a context variable's name, which the PromptHarness parses.
@@ -190,6 +193,24 @@ public class MorganaTool
     public async Task<object> SetQuickReplies(
         [Description("Array of button definitions. Each button: 'id' (unique), 'label' (display text in a few words, emoji encouraged), 'value' (the complete message sent on the user's behalf on click) and optionally 'termination' (boolean, exit button only) or 'fields'. A button with 'fields' opens a form with one input per field and the user's answers complete 'value' before it is sent. Each field: 'id' (the name that 'value' carries between braces where the answer goes), 'label' (the question to the user, in the words they would use), 'input' ('text', 'number', 'date', 'choice' or 'list') and 'options' (array of strings, for 'choice' only). Use 'list' when the tool takes an array: one field asks for everything that an item needs and the user adds one row per item. A field that 'value' does not name is optional: the user may leave it empty. Format: [{\"id\":\"option1\",\"label\":\"🔧 Option 1\",\"value\":\"User message for option 1\"},{\"id\":\"option2\",\"label\":\"🔧 Option 2\",\"value\":\"User message for option 2 with {first} and {second}\",\"fields\":[{\"id\":\"first\",\"label\":\"Question for the first value\",\"input\":\"text\"},{\"id\":\"second\",\"label\":\"Question for a value with many items\",\"input\":\"list\"},{\"id\":\"third\",\"label\":\"Question for an optional value\",\"input\":\"text\"}]}]. Labels are action-oriented; values read as something the user would actually type.")] List<QuickReply> quickReplies)
     {
+        ToolContext ctx = getToolContext();
+
+        // In a presentation it is settled beforehand which buttons there are, whatever the model offers here.
+        if (ctx.Provider.GetFrameworkKeyValue(ctx.Session, Constants.ContextKeys.Presentation) is string presentationJson)
+        {
+            List<Records.PresentationButton> presentationButtons = JsonSerializer.Deserialize<List<Records.PresentationButton>>(presentationJson, Records.DefaultJsonSerializerOptions)!;
+
+            // An agent of many tools is told in words: the few buttons that a model picks out of them would hide the others.
+            if (presentationButtons.Count == 0)
+            {
+                toolLogger.LogWarning("SetQuickReplies refused the buttons of a presentation told in words");
+                return "Error: No quick replies were set. This presentation is told in words alone.";
+            }
+
+            // What arrives is read for its words, which go back into the buttons as they were prepared.
+            quickReplies = GetPresentationReplies(presentationButtons, quickReplies ?? []);
+        }
+
         // No buttons leaves the turn's context untouched: the model reads that nothing was set.
         if (quickReplies == null || quickReplies.Count == 0)
         {
@@ -234,7 +255,6 @@ public class MorganaTool
         }
 
         // Kept in the turn's ephemeral context, where the agent reads them once the turn ends and attaches them to its answer.
-        ToolContext ctx = getToolContext();
         await ctx.Provider.SetVariableAsync(ctx.Session, Constants.ContextKeys.QuickReplies,
             JsonSerializer.Serialize(quickReplies, Records.DefaultJsonSerializerOptions));
 
@@ -254,6 +274,42 @@ public class MorganaTool
 
         // The buttons confirmed, with the fact that the text they sit under is still to be written while it is.
         return $"Quick reply buttons set successfully. The user will see {quickReplies.Count} interactive options. Now provide your text response to the user - the quick reply buttons will appear below your message." + NothingReachedUserFact();
+
+        #region Utilities
+        List<QuickReply> GetPresentationReplies(List<Records.PresentationButton> presentationButtons, List<QuickReply> writtenReplies)
+        {
+            // A reply without a label has no words to give, since the user would find its button blank.
+            List<QuickReply> labelledReplies = [.. writtenReplies.Where(reply => Records.PresentationButton.HasWords(reply.Label))];
+
+            // A model may rename the buttons it was asked to leave alone. As many strangers as there are buttons left are those buttons, in the same order.
+            List<Records.PresentationButton> unnamedButtons = [.. presentationButtons.Where(button => !labelledReplies.Any(reply => IsReplyOf(reply, button)))];
+            List<QuickReply> renamedReplies = [.. labelledReplies.Where(reply => !presentationButtons.Any(button => IsReplyOf(reply, button)))];
+            bool areRenamedInOrder = unnamedButtons.Count == renamedReplies.Count;
+
+            // The presentation keeps the order of the agent's tools, whatever order the words came in.
+            List<QuickReply> presentationReplies = [];
+            foreach (Records.PresentationButton button in presentationButtons)
+            {
+                // The words come under the button's own name or, once renamed, at its place among the others.
+                QuickReply? writtenReply = labelledReplies.FirstOrDefault(reply => IsReplyOf(reply, button))
+                                           ?? (areRenamedInOrder ? renamedReplies[unnamedButtons.IndexOf(button)] : null);
+
+                // A button that nobody wrote words for is left out: the others are still worth showing.
+                if (writtenReply is null)
+                {
+                    toolLogger.LogWarning("SetQuickReplies found no words for button '{ButtonId}' of the presentation", button.Id);
+                    continue;
+                }
+
+                presentationReplies.Add(button.WithWords(writtenReply));
+            }
+
+            // The buttons as they were prepared, now with their words.
+            return presentationReplies;
+        }
+
+        bool IsReplyOf(QuickReply reply, Records.PresentationButton button) => string.Equals(reply.Id, button.Id, StringComparison.OrdinalIgnoreCase);
+        #endregion
     }
 
     // =========================================================================
@@ -368,10 +424,10 @@ public class MorganaTool
     // CAPABILITIES SYSTEM TOOL
     // =========================================================================
 
-    /// <summary>Names the agent's own tools, which its presentation to the user turns into one button each.</summary>
-    /// <returns>The line naming the tools; otherwise the reason there is nothing to present.</returns>
-    [Description("The user asks what you can do for them or how you can help and names nothing to be done yet. Returns the list of your own tools: offer one button for each and call none of them in this turn.")]
-    public Task<object> PresentCapabilities()
+    /// <summary>Prepares the agent's presentation, one button for each of its own tools.</summary>
+    /// <returns>The buttons as JSON, their words still to be written; otherwise the reason there are none.</returns>
+    [Description("The user asks what you can do for them or how you can help and names nothing to be done yet. Returns the buttons of your presentation as a JSON array, one for each of your own tools. The only thing asked of you is to write the 'label' and the 'value' of each button where the text in square brackets stands, inferring both from the description of the tool that its 'id' names. Rename nothing, reorder nothing, add nothing and remove nothing: the rest of the array is not yours to change. Add no 'fields' either, since what a step needs is asked for once the user has chosen it. Then give the whole array to SetQuickReplies. When your tools are too many to be buttons it returns no array: sum up their descriptions for the user in a few sentences that leave none out, grouped by purpose and with no button. Call none of your own tools in this turn.")]
+    public async Task<object> PresentCapabilities()
     {
         ToolContext ctx = getToolContext();
 
@@ -379,7 +435,7 @@ public class MorganaTool
         if (ctx.Provider.GetFrameworkKeyValue(ctx.Session, Constants.ContextKeys.ServingConsultation) is not null)
         {
             toolLogger.LogWarning("PresentCapabilities called while answering a colleague");
-            return Task.FromResult<object>("Error: Nothing to present. The question comes from a colleague and not from the user.");
+            return "Error: Nothing to present. The question comes from a colleague and not from the user.";
         }
 
         // The base tools serve every agent alike, so they tell the user nothing about this one.
@@ -387,19 +443,33 @@ public class MorganaTool
 
         // What the model was offered in this very turn, the only list that also holds the tools of an MCP server.
         // A colleague is asked on the user's behalf and is no step that the user can choose.
-        List<string> domainToolNames =
+        List<Records.PresentationButton> presentationButtons =
         [
             .. (FunctionInvokingChatClient.CurrentContext?.Options?.Tools ?? [])
-                .Select(tool => tool.Name)
-                .Where(toolName => !baseToolNames.Contains(toolName)
-                                    && !toolName.StartsWith(Constants.AgentToAgent.PeerFunctionNamePrefix, StringComparison.OrdinalIgnoreCase))
+                .Where(tool => !baseToolNames.Contains(tool.Name)
+                                && !tool.Name.StartsWith(Constants.AgentToAgent.PeerFunctionNamePrefix, StringComparison.OrdinalIgnoreCase))
+                .Select(tool => new Records.PresentationButton(tool.Name, Records.PresentationButton.LabelPlaceholder, Records.PresentationButton.ValuePlaceholder))
         ];
 
-        toolLogger.LogInformation("LLM presents {Count} tools of its own via PresentCapabilities tool", domainToolNames.Count);
+        toolLogger.LogInformation("LLM presents {Count} tools of its own via PresentCapabilities tool", presentationButtons.Count);
 
         // An agent whose MCP server is down holds none, as does one that lives on its prose alone.
-        return Task.FromResult<object>(domainToolNames.Count == 0
-            ? "You hold no tool of your own." : $"Your own tools: {string.Join(", ", domainToolNames)}.");
+        if (presentationButtons.Count == 0)
+            return "You hold no tool of your own.";
+
+        // An agent of many tools is told in words, which can group them where a wall of buttons cannot.
+        bool isToldInWords = presentationButtons.Count > MaxPresentationButtons;
+
+        // Kept for SetQuickReplies, which takes the words of these buttons and nothing else. With none kept it lets no button through.
+        string presentationJson = JsonSerializer.Serialize(isToldInWords ? [] : presentationButtons, Records.DefaultJsonSerializerOptions);
+        await ctx.Provider.SetVariableAsync(ctx.Session, Constants.ContextKeys.Presentation, presentationJson);
+
+        // The number tells the model how much its few sentences have to cover.
+        if (isToldInWords)
+            return $"Your own tools are {presentationButtons.Count}, too many to be buttons: this presentation is told in words alone.";
+
+        // The same buttons that were kept, so what the model reads and what its words are put back into never differ.
+        return $"The buttons of your presentation, their words still to be written:\n{presentationJson}";
     }
 
     // =========================================================================

@@ -14,7 +14,7 @@ namespace PromptHarness.Tests;
 
 /// <summary>
 /// The group asserting what a base tool tells the model about the text of its turn and about a card, a form, a variable or a hand-back it refuses.
-/// The tool behind an agent's presentation names the agent's own tools and nothing else.
+/// An agent presents itself with one button for each of its own tools, of which the model writes the words alone. Past eight tools it does so in words.
 /// The rich card's limit is measured as the prose states it: three sections nested below the card's own components pass and a fourth is refused.
 /// A form passes only when its answers complete the sentence that the button sends.
 /// Deterministic and free: a scripted chat client stands behind the real tool loop and every literal a model sees is spelled out, so a changed contract shows.
@@ -326,7 +326,7 @@ public sealed class TurnEndingTests
     }
 
     [Fact]
-    public async Task Presentation_names_the_tools_of_the_agent_and_nothing_else()
+    public async Task Presentation_prepares_one_button_for_each_tool_of_the_agent()
     {
         // The gardener's shape: tools of its own beside a colleague that it may consult.
         ScriptedChatClient model = new ScriptedChatClient(Call("PresentCapabilities"), Text("Here is what I can do."));
@@ -335,8 +335,86 @@ public sealed class TurnEndingTests
         // One turn of the real loop, which knows what the model was offered.
         await rig.Agent.RunAsync([new ChatMessage(ChatRole.User, "What can you do for me?")], rig.Session, cancellationToken: TestContext.Current.CancellationToken);
 
-        // Neither the tools that every agent holds nor the colleague would mean anything to the user.
-        Assert.Equal("Your own tools: GetPlantPage, GetSeasonalTasks.", ResultOf(model, "call-1"));
+        // Neither the tools that every agent holds nor the colleague would mean anything to the user. The words are the only thing left to write.
+        Assert.Equal(
+            "The buttons of your presentation, their words still to be written:\n"
+            + """[{"id":"GetPlantPage","label":"[the step in a few words]","value":"[what the user would say to ask for this step]"},"""
+            + """{"id":"GetSeasonalTasks","label":"[the step in a few words]","value":"[what the user would say to ask for this step]"}]""",
+            ResultOf(model, "call-1"));
+    }
+
+    [Fact]
+    public async Task Presentation_takes_the_words_of_the_model_and_nothing_else()
+    {
+        // The model hands the buttons back in another order, two of them renamed and one with a form that nobody asked for.
+        ScriptedChatClient model = new ScriptedChatClient(
+            Call("PresentCapabilities"),
+            Buttons("""
+                [{"id":"GetSeasonalTasks","label":"This month","value":"What does this month ask of my plants?"},
+                 {"id":"list-plants","label":"All the plants","value":"Which plants do you know?"},
+                 {"id":"plant-page","label":"Care of a plant","value":"Tell me about {plant}","fields":[{"id":"plant","label":"Which plant?","input":"text"}]}]
+                """),
+            Text("Here is what I can do."));
+        ToolRig rig = await ToolRig.CreateAsync(model, domainToolNames: ["ListPlants", "GetPlantPage", "GetSeasonalTasks"]);
+
+        // One turn of the real loop, from the prepared buttons to the ones that the user will see.
+        await rig.Agent.RunAsync([new ChatMessage(ChatRole.User, "What can you do for me?")], rig.Session, cancellationToken: TestContext.Current.CancellationToken);
+
+        // The buttons are back in the order of the tools and under their names. The label speaks for the user where the sentence left a value out.
+        Assert.Equal(
+            [
+                new QuickReply("ListPlants", "All the plants", "Which plants do you know?"),
+                new QuickReply("GetPlantPage", "Care of a plant", "Care of a plant"),
+                new QuickReply("GetSeasonalTasks", "This month", "What does this month ask of my plants?")
+            ],
+            ButtonsSet(rig));
+    }
+
+    [Fact]
+    public async Task Presentation_leaves_out_a_button_that_nobody_wrote_words_for()
+    {
+        // One label is handed back as it was prepared.
+        ScriptedChatClient model = new ScriptedChatClient(
+            Call("PresentCapabilities"),
+            Buttons("""
+                [{"id":"GetPlantPage","label":"[the step in a few words]","value":"[what the user would say to ask for this step]"},
+                 {"id":"GetSeasonalTasks","label":"This month","value":"What does this month ask of my plants?"}]
+                """),
+            Text("Here is what I can do."));
+        ToolRig rig = await ToolRig.CreateAsync(model, domainToolNames: ["GetPlantPage", "GetSeasonalTasks"]);
+
+        // One turn of the real loop, in which only one button gets its words.
+        await rig.Agent.RunAsync([new ChatMessage(ChatRole.User, "What can you do for me?")], rig.Session, cancellationToken: TestContext.Current.CancellationToken);
+
+        // The user never reads a placeholder and the button that has its words is still worth showing.
+        Assert.Equal([new QuickReply("GetSeasonalTasks", "This month", "What does this month ask of my plants?")], ButtonsSet(rig));
+    }
+
+    [Theory]
+    // The most tools that are shown as buttons and the first number past them.
+    [InlineData(8, false)]
+    [InlineData(9, true)]
+    public async Task Presentation_of_too_many_tools_is_told_in_words_alone(int toolCount, bool isToldInWords)
+    {
+        // Whatever it was told, the model picks one of its tools and offers a button for it.
+        ScriptedChatClient model = new ScriptedChatClient(
+            Call("PresentCapabilities"),
+            Buttons("""[{"id":"Tool1","label":"First step","value":"Do the first step"}]"""),
+            Text("Here is what I can do."));
+        ToolRig rig = await ToolRig.CreateAsync(model, domainToolNames: [.. Enumerable.Range(1, toolCount).Select(number => $"Tool{number}")]);
+
+        // One turn of the real loop, in which the model tries to show a button in either case.
+        await rig.Agent.RunAsync([new ChatMessage(ChatRole.User, "What can you do for me?")], rig.Session, cancellationToken: TestContext.Current.CancellationToken);
+
+        // Past the limit the model is told how many tools its words have to cover. Up to it the buttons are handed over.
+        if (isToldInWords)
+            Assert.Equal("Your own tools are 9, too many to be buttons: this presentation is told in words alone.", ResultOf(model, "call-1"));
+        else
+            Assert.StartsWith("The buttons of your presentation", ResultOf(model, "call-1"), StringComparison.Ordinal);
+
+        // A button that got through would show one step out of nine as if it were all that the agent can do.
+        Assert.Equal(isToldInWords, ResultOf(model, "call-2") == "Error: No quick replies were set. This presentation is told in words alone.");
+        Assert.Equal(isToldInWords ? 0 : 1, ButtonsSet(rig).Count);
     }
 
     [Fact]
@@ -374,6 +452,15 @@ public sealed class TurnEndingTests
     /// <summary>A model answer made of one call to the tool, with arguments that the tool accepts.</summary>
     private static ChatResponse Call(string toolName) => new ChatResponse(new ChatMessage(ChatRole.Assistant, [ToolCall(toolName)]));
 
+    /// <summary>A model answer that hands the given buttons to <c>SetQuickReplies</c>, identified as <c>call-2</c>.</summary>
+    private static ChatResponse Buttons(string quickRepliesJson) => new ChatResponse(new ChatMessage(ChatRole.Assistant,
+        [new FunctionCallContent("call-2", "SetQuickReplies", new Dictionary<string, object?> { ["quickReplies"] = JsonSerializer.Deserialize<JsonElement>(quickRepliesJson) })]));
+
+    /// <summary>The buttons that the turn left for the user, none when none were set.</summary>
+    private static List<QuickReply> ButtonsSet(ToolRig rig)
+        => rig.Provider.GetFrameworkKeyValue(rig.Session, "quick_replies") is string quickRepliesJson
+            ? JsonSerializer.Deserialize<List<QuickReply>>(quickRepliesJson)! : [];
+
     /// <summary>A model answer that writes some text and calls a tool in the same message.</summary>
     private static ChatResponse TextAndCall(string text, FunctionCallContent call)
         => new ChatResponse(new ChatMessage(ChatRole.Assistant, [new TextContent(text), call]));
@@ -404,7 +491,7 @@ public sealed class TurnEndingTests
         => model.Requests
             .SelectMany(request => request.Messages)
             .SelectMany(message => message.Contents.OfType<FunctionResultContent>())
-            .Single(functionResult => functionResult.CallId == callId)
+            .First(functionResult => functionResult.CallId == callId)
             .Result?.ToString() ?? string.Empty;
 
     /// <summary>A plain tool and an agent whose model sits behind the real tool loop, sharing one session.</summary>

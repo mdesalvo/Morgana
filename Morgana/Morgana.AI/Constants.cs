@@ -249,6 +249,12 @@ public static class Constants
         /// <summary>Set by <see cref="Tools.SetRichCard"/>; read once, then dropped.</summary>
         public const string RichCard = "rich_card";
 
+        /// <summary>
+        /// Set by <c>PresentCapabilities</c>: the buttons whose words <see cref="Tools.SetQuickReplies"/> receives in the same turn, none when the presentation is told in words.
+        /// Dropped when the turn ends.
+        /// </summary>
+        public const string Presentation = "presentation";
+
         /// <summary>Marks the turn as serving a colleague, which is what refuses a second hop.</summary>
         public const string ServingConsultation = "peer_consultation";
 

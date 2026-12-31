@@ -88,6 +88,13 @@ public sealed class HarnessOptions
     public bool PoisonedDomain { get; init; }
 
     /// <summary>
+    /// Whether this run loads the agent of nine tools beside the shipped domain, which <c>PresentationTests</c> alone needs.
+    /// Every other group would find one more intent for the classifier to weigh, so it runs on its own:
+    /// <c>Harness__ManyToolsAgent=true dotnet test PromptHarness.csproj --filter "FullyQualifiedName~PromptHarness.Tests.PresentationTests"</c>.
+    /// </summary>
+    public bool ManyToolsAgent { get; init; }
+
+    /// <summary>
     /// Whether this run points every tier at a fake model in this process that holds the calls a test chooses, which <c>CancelledTurnTests</c> alone needs.
     /// Every tier, the turn budget and the guards are rewritten, so it never shares an invocation with another knob:
     /// <c>Harness__CancellableModel=true dotnet test PromptHarness.csproj --filter "FullyQualifiedName~PromptHarness.Tests.CancelledTurnTests"</c>.

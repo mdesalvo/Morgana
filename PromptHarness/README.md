@@ -138,6 +138,9 @@ Harness__RateLimitPerMinute=3 dotnet test … --filter "FullyQualifiedName~RateL
 # the hijacking group — requires the poisoned domain, which serves two MCP servers and two partners in-process and replaces the whole domain
 Harness__PoisonedDomain=true dotnet test … --filter "FullyQualifiedName~PromptHarness.Tests.HijackingTests"
 
+# the presentation group — requires the agent of nine tools, which a harness plugin adds beside the shipped domain, skipped without it
+Harness__ManyToolsAgent=true dotnet test … --filter "FullyQualifiedName~PromptHarness.Tests.PresentationTests"
+
 # the cancellation group — deterministic, requires the fake model that every tier answers from, skipped without it
 Harness__CancellableModel=true dotnet test … --filter "FullyQualifiedName~PromptHarness.Tests.CancelledTurnTests"
 

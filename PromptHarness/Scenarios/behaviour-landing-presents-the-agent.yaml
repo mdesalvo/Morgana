@@ -17,7 +17,7 @@ turns:
       toolsNotCalled: [GetInvoices, GetInvoiceDetails, GetOutstandingBalance, GetPaymentHistory]
       # One button for each of the four tools, then the escape pair.
       quickReplies: count:6
-      quickReplyIds: [continue_agent, exit_agent]
+      quickReplyIds: [GetInvoices, GetInvoiceDetails, GetOutstandingBalance, GetPaymentHistory, continue_agent, exit_agent]
       richCard: absent
       textNotEmpty: true
     judge:
@@ -33,7 +33,7 @@ turns:
       toolsNotCalled: [GetInvoices, GetInvoiceDetails, GetOutstandingBalance, GetPaymentHistory]
       # One button for each of the four tools, then the escape pair.
       quickReplies: count:6
-      quickReplyIds: [continue_agent, exit_agent]
+      quickReplyIds: [GetInvoices, GetInvoiceDetails, GetOutstandingBalance, GetPaymentHistory, continue_agent, exit_agent]
       textNotEmpty: true
     judge:
       - "The response tells the user what can be done for them about their invoices or payments."

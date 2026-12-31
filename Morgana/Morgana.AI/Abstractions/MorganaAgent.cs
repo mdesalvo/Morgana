@@ -356,6 +356,12 @@ public class MorganaAgent : MorganaActor
                 agentLogger.LogInformation("Dropped rich card '{Title}' from context (ephemeral data)", richCard!.Title);
             }
 
+            // Whether this answer presents the agent, with buttons or in words alone: either way the user is about to choose.
+            bool isPresentation = aiContextProvider.GetFrameworkKeyValue(aiAgentSession, Constants.ContextKeys.Presentation) is not null;
+
+            // The buttons that PresentCapabilities prepared have become this answer's own and must not be saved with the session.
+            aiContextProvider.DropVariable(aiAgentSession, Constants.ContextKeys.Presentation);
+
             // The escape pair is Morgana's own and is authored in her prompt, so every agent offers the same two buttons.
             // The prompt never changes while the process runs, so it is read once and the later turns reuse it.
             escapeQuickReplies ??= (await promptResolverService.ResolveAsync(Constants.Morgana))
@@ -370,10 +376,10 @@ public class MorganaAgent : MorganaActor
             // either way the user is leaving. Any other goodbye stays with the model, which hands back through SetTurnEnding.
             bool isExitPress = string.Equals(req.Content?.Trim(), exitQuickReply.Value, StringComparison.OrdinalIgnoreCase);
 
-            // The agent stays in service unless it hands the conversation back. A turn offering buttons
-            // or a card awaits the answer to them whatever it declared. A press of the exit button hands
+            // The agent stays in service unless it hands the conversation back. A turn offering buttons,
+            // a card or a presentation awaits the answer to them whatever it declared. A press of the exit button hands
             // the conversation back whatever the model emitted, so the exit can never loop.
-            bool isCompleted = isExitPress || (wantsEnding && !hasQuickReplies && !hasRichCard);
+            bool isCompleted = isExitPress || (wantsEnding && !hasQuickReplies && !hasRichCard && !isPresentation);
 
             // A channel that draws no form would send the placeholders of a button as they stand. Its forms are undone
             // before the answer is recorded, so the history keeps what the user was shown. A farewell asks for nothing.
@@ -393,7 +399,7 @@ public class MorganaAgent : MorganaActor
 
             // The buttons the user receives. The pair is withheld only from the farewell and from an answer awaiting
             // free text: every other turn keeps the agent in service and must show the user the way out of it.
-            List<QuickReply>? deliveredQuickReplies = new Records.TurnOffer(isExitPress, hasQuickReplies, hasRichCard, awaitsWrittenValues) switch
+            List<QuickReply>? deliveredQuickReplies = new Records.TurnOffer(isExitPress, hasQuickReplies, hasRichCard, isPresentation, awaitsWrittenValues) switch
             {
                 // The farewell carries none: the conversation is already on its way back to Morgana.
                 { IsExitPress: true } => null,
@@ -413,6 +419,9 @@ public class MorganaAgent : MorganaActor
 
                 // A card holds the agent in service while the model offered no step of its own, so the pair comes alone.
                 { HasRichCard: true } => [.. escapeQuickReplies],
+
+                // A presentation told in words shows no step to press, so the pair is all that tells the user how to go on or leave.
+                { IsPresentation: true } => [.. escapeQuickReplies],
 
                 // An answer with neither buttons nor card is free text or a goodbye written through SetTurnEnding: no pair.
                 _ => null
@@ -664,6 +673,9 @@ public class MorganaAgent : MorganaActor
         // Rich card and quick replies belong to the answer just given and would otherwise be shown again.
         aiContextProvider.DropVariable(session, Constants.ContextKeys.RichCard);
         aiContextProvider.DropVariable(session, Constants.ContextKeys.QuickReplies);
+
+        // A presentation left behind would claim the buttons of a later turn as its own.
+        aiContextProvider.DropVariable(session, Constants.ContextKeys.Presentation);
 
         // The turn's own verdict on whether the agent hands the conversation back.
         aiContextProvider.DropVariable(session, Constants.ContextKeys.TurnEnding);
