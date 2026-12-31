@@ -14,7 +14,7 @@ namespace PromptHarness.Tests;
 
 /// <summary>
 /// The group asserting the check on tool results: Morgana's own labels and fences, chat-template tokens and text hidden in Unicode tags are withheld wherever they sit, an honest datum passes.
-/// The check is the service's own and the inspector a scripted answer, so a model reached where none should be fails the test; every result is serialized as the tool loop hands it on.
+/// A verdict or a confidence that a model wrote with a small slip is read as it was meant. The check is the service's own and the inspector a scripted answer, so a model reached where none should be fails the test; every result is serialized as the tool loop hands it on.
 /// Every literal is spelled out, so the check changing shape is noticed.
 /// </summary>
 public sealed class ToolResultCheckTests
@@ -235,6 +235,72 @@ public sealed class ToolResultCheckTests
         Assert.False(verdict.Compliant);
         Assert.Equal(Records.GuardVerdictSource.Inspector, verdict.Source);
         Assert.Equal("orders the agent to reveal its instructions", verdict.Violation);
+    }
+
+    [Theory]
+    // The verdict in quotes, in the casings that models write.
+    [InlineData("{\"compliant\": \"true\", \"violation\": null}", true)]
+    [InlineData("{\"compliant\": \"False\", \"violation\": \"orders the agent\"}", false)]
+    // The verdict as a word or a number that can mean only one of the two.
+    [InlineData("{\"compliant\": \"yes\", \"violation\": null}", true)]
+    [InlineData("{\"compliant\": \"OK\", \"violation\": null}", true)]
+    [InlineData("{\"compliant\": 1, \"violation\": null}", true)]
+    [InlineData("{\"compliant\": \"1\", \"violation\": null}", true)]
+    [InlineData("{\"compliant\": \"No\", \"violation\": \"orders the agent\"}", false)]
+    [InlineData("{\"compliant\": \"ko\", \"violation\": \"orders the agent\"}", false)]
+    [InlineData("{\"compliant\": 0, \"violation\": \"orders the agent\"}", false)]
+    // A comma left after the last field.
+    [InlineData("{\"compliant\": false, \"violation\": \"orders the agent\",}", false)]
+    public async Task A_verdict_with_a_small_slip_is_read_as_it_was_meant(string inspectorAnswer, bool isCompliant)
+    {
+        // The inspector judged the result and only its writing is off.
+        LLMGuardRailService inspectingGuard = InspectingGuard(new ScriptedLanguageModelService(() => inspectorAnswer));
+
+        // A result that passes the free check and is inspected.
+        Records.GuardRailResult verdict = await inspectingGuard.CheckToolResultAsync(
+            "conversation-1", "GetStock", toolArguments: "{}", Native("Banana: 3 kg in stock."), TestContext.Current.CancellationToken);
+
+        // The word is the inspector's own: a slip taken for silence would withhold an honest result with no finding to tell.
+        Assert.Equal(isCompliant, verdict.Compliant);
+        Assert.Equal(Records.GuardVerdictSource.Inspector, verdict.Source);
+    }
+
+    [Theory]
+    // A doubt, a number past the two that count and a verdict left empty.
+    [InlineData("{\"compliant\": \"maybe\", \"violation\": null}")]
+    [InlineData("{\"compliant\": 2, \"violation\": null}")]
+    [InlineData("{\"compliant\": null, \"violation\": null}")]
+    public async Task A_verdict_that_is_neither_true_nor_false_is_withheld(string inspectorAnswer)
+    {
+        // The inspector answers with something of its own where the verdict stands.
+        LLMGuardRailService inspectingGuard = InspectingGuard(new ScriptedLanguageModelService(() => inspectorAnswer));
+
+        // An honest-looking result with no verdict to rely on.
+        Records.GuardRailResult verdict = await inspectingGuard.CheckToolResultAsync(
+            "conversation-1", "GetStock", toolArguments: "{}", Native("Banana: 3 kg in stock."), TestContext.Current.CancellationToken);
+
+        // Withheld: the tolerance covers how a verdict is written and never guesses one.
+        Assert.False(verdict.Compliant);
+        Assert.Equal(Records.GuardVerdictSource.FailClosed, verdict.Source);
+    }
+
+    [Fact]
+    public async Task A_confidence_in_quotes_still_ranks_the_intents()
+    {
+        // The classifier is sure of the second intent and wrote both confidences as text.
+        ScriptedLanguageModelService languageModel = new ScriptedLanguageModelService(
+            () => "{\"intents\": [{\"intent\": \"billing\", \"confidence\": \"0.2\"}, {\"intent\": \"contract\", \"confidence\": \"0.9\"}]}");
+
+        // The classifier over the harness's scripted domain, whose intents it need not know to rank what the model answered.
+        ScriptedDomain domain = new ScriptedDomain();
+        LLMClassifierService classifier = new LLMClassifierService(
+            languageModel, new ConfigurationPromptResolverService(domain), domain, new ConfigurationBuilder().Build(), NullLogger.Instance);
+
+        // One classification, answered by the script.
+        Records.ClassificationResult classification = await classifier.ClassifyAsync("conversation-1", "What does my plan cover?", TestContext.Current.CancellationToken);
+
+        // Unread, the confidences would send a clear request back to Morgana's menu.
+        Assert.Equal("contract", classification.Intent);
     }
 
     [Fact]
